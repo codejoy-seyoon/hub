@@ -1,4 +1,4 @@
-<!-- Cloudflare 공통 통계 우선, 연결 전 기존 CMS 원본을 읽는 전환용 대문. 한국 위젯 1721110은 기존 자동화가 덮어쓰므로 별도 위젯에 추가. 원본 블록은 전환 검증까지 보존. stats.bnikorea.com 서버 배포 완료, 최초 실제 집계 및 CMS 발행은 별도 전환 단계. -->
+<!-- 한국 통계는 기존 검증 결과를 Cloudflare에도 전달하고 글로벌은 기존 공개 CMS에서 읽는다. 한국 위젯 1721110과 기존 갱신 경로는 보존하며 새 디자인은 별도 위젯에 추가한다. CMS 새 디자인 발행은 별도 단계다. -->
 <style>
 /* 홈 전용: 큰 사진 / 흰 판 / 같은 사진의 액자. */
 #bni-korea-entry{--entry-red:#cf1733;--entry-ink:#202020;--entry-ease:cubic-bezier(.35,0,0,1);color:var(--entry-ink);font-family:Arial,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#fff;isolation:isolate;width:100%;}
@@ -156,7 +156,7 @@
 #bni-korea-entry .bni-entry-statistics-status:empty{display:none;}
 
 </style>
-<section id="bni-korea-entry" aria-label="BNI 코리아" data-hub-url="https://www.hub-bnikorea.com/" data-statistics-url="https://stats.bnikorea.com/v1/korea">
+<section id="bni-korea-entry" aria-label="BNI 코리아" data-hub-url="https://www.hub-bnikorea.com/" data-statistics-url="https://stats.bnikorea.com/v1/korea" data-global-statistics-url="https://stats.bnikorea.com/v1/global">
   <div class="bni-entry-scroll">
     <div class="bni-entry-stage">
       <div class="bni-entry-backdrop">
@@ -293,7 +293,18 @@ function snapshotStatus(snapshot, unavailable = false, now = Date.now()) {
   return `${snapshot.preview ? '미리보기 자료 · ' : ''}Connect 기준 · ${stamp} 집계${unavailable ? ' · 최신 확인 지연' : old ? ' · 갱신 확인 중' : ''}`;
 }
 
-window.BNIStatistics={validateSnapshot,businessDisplay,snapshotStatus};})();
+function validateGlobalSnapshot(input, now = Date.now()) {
+  exact(input, ['schemaVersion','source','sourceUrl','checkedAt','values','stale','upstreamUnavailable']);
+  if (input.schemaVersion !== 1 || input.source !== 'bni-global-cms' || input.sourceUrl !== 'https://bnikorea.com/ko/index') throw new Error('글로벌 통계 출처 오류');
+  if (typeof input.checkedAt !== 'string' || !/(Z|[+-]\d\d:\d\d)$/.test(input.checkedAt) || !Number.isFinite(Date.parse(input.checkedAt)) || Date.parse(input.checkedAt) > now + 300000) throw new Error('글로벌 확인 시각 오류');
+  exact(input.values, ['chapters','members']);
+  if ((input.stale !== undefined && typeof input.stale !== 'boolean') || (input.upstreamUnavailable !== undefined && typeof input.upstreamUnavailable !== 'boolean')) throw new Error('글로벌 상태 오류');
+  return {schemaVersion:1,source:'bni-global-cms',sourceUrl:input.sourceUrl,checkedAt:input.checkedAt,
+    values:{chapters:integer(input.values.chapters,1,1000000),members:integer(input.values.members,1,1000000000)},
+    stale:now-Date.parse(input.checkedAt)>STALE_AFTER_MS,upstreamUnavailable:input.upstreamUnavailable === true};
+}
+
+window.BNIStatistics={validateSnapshot,validateGlobalSnapshot,businessDisplay,snapshotStatus};})();
 /* 같은 사진 두 겹을 맞추고 그 사이의 흰 판을 확대·축소한다. */
 (function () {
   'use strict';
@@ -571,9 +582,16 @@ window.BNIStatistics={validateSnapshot,businessDisplay,snapshotStatus};})();
   var pending = false;
   var lastRequest = 0;
   var controller = null;
+  var globalRemote = null, globalPending = false, globalLastRequest = 0, globalController = null, globalFailed = false;
   var status = root.querySelector ? root.querySelector('[data-statistics-status]') : null;
   function refresh() {
     var data = api.read(window, document);
+    if (globalRemote) {
+      data.global = {chapters:globalRemote.values.chapters,members:globalRemote.values.members};
+      root.dataset.globalStatisticsSource = 'cms-live-feed';
+      var globalLabel = root.querySelector ? root.querySelector('.bni-entry-global') : null;
+      if (globalLabel) globalLabel.title = 'BNI 공식 홈페이지 글로벌 수치 · ' + new Date(globalRemote.checkedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}) + ' 확인' + (globalFailed || globalRemote.upstreamUnavailable || globalRemote.stale ? ' · 최신 확인 지연' : '');
+    }
     if (remote) {
       data.korea = {chapters:remote.values.chapters,members:remote.values.members,business:api.business(remote.values.businessEok)};
       if (status) {
@@ -607,17 +625,34 @@ window.BNIStatistics={validateSnapshot,businessDisplay,snapshotStatus};})();
     } catch (_) { failed = true; }
     finally {clearTimeout(timeout);pending=false;refresh();}
   }
+  async function fetchGlobalStatistics() {
+    if (!root.dataset.globalStatisticsUrl || !window.BNIStatistics || document.hidden || globalPending || Date.now()-globalLastRequest<15000) return;
+    globalPending=true;globalLastRequest=Date.now();
+    globalController=new AbortController();
+    var timeout=setTimeout(function(){globalController.abort();},8000);
+    try {
+      var url=new URL(root.dataset.globalStatisticsUrl);
+      if (url.protocol !== 'https:') throw new Error('Invalid global URL');
+      var response=await fetch(url.href,{cache:'no-store',credentials:'omit',redirect:'error',signal:globalController.signal});
+      if (!response.ok) throw new Error('Global statistics unavailable');
+      var value=window.BNIStatistics.validateGlobalSnapshot(await response.json());
+      if (!globalRemote || Date.parse(value.checkedAt)>=Date.parse(globalRemote.checkedAt)) globalRemote=value;
+      globalFailed=false;
+    } catch (_) {globalFailed=true;}
+    finally {clearTimeout(timeout);globalPending=false;refresh();}
+  }
   function resume() {
     clearInterval(timer);
     clearInterval(feedTimer);
     refresh();
     timer = setInterval(function () { if (!document.hidden) refresh(); }, 1000);
     fetchStatistics();
-    feedTimer = setInterval(fetchStatistics,300000);
+    fetchGlobalStatistics();
+    feedTimer = setInterval(function(){fetchStatistics();fetchGlobalStatistics();},300000);
   }
-  window.addEventListener('pagehide', function () { clearInterval(timer);clearInterval(feedTimer);if(controller)controller.abort(); });
+  window.addEventListener('pagehide', function () { clearInterval(timer);clearInterval(feedTimer);if(controller)controller.abort();if(globalController)globalController.abort(); });
   window.addEventListener('pageshow', resume);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) {refresh();fetchStatistics();} });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) {refresh();fetchStatistics();fetchGlobalStatistics();} });
   resume();
 })(function () {
   'use strict';

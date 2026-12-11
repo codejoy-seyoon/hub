@@ -14,9 +14,16 @@
   var pending = false;
   var lastRequest = 0;
   var controller = null;
+  var globalRemote = null, globalPending = false, globalLastRequest = 0, globalController = null, globalFailed = false;
   var status = root.querySelector ? root.querySelector('[data-statistics-status]') : null;
   function refresh() {
     var data = api.read(window, document);
+    if (globalRemote) {
+      data.global = {chapters:globalRemote.values.chapters,members:globalRemote.values.members};
+      root.dataset.globalStatisticsSource = 'cms-live-feed';
+      var globalLabel = root.querySelector ? root.querySelector('.bni-entry-global') : null;
+      if (globalLabel) globalLabel.title = 'BNI 공식 홈페이지 글로벌 수치 · ' + new Date(globalRemote.checkedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}) + ' 확인' + (globalFailed || globalRemote.upstreamUnavailable || globalRemote.stale ? ' · 최신 확인 지연' : '');
+    }
     if (remote) {
       data.korea = {chapters:remote.values.chapters,members:remote.values.members,business:api.business(remote.values.businessEok)};
       if (status) {
@@ -50,17 +57,34 @@
     } catch (_) { failed = true; }
     finally {clearTimeout(timeout);pending=false;refresh();}
   }
+  async function fetchGlobalStatistics() {
+    if (!root.dataset.globalStatisticsUrl || !window.BNIStatistics || document.hidden || globalPending || Date.now()-globalLastRequest<15000) return;
+    globalPending=true;globalLastRequest=Date.now();
+    globalController=new AbortController();
+    var timeout=setTimeout(function(){globalController.abort();},8000);
+    try {
+      var url=new URL(root.dataset.globalStatisticsUrl);
+      if (url.protocol !== 'https:') throw new Error('Invalid global URL');
+      var response=await fetch(url.href,{cache:'no-store',credentials:'omit',redirect:'error',signal:globalController.signal});
+      if (!response.ok) throw new Error('Global statistics unavailable');
+      var value=window.BNIStatistics.validateGlobalSnapshot(await response.json());
+      if (!globalRemote || Date.parse(value.checkedAt)>=Date.parse(globalRemote.checkedAt)) globalRemote=value;
+      globalFailed=false;
+    } catch (_) {globalFailed=true;}
+    finally {clearTimeout(timeout);globalPending=false;refresh();}
+  }
   function resume() {
     clearInterval(timer);
     clearInterval(feedTimer);
     refresh();
     timer = setInterval(function () { if (!document.hidden) refresh(); }, 1000);
     fetchStatistics();
-    feedTimer = setInterval(fetchStatistics,300000);
+    fetchGlobalStatistics();
+    feedTimer = setInterval(function(){fetchStatistics();fetchGlobalStatistics();},300000);
   }
-  window.addEventListener('pagehide', function () { clearInterval(timer);clearInterval(feedTimer);if(controller)controller.abort(); });
+  window.addEventListener('pagehide', function () { clearInterval(timer);clearInterval(feedTimer);if(controller)controller.abort();if(globalController)globalController.abort(); });
   window.addEventListener('pageshow', resume);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) {refresh();fetchStatistics();} });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) {refresh();fetchStatistics();fetchGlobalStatistics();} });
   resume();
 })(function () {
   'use strict';
