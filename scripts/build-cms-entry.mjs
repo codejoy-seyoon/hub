@@ -8,7 +8,7 @@ const browserContract = `(function(){${contract.replace(/^export /gm,'')}\nwindo
 const sample = JSON.parse(await readFile(resolve(dir,'preview-stats.json'),'utf8'));
 // Captured public values are ONLY fixtures for a local preview, never CMS fallbacks.
 const fixture = `<div hidden id="bni-preview-source"><div class="bni-global-stats__item"><span class="bni-global-stats__value">${sample.global.chapters}</span><span class="bni-global-stats__label">챕터</span></div><div class="bni-global-stats__item"><span class="bni-global-stats__value">${sample.global.members}</span><span class="bni-global-stats__label">회원</span></div></div><script>var kchapterValue=${sample.korea.chapters};var kmembershipValue=${sample.korea.members};var kbusinessValue=${sample.korea.businessEok};</script>`;
-// Preview connects to the local BNI Hub build; CMS deployment destination stays explicit.
+// Preview and CMS use the same user-selected BNI Hub destination.
 const logo = await readFile(resolve(base,'public/brand/bni-logo-white.png'));
 const content = markup.replace('http://127.0.0.1:3011/brand/bni-logo-white.png',`data:image/png;base64,${logo.toString('base64')}`);
 // CMS builds only need source code; preparing a Worker image upload is a separate local step.
@@ -22,7 +22,7 @@ if (process.argv.includes('--prepare-worker-assets')) {
 const productionContent = content.replaceAll('./assets/','https://stats.bnikorea.com/entry-assets/');
 const hasLocalAssets = await Promise.all(['bni-back-panorama-context-v4.png','entrepreneur-generated-v1.png','collaboration-generated-v1.png'].map(file => access(resolve(dir,'assets',file)).then(()=>true,()=>false)));
 const previewAssets = hasLocalAssets.every(Boolean) ? '/cms-entry/assets/' : 'https://stats.bnikorea.com/entry-assets/';
-const preview = content.replaceAll('https://www.hub-bnikorea.com/','http://127.0.0.1:3011/').replaceAll('./assets/',previewAssets);
+const preview = content.replaceAll('./assets/',previewAssets);
 const document = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BNI 코리아 — BNI Hub</title><style>html{scroll-behavior:auto;background:#fff}body{margin:0}a{-webkit-tap-highlight-color:transparent}${css}</style></head><body data-statistics-mode="live">${preview}<script>${browserContract}\n${js}\n${stats}</script></body></html>`;
 await writeFile(resolve(base,'design/cms-frontdoor-preview.html'),document);

@@ -27,7 +27,7 @@ node scripts/build-cms-entry.mjs
 node --test scripts/cms-stats.test.cjs scripts/cms-statistics-feed.test.mjs
 ```
 
-이 명령은 CMS 저장·발행이나 Cloudflare 배포를 하지 않는다. 미리보기의 실제 통계와 배포된 사진을 보려면 인터넷 연결이 필요하다. 로컬 HUB 링크(3011)는 해당 개발 서버를 따로 실행해야 동작한다. 기본 미리보기는 8789 시험 서버나 과거 수치 스냅샷을 사용하지 않는다.
+이 명령은 CMS 저장·발행이나 Cloudflare 배포를 하지 않는다. 미리보기의 실제 통계와 배포된 사진을 보려면 인터넷 연결이 필요하다. 연결 버튼은 사용자 지정 주소 `https://hub.bnikorea.com/`를 사용하며 로컬 서버 주소로 바꾸지 않는다. 기본 미리보기는 8789 시험 서버나 과거 수치 스냅샷을 사용하지 않는다.
 
 통계 Worker 이미지 업로드를 다시 준비하는 경우에만, 로컬 사진 사본을 확보한 뒤 `node scripts/build-cms-entry.mjs --prepare-worker-assets`를 실행한다.
 
@@ -39,7 +39,7 @@ Revolut 상단의 큰 이미지 → 중앙 카드와 양옆 사진 전환을 참
 
 - `node scripts/build-cms-entry.mjs`
 - 실행 중인 디자인 서버: `http://127.0.0.1:3021/cms-frontdoor-preview.html`
-- 미리보기의 모든 HUB 버튼: `http://127.0.0.1:3011/` — 로컬 BNI ONE 첫 화면으로 이동.
+- 미리보기와 CMS 삽입본의 HUB 버튼: `https://hub.bnikorea.com/` — 2026-12-11 사용자 지정 목적지.
 - `hero.html`, `hero.css`, `hero.js`가 수정 원본. `cms-content.html`은 CMS 삽입 검토용 결과물.
 - 기존 설명이 많던 `design/cms-frontdoor-proposal.html`은 과거안으로 보존. 브라우저 미리보기 주소만 새 안으로 갱신한다.
 
@@ -68,7 +68,7 @@ Revolut 상단의 큰 이미지 → 중앙 카드와 양옆 사진 전환을 참
 운영 CMS에는 아직 입력·저장·발행하지 않았다. 이 파일은 즉시 붙여넣는 운영 완료본이 아니다.
 
 1. 로고 데이터 URL이 CMS에서 보존되는지 확인하고, 제거된다면 승인된 공개 자산 주소로 바꾼다. 모든 사진의 `./assets/` 주소는 검토용 상대 경로다. 운영 반영 시 승인된 이미지 호스팅 주소로 교체해야 한다. 생성된 CMS 삽입 코드에는 로컬 서버 주소가 없다.
-2. `data-hub-url`과 기본 두 링크의 목적지를 출시할 BNI ONE 주소로 확정한다. 현재 삽입 초안의 `https://www.hub-bnikorea.com/`는 기존 HUB 주소이며 새 BNI ONE 운영 출시 완료를 뜻하지 않는다.
+2. `data-hub-url`과 상단 연결 버튼의 목적지는 사용자가 지정한 `https://hub.bnikorea.com/`로 확정했다. 목적지의 앱 출시·DNS 설정은 이 대문 링크 수정과 별도다.
 3. 기존 홈 본문·공통 CSS·설정은 CMS에서 별도 백업하고 시험 범위를 확인한다.
 4. 홈 전용 맞춤형 WYSIWYG 안에 본문을 넣고 CSS와 JavaScript는 CMS에서 보존되는 입력 영역으로 나눠 넣는다. 편집기 저장/재열기와 미리보기에서 검증한다.
 5. 실제 호스트에서는 중복 헤더를 정리한다. 기본 선택은 CMS 로고/헤더 보존 및 이 조각의 `.bni-entry-header` 숨김. Revolut형 투명 헤더까지 적용할 경우 홈 한정으로 별도 검토한다.
