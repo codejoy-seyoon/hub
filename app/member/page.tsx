@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import OneHeader from '@/components/one/OneHeader';
+import OneHeader from '@/components/one/HubHeader';
 import s from './member.module.css';
 
 export const metadata: Metadata = {
   title: '회원가입·로그인 안내 | BNI Hub',
   description: 'BNI Pay 계정이 있다면 로그인하고, 처음이라면 회원가입과 멤버십 가입 절차를 확인하세요.',
 };
+
+export const dynamic = 'force-dynamic';
 
 export default function MemberGuidePage() {
   return <div className={s.page}>

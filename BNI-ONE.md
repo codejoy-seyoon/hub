@@ -12,6 +12,7 @@
 - Hub 서비스 카드: 이벤트·스토어 / 자료실·게시판·매거진·챌린지 / 트레이닝(두 칸)·스페이스·Stay. 균일한 3×3 배열은 채택하지 않았다.
 - 상단은 멤버 로그인과 햄버거 버튼. 메뉴 순서는 BNI Pay → 스토어 → 챕터 방문 신청 → 온보딩 → 트레이닝 → 자료실 → 게시판 → 이벤트 → 스페이스 → 스테이 → 챌린지 → 매거진.
 - `/member`: 회원가입·로그인 안내 → 실제 BNI Pay `/signup`, `/login`. 이 페이지가 SSO 구현은 아니다.
+- 서버에서 유효한 멤버로 확인되면 공용 헤더는 ‘멤버 로그인’ 대신 사진과 ‘이름 대표님’을 표시한다. `HubHeader.tsx`가 공통 권한 판정을 사용하며 실제 Pay 어댑터는 아직 없다. `/member/preview`는 개발 전용 표시 확인 화면이고 실제 로그인 상태를 만들지 않는다. 사진 미등록·로드 실패 시 기본 아이콘을 사용한다.
 - 온보딩은 메뉴·멤버 여정·첫 활동 준비하기 모두 `https://welcome-bnikorea.com`.
 - `/spaces`: 서울숲 공용 인트로 → ‘어디에서 함께할까요?’ → FIELD(서울숲포휴 208 호) 또는 C Lounge(서울숲 포휴 1013호). FIELD는 `http://127.0.0.1:8767/FIELD-preview.html#/space`, C Lounge는 `https://seoul.coachingtown.com`. Stay는 `https://kissamoon.coachingtown.com`.
 - `/library/preview`: 개발 전용 시안. 운영 빌드에서는 404. `/library`: 서버 멤버 판정 진입점. 실제 Pay 인증 어댑터와 자료 저장 서버는 미연결이며 예시 데이터로 멤버 인증을 대신하지 않는다.

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { HubMemberProfile } from '@/lib/auth/hub-policy';
 import s from './header.module.css';
 
 const navigation = [
@@ -18,8 +19,10 @@ const navigation = [
   { label: '매거진', href: 'https://hub-bnikorea.com/magazine' },
 ];
 
-export default function OneHeader() {
+export default function OneHeader({ member = null }: { member?: HubMemberProfile | null }) {
   const [open, setOpen] = useState(false);
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const memberName = member?.name.trim();
   const actions = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -47,7 +50,16 @@ export default function OneHeader() {
     <div className={s.actions} ref={actions} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
     }}>
-      <a className={s.login} href="/member">멤버 로그인</a>
+      {member ? <div className={s.member} aria-label={memberName ? `${memberName} 대표님` : '대표님'}>
+        <span className={s.avatar} aria-hidden="true">
+          {member.photoUrl && failedPhoto !== member.photoUrl ?
+            // The trusted profile may use a member-specific image host.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={member.photoUrl} alt="" width="38" height="38" referrerPolicy="no-referrer" onError={() => setFailedPhoto(member.photoUrl ?? null)} /> :
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>}
+        </span>
+        <span className={s.greeting}>{memberName && <strong title={memberName}>{memberName}</strong>}<span>대표님</span></span>
+      </div> : <a className={s.login} href="/member">멤버 로그인</a>}
       <button
         type="button" ref={toggle} className={s.toggle}
         aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}

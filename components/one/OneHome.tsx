@@ -1,6 +1,6 @@
 import ChapterExplorer from './ChapterExplorer';
 import ServicePlatform from './ActivityLounge';
-import OneHeader from './OneHeader';
+import OneHeader from './HubHeader';
 import './one.css';
 import './app.css';
 import './light.css';

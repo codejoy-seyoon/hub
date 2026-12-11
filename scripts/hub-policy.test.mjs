@@ -20,6 +20,17 @@ test('임원 지정은 임원 정보만 추가하고 해제 후 일반 멤버 �
   assert.equal(access({}, 'admin').allowed, false);
 });
 
+test('멤버 프로필은 자격을 확인한 뒤에만 제공하고 사진 오류는 자격을 바꾸지 않는다', () => {
+  const profile = { name: '테스트 멤버', photoUrl: 'https://example.com/avatar.png' };
+  assert.deepEqual(access({ profile }).profile, profile);
+  const revoked = access({ profile, membershipStatus: 'withdrawn' });
+  assert.equal(revoked.allowed, false);
+  assert.equal('profile' in revoked, false);
+  const invalidPhoto = access({ profile: { name: '테스트 멤버', photoUrl: 'javascript:alert(1)' } });
+  assert.equal(invalidPhoto.allowed, true);
+  assert.deepEqual(invalidPhoto.profile, { name: '테스트 멤버', photoUrl: null });
+});
+
 test('멤버십 취소·환불·탈퇴는 임원에게도 최우선으로 모든 권한을 회수한다', () => {
   for (const membershipStatus of ['cancelled', 'refunded', 'withdrawn', 'expired']) {
     const result = access({ membershipStatus, executiveMember: true });

@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+// Optional display data supplied by the same trusted Pay adapter as membership.
+// A missing or invalid photo/profile must not change membership eligibility.
+export const hubMemberProfileSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  photoUrl: z.string().url().startsWith('https://').nullable().optional().catch(null),
+});
+export type HubMemberProfile = z.infer<typeof hubMemberProfileSchema>;
+
 // Pay's real fields must be normalized by a trusted server adapter, never by a
 // browser form. This is an integration contract, not the current Bubble schema.
 export const payMemberSchema = z.object({
@@ -10,6 +18,7 @@ export const payMemberSchema = z.object({
   membershipStatus: z.enum(['pending', 'active', 'cancelled', 'refunded', 'withdrawn', 'expired']),
   executiveMember: z.boolean(),
   revision: z.number().int().nonnegative(),
+  profile: hubMemberProfileSchema.optional().catch(undefined),
 }).strict();
 
 export type PayMember = z.infer<typeof payMemberSchema>;
@@ -19,7 +28,7 @@ export type DenialReason = 'integration_unavailable' | 'login_required' | 'sessi
   'membership_revoked' | 'application_required' | 'payment_required' | 'membership_pending' |
   'permission_required';
 export type HubAccess =
-  | { allowed: true; payUserId: string; revision: number; permissions: HubPermission[] }
+  | { allowed: true; payUserId: string; revision: number; permissions: HubPermission[]; profile?: HubMemberProfile }
   | { allowed: false; reason: DenialReason; permissions: [] };
 
 const deny = (reason: DenialReason): HubAccess => ({ allowed: false, reason, permissions: [] });
@@ -40,7 +49,7 @@ export function decideHubAccess(payUserId: string, value: unknown, required: Hub
   const permissions: HubPermission[] = ['hub.member'];
   if (member.executiveMember) permissions.push('hub.executive');
   if (!permissions.includes(required)) return deny('permission_required');
-  return { allowed: true, payUserId, revision: member.revision, permissions };
+  return { allowed: true, payUserId, revision: member.revision, permissions, ...(member.profile ? { profile: member.profile } : {}) };
 }
 
 export interface PayAuthority {
