@@ -1,0 +1,18 @@
+.logo { line-height: .95; }
+.logo span { display: block; margin-top: 6px; font-size: 12px; line-height: 1.2; letter-spacing: .12em; color: #555; }
+.skipLink { position: absolute; z-index: 100; left: 12px; top: -80px; padding: 12px; background: white; color: #111; }
+.skipLink:focus { top: 12px; }
+.mobileMenu { display: none; position: relative; }
+.mobileMenu summary { list-style: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.mobileMenu summary::-webkit-details-marker { display: none; }
+.mobileMenu ul { position: absolute; right: 0; top: calc(100% + 12px); z-index: 30; min-width: 200px; padding: 8px; margin: 0; list-style: none; background: #fff; border: 1px solid #ddd; border-radius: 14px; box-shadow: 0 10px 30px #0002; }
+.mobileMenu a { display: block; padding: 12px; font-size: 15px; color: #171717; border-radius: 8px; }
+.mobileMenu a:hover { background: #f4f4f4; }
+.footer { padding: 48px 0; background: #16181b; color: #fff; }
+.footer > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 28px; }
+.footer strong { font-size: 18px; }
+.footer p { margin-top: 12px; color: #bfc0c4; font-size: 14px; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.footer nav a { padding: 8px 0; color: #ddd; font-size: 14px; }
+@media(max-width:1024px) { .mobileMenu { display: block; } }
+@media(max-width:360px) { .mobileMenu summary { min-width: 38px; } }

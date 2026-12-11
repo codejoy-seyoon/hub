@@ -1,0 +1,11 @@
+<svg class="one-korea-map one-relief-map" style="--relief-top:url(#bni-relief-top)" viewBox="0 0 430 470" role="img" aria-labelledby="bni-relief-title bni-relief-description">
+  <title id="bni-relief-title">대한민국 BNI 챕터 입체 지도</title>
+  <desc id="bni-relief-description">지역 경계와 옆면이 구분되는 입체 지도입니다. 마우스를 올린 지역만 빨간색으로 강조하고, 벗어나면 선택한 지역으로 돌아옵니다. 지역명 버튼으로 상세 지도를 열 수 있습니다.</desc>
+  <defs>
+    <linearGradient id="bni-relief-top" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e5e7e9"/></linearGradient>
+    <filter id="bni-relief-shadow" x="-35%" y="-25%" width="170%" height="165%"><feGaussianBlur stdDeviation="5"/></filter>
+    <!-- GEOMETRY -->
+  </defs>
+  <!-- LAYERS -->
+  <g class="one-relief-leaders" aria-hidden="true"></g>
+</svg>

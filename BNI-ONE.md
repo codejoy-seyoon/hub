@@ -1,0 +1,109 @@
+# BNI Hub 제작 인계
+
+## 현재 기준 — 2026-12-11
+
+다음 작업은 **PWA 구현**이다. 아래 실행법으로 현재 Hub를 연 뒤 설치 가능한 앱 틀, 오프라인 안내, 업데이트 안내부터 진행한다. 푸시 알림은 서버의 발송·구독과 실제 Pay 인증 연동이 필요한 별도 단계다. 이번 저장은 지금까지 승인한 화면·연결 작업의 버전 보관이며, PWA 구현이나 운영 출시 완료를 뜻하지 않는다.
+
+- 코드 정본: `C:\DEV\bni-one`, 브랜치 `codex/bni-one-index`. 기존 `wrangler.jsonc`의 Store/Event를 배포하지 않는다.
+- Hub 미리보기: `http://127.0.0.1:3011/`. CMS 대문 미리보기: `http://127.0.0.1:3021/cms-frontdoor-preview.html`.
+- CMS 원본은 `design/cms-entry/`이며 `node scripts/build-cms-entry.mjs`로 삽입본과 미리보기를 만든다. 공개 목적지와 로컬 미리보기 목적지를 구분한다. CMS는 아직 새 디자인으로 발행하지 않았다.
+- 기존 17:00 JOY 집계와 CMS 발행은 보존했다. 별도 5분 전달 작업이 검증된 결과만 `stats.bnikorea.com`에 전달한다. 글로벌 값은 기존 공개 CMS에서 읽는다. Connect 집계가 클라우드로 옮겨진 것은 아니다.
+- 대문 통계는 사진 위 별도 영역, 각 사진틀 중앙축 정렬, 숫자 증가 효과를 유지한다. Hub의 중복 통계와 하단 갱신 섹션은 제거했다.
+- Hub 서비스 카드: 이벤트·스토어 / 자료실·게시판·매거진·챌린지 / 트레이닝(두 칸)·스페이스·Stay. 균일한 3×3 배열은 채택하지 않았다.
+- 상단은 멤버 로그인과 햄버거 버튼. 메뉴 순서는 BNI Pay → 스토어 → 챕터 방문 신청 → 온보딩 → 트레이닝 → 자료실 → 게시판 → 이벤트 → 스페이스 → 스테이 → 챌린지 → 매거진.
+- `/member`: 회원가입·로그인 안내 → 실제 BNI Pay `/signup`, `/login`. 이 페이지가 SSO 구현은 아니다.
+- 온보딩은 메뉴·멤버 여정·첫 활동 준비하기 모두 `https://welcome-bnikorea.com`.
+- `/spaces`: 서울숲 공용 인트로 → ‘어디에서 함께할까요?’ → FIELD(서울숲포휴 208 호) 또는 C Lounge(서울숲 포휴 1013호). FIELD는 `http://127.0.0.1:8767/FIELD-preview.html#/space`, C Lounge는 `https://seoul.coachingtown.com`. Stay는 `https://kissamoon.coachingtown.com`.
+- `/library/preview`: 개발 전용 시안. 운영 빌드에서는 404. `/library`: 서버 멤버 판정 진입점. 실제 Pay 인증 어댑터와 자료 저장 서버는 미연결이며 예시 데이터로 멤버 인증을 대신하지 않는다.
+- 방문 신청은 아직 선택 챕터 안내 후 기존 CMS 신청 폼으로 연결한다. Hub 자체 접수·초대장·이메일·문자·푸시, Connect 수기 가져오기와 한국 멤버 검색은 구현 대기다.
+- 서비스명 BNI Hub는 대문에 반영했으나 Hub 일부 제목·푸터·내부 식별자에는 BNI ONE이 남아 있다. 전체 명칭 정돈 완료로 해석하지 않는다.
+
+### 다음 순서: PWA
+
+1. 실제 Hub 배포 대상과 HTTPS 주소·경로 범위를 확인한다. 기존 Store/Event 설정을 그대로 배포하지 않는다.
+2. manifest, 앱 이름·아이콘, 시작 주소·화면 모드, 설치 안내를 구현한다.
+3. 서비스 워커에 공개 정적 자산과 오프라인 안내를 넣고 업데이트 동작을 검증한다. 로그인·회원자료·결제·개인 메시지는 공용 오프라인 캐시에 저장하지 않는다.
+4. Android와 iPhone 실기기에서 설치·재실행·업데이트·오프라인 표시를 확인한다.
+5. 실제 인증·구독 저장·발송 서버를 갖춘 뒤 HQ 공지·DM 푸시를 연결하고 수신/권한 회수를 검증한다. 메뉴 링크와 PWA 설치만으로 이 단계가 완료되지는 않는다.
+
+### 재검증
+
+```powershell
+node node_modules/typescript/bin/tsc --noEmit --incremental false
+node --test scripts/hub-policy.test.mjs scripts/library-model.test.mjs scripts/statistics-clients.test.mjs
+node scripts/verify-one-catalog.mjs
+```
+
+전체 기록은 볼트 `C:\SEYOON\03. Projects\bni_one\00 인덱스.md`와 BNO-99의 이슈별 최신 상태, BNO-100의 Git 전송 결과부터 읽는다. 인증 설정·실행 기록·R2 매뉴얼 화면 캡처는 Git에 넣지 않는다. 디자인 보관본은 당시 상태이며 최신 앱을 덮어쓰는 자료로 사용하지 않는다.
+
+## 이전 단계 인계 기록 — 당시 상태 보존
+
+아래의 ‘준비 중’, 링크, 미구현 상태는 기록 당시 설명이다. 위 현재 기준과 후속 볼트 기록을 우선한다.
+
+**통합 권한 기준 — 2026-12-10 19:08 KST:** BNO-25부터 읽는다. Pay의 지원서·멤버십 결제·정식 자격으로 공통 멤버 권한을 판단하고 임원 지정/해제·취소/환불/탈퇴를 반영한다. `lib/auth/hub-policy.ts`와 검사 6개 추가. 실제 Pay 인증·세션 교환·최신 자격 API는 미연결이며 `hub-access.ts`는 접근을 허용하지 않는다. `/library`는 회원 안내, 기존 예시 UI는 개발 전용 `/library/preview`로 이동(운영 빌드 404). 현재는 정식 멤버도 실제 Pay 로그인으로 입장하지 못한다.
+
+**자료실 추가 — 2026-12-10 18:58 KST:** 사용자 선택으로 HUB 내부 /library 구현. 본사·지역·멤버 분류, 검색, 오른쪽 패널, 블록 편집, 첨부, 임시저장·댓글·책갈피를 제공한다. 현재 예시 자료 + 브라우저 IndexedDB 저장이며 실제 인증·권한·서버 저장·카페 이관은 미연결이다. 볼트 BNO-24부터 이어 읽는다. 과거 홈 디자인 기록은 아래에 보존한다.
+
+2026-12-08. 분기 `codex/bni-one-index`, 기준 커밋 `0d1b9da`.
+
+**현재 기준 — 2026-12-08 14:49 KST:** 밝은 Red 인덱스, 전국·상세 입체 지도, 챕터 유무별 단일 호버·선택 강조, 챕터 스크롤, 멤버십 패스·활동 라운지를 적용했다. 서비스 영역은 큰 행사·모임/제품 사진 스토어 카드, 간결한 4개 바로가기, Stay 준비 안내이며 사용자가 현재 단계 반영안으로 채택했다. 변경 과정은 볼트 BNO-21의 14개 이슈와 BNO-20 채택 기록부터 읽는다. 아래 운영 연결 한계는 유지된다.
+
+## 실행
+
+```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+node scripts/run-one.mjs dev --hostname 127.0.0.1 --port 3011
+node scripts/run-one.mjs build
+node scripts/run-one.mjs start --hostname 127.0.0.1 --port 3012
+```
+
+기존 저장소의 `.env.production`에는 `NEXT_PUBLIC_STORE_BASE=`가 있어서 기본 `next build`는 Store 전용 주소 규칙을 사용한다. BNI ONE 검토에는 위 실행기를 사용한다. 실행기에서 `/store`를 명시하므로 `/`는 BNI ONE이다. **`wrangler.jsonc`는 기존 Store/Event 운영 설정이다. 이 작업본에서 배포 명령을 실행하지 않는다.** 별도 BNI ONE 배포 설정과 사용자 확인이 필요하다.
+
+## 구현
+
+- `/`: 승인한 지역 지도 + 멤버 여정 + Pay 중심 연결 섹션 + 갱신.
+- `/training`: 기존 HUB 영상·프로그램·단계 구성을 재사용한 트레이닝 홈.
+- `/training/programs`: 이전 강좌 목록. 2026년 6월 견본 자료 안내 유지.
+- `/api/one/chapters`: Guardian 공개 챕터 원본을 JSON으로만 해석. 외부 코드를 실행하지 않는다.
+- 지도는 첫 접속·5분 간격·탭 복귀 시 목록을 확인한다. 화면이 숨겨져 있으면 주기 조회를 건너뛴다. 오류·이전 자료·새 권역 매핑 누락 시 마지막 정상 자료 유지. 새 지역 경계는 운영 확인 후 매핑한다.
+- 전국 도형과 상세 도형은 기존 승인 시안의 좌표를 재사용. 상세 경계는 SGIS 2020 자료이며 BNI 권역·실제 미팅 장소와 다르다.
+
+## 현재 링크와 남은 연결
+
+Pay, Store, Event, 기존 HUB 공지·매거진은 공개 주소로 연결한다. 자료실은 내부 `/library`, 챌린지는 현재 Guardian 주소를 임시 사용한다. 공간 대관은 로컬 `/reserve` 견본 화면이다. Welcome·Stay는 준비 안내만 표시한다.
+
+`welcome.bnikorea.com`, `space.bnikorea.com`, `challenge.bnikorea.com`, `stay.bnikorea.com`은 12월 8일 확인 시 각각 `/ko/index`의 BNI 소개 페이지로 이어졌다. 서비스 연결 완료로 간주하지 않았다. 사용자 지정 주소 계획은 유지하며 실제 전환 후 링크를 교체한다. Cloudflare·운영 사이트는 변경하지 않았다.
+
+본사 CMS, 통합 로그인, 회원 상태별 화면, 교육 실일정·실결제는 이번 화면 제작에 포함되지 않았다. 방문 버튼은 선택 안내 후 공식 `https://bnikorea.com/ko/joinus`로 이동하며 챕터 자동 입력은 하지 않는다.
+
+## 검사
+
+```powershell
+node scripts/verify-one-catalog.mjs
+npx tsc --noEmit
+node scripts/run-one.mjs build
+```
+
+PC와 375px 모바일에서 연결 섹션·상세 지도·방문 안내·트레이닝 이동을 확인했다. 공개 목록 7개 지역·20개 권역·99개 챕터, 목록 작성일 2026-11-18. 실행 시 최신 원본으로 재확인한다.
+
+볼트 인계: `C:\SEYOON\03. Projects\bni_one\00 인덱스.md` → BNO-21(이슈별 전체 이력) → BNO-20(현재안 채택) → 해당 상세 노트. 코드·이미지를 볼트에 넣지 않는다. 현재 변경은 로컬 작업이며 원격 저장소에 올리지 않았다.
+
+현재 스타일 원본은 `design/light-index.css`, `design/relief-map.css`, `design/service-directory.css`이며 `node scripts/build-relief-proposal.mjs`가 전체 시안과 앱용 스타일을 갱신한다. 서비스 목록·문구는 `lib/one/service-directory.json`, 실제 라운지는 `components/one/ActivityLounge.tsx`다. Black/Red 보관 원본과 첫 서비스 카드 시안은 `design/versions/2026-12-08`에 남아 있다.
+
+## Library 구현·검사
+
+- 화면: `app/library/page.tsx`, `components/library/LibraryWorkspace.tsx`와 CSS 모듈.
+- 자료 구조·검색·검증: `lib/library/model.ts`. 브라우저 저장: `lib/library/storage.ts`.
+- 검사: `node --test scripts/library-model.test.mjs` 4개 통과, 최종 `node scripts/run-one.mjs build` 통과.
+- 1440px/375px 브라우저 확인, 검색·책갈피·댓글·블록 작성·지역 선택·초안 저장·새로고침 복원 확인. 첨부 복원·다운로드 SHA-256 일치.
+- 개발 페이지 `/library`는 색인 제외. 실제 회원 자료 사용 전 서버 권한 검사·스토리지·백업을 연결한다. 역할 숫자만으로 상위 등급 자동 상속하지 않는다.
+- Library 전용 도메인과 운영 배포는 미실행. 기존 Cloudflare 설정으로 바로 배포하지 않는다.
+
+## Pay 통합 권한 후속 검사
+
+- `node --test scripts/hub-policy.test.mjs scripts/library-model.test.mjs`: 10개 통과.
+- `node scripts/run-one.mjs build`: 최종 수정 후 통과.
+- 운영 빌드 서버 `node scripts/run-one.mjs start --hostname 127.0.0.1 --port 3012` 실행 후 `node scripts/verify-library-access.mjs`: 회원 안내만 제공, 조작한 쿼리·쿠키는 무효, 개발 예시는 404 확인.
+- `PayAuthority`는 서버에서 세션 검증과 최신 Pay 자격을 조회할 계약이다. 현재 구현체 없음. 클라이언트 상태나 Store DB 권한으로 대신하지 않는다.
+- 향후 실제 자료 저장소를 연결할 때 모든 목록·본문·댓글·파일 요청에 판정을 적용한다. 현재 예시 컴포넌트를 그대로 운영 회원 자료실로 전환하지 않는다.
+- 실제 Bubble 필드·워크플로, 임원 유효 임기·지역·챕터 및 기존 7단계 역할 매핑은 확인 후 연결. 운영 변경 없음.

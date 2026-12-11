@@ -1,0 +1,11 @@
+[
+  {"id":"events","name":"이벤트","headline":"좋은 만남이,\n더 큰 기회로.","description":"챕터를 넘어 새로운 비즈니스 인연을 만나보세요.","image":null,"icon":"groups","lucide":"users","href":"https://event.bnikorea.com","notice":null},
+  {"id":"store","name":"스토어","headline":"함께하는 일상에\nBNI를 더하다.","description":"우리의 활동을 위한 물품과 도구.","image":"/store-web/renewal-1/332A9491.jpg","icon":"shopping_bag","lucide":"shopping-bag","href":"https://store.bnikorea.com","notice":null},
+  {"id":"library","name":"자료실","headline":null,"description":"본사 공식 자료부터 멤버 노하우까지","image":null,"icon":"folder_open","lucide":"folder-open","href":"/library","notice":null},
+  {"id":"community","name":"게시판","headline":null,"description":"멤버들의 소식과 경험","image":null,"icon":"forum","lucide":"messages-square","href":"https://hub-bnikorea.com/Notice","notice":null},
+  {"id":"magazine","name":"매거진","headline":null,"description":"연결이 만든 이야기와 인사이트","image":null,"icon":"menu_book","lucide":"book-open","href":"https://hub-bnikorea.com/magazine","notice":null},
+  {"id":"challenge","name":"챌린지","headline":null,"description":"함께 실천하는 성장의 습관","image":null,"icon":"flag","lucide":"flag","href":"https://www.guardian-bnikorea.com","notice":null},
+  {"id":"training","name":"트레이닝","headline":"배움을, 성장의 힘으로.","description":"지금 필요한 교육을 만나보세요.","image":null,"icon":"school","lucide":"graduation-cap","href":"/training","notice":null},
+  {"id":"space","name":"스페이스","headline":null,"description":"모임과 협업에 맞는 공간 찾기","image":null,"icon":"meeting_room","lucide":"door-open","href":"/spaces","notice":null},
+  {"id":"stay","name":"Stay","headline":null,"description":"만남과 휴식을 잇는 새로운 경험","image":null,"icon":"home","lucide":"house","href":"https://kissamoon.coachingtown.com","notice":null}
+]

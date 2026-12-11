@@ -37,6 +37,7 @@ public/store-img/BNI goods 2차_리뉴얼 스튜디오 촬영버전/
 **/.wrangler/
 **/.dev.vars.*
 /ops/connect-statistics/runtime/
+/ops/r2-manual/runtime/
 __pycache__/
 /workers/bni-statistics/public/
 

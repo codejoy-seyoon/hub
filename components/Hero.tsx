@@ -1,5 +1,5 @@
 /* legacy/index.html 히어로: 라운드 비디오 카드 + 우하단 notch + 워드 로테이터 + 오버랩 CTA */
-export function Hero() {
+export function Hero({ ctaHref = "#services", ctaLabel = "JOIN US", training = false }: { ctaHref?: string; ctaLabel?: string; training?: boolean }) {
   return (
     <section className="bni-hero">
       <div className="bni-hero__inner">
@@ -22,7 +22,7 @@ export function Hero() {
           </video>
           <div className="bni-hero__headline">
             <span className="bni-hero__eyebrow">
-              BNI Korea National Office Presents
+              {training ? "BNI Korea Training" : "BNI Korea National Office Presents"}
             </span>
             BNI : THE REAL{" "}
             <span className="rot">
@@ -36,8 +36,8 @@ export function Hero() {
             </span>
           </div>
         </div>
-        <a href="#services" className="bni-hero__cta-btn">
-          JOIN US
+        <a href={ctaHref} className="bni-hero__cta-btn">
+          {ctaLabel}
         </a>
       </div>
     </section>

@@ -1,0 +1,188 @@
+<div id="bni-organic-options">
+  <style>
+    #bni-organic-options .bno-product{--bno-bg:light-dark(#fff,#17191c);--bno-ink:light-dark(#16181b,#f5f5f6);--bno-muted:light-dark(#696b70,#b2b5bd);--bno-soft:light-dark(#f3f4f5,#23262b);--bno-line:light-dark(#e1e3e6,#373b42);--bno-inverse:light-dark(#17191c,#efeff1);--bno-on-inverse:light-dark(#fff,#17191c);--bno-red:#cb243e;--bno-tint:light-dark(#fbf0f2,#32232a);--bno-radius:18px;background:var(--bno-bg);color:var(--bno-ink);font-family:"Pretendard","Malgun Gothic",Arial,sans-serif;padding:30px;min-height:790px;box-sizing:border-box;line-height:1.55}
+    #bni-organic-options .bno-product *{box-sizing:border-box}
+    #bni-organic-options .bno-product h2,#bni-organic-options .bno-product h3,#bni-organic-options .bno-product p{margin:0}
+    #bni-organic-options .bno-product button{font:inherit;color:inherit}
+    #bni-organic-options .bno-product svg{width:20px;height:20px;flex-shrink:0;stroke-width:1.6}
+    #bni-organic-options .bno-eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--bno-red);display:block;margin-bottom:12px}
+    #bni-organic-options .bno-heading h2{font-size:32px;line-height:1.25;letter-spacing:-1.3px;font-weight:700}
+    #bni-organic-options .bno-heading>p{font-size:14px;color:var(--bno-muted);margin-top:12px}
+    #bni-organic-options .bno-solid{display:inline-flex;align-items:center;justify-content:center;gap:14px;border:0;border-radius:8px;background:var(--bno-red);color:#fff!important;padding:12px 17px;min-height:44px;font-size:13px;font-weight:700;white-space:normal}
+    #bni-organic-options .bno-text{display:inline-flex;align-items:center;gap:10px;background:transparent;border:0;padding:10px 0;min-height:44px;font-size:13px;text-align:left}
+    #bni-organic-options .bno-text:hover{text-decoration:underline;text-underline-offset:5px}
+    #bni-organic-options .bno-status{font-size:12px;color:var(--bno-muted);border-top:1px solid var(--bno-line);margin-top:18px;padding-top:14px}
+    #bni-organic-options [hidden]{display:none!important}
+    #bni-organic-options .bno-tabs{display:flex;gap:18px;border-bottom:1px solid var(--bno-line);margin-bottom:26px;flex-wrap:wrap}
+    #bni-organic-options .bno-tabs button{padding:10px 0 13px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;font-size:13px;min-height:44px;color:var(--bno-muted)}
+    #bni-organic-options .bno-tabs button[aria-pressed="true"]{color:var(--bno-ink);border-bottom-color:var(--bno-red);font-weight:700}
+    #bni-organic-options .bno-lounge{display:grid;grid-template-columns:230px minmax(0,1fr);gap:30px;margin-top:30px}
+    #bni-organic-options .bno-pass{background:var(--bno-inverse);color:var(--bno-on-inverse);border-radius:var(--bno-radius);padding:25px 23px;position:relative;min-height:390px;display:flex;flex-direction:column;overflow:hidden}
+    #bni-organic-options .bno-pass:before{content:"";position:absolute;width:245px;height:245px;border:1px solid color-mix(in srgb,var(--bno-on-inverse) 13%,transparent);border-radius:50%;right:-100px;top:65px;pointer-events:none}
+    #bni-organic-options .bno-pass:after{content:"";position:absolute;width:165px;height:165px;border:1px solid color-mix(in srgb,var(--bno-on-inverse) 13%,transparent);border-radius:50%;right:-60px;top:105px;pointer-events:none}
+    #bni-organic-options .bno-pass small{font-size:11px;letter-spacing:1px;opacity:.72}
+    #bni-organic-options .bno-pass h3{font-size:34px;letter-spacing:-1px;margin-top:17px;font-weight:700}
+    #bni-organic-options .bno-pass h3 span{color:light-dark(#ff7287,#b21c35)}
+    #bni-organic-options .bno-pass p{font-size:15px;margin-top:19px;max-width:170px;position:relative;z-index:1}
+    #bni-organic-options .bno-pass-actions{margin-top:auto;padding-top:32px;display:grid;gap:5px;position:relative;z-index:1}
+    #bni-organic-options .bno-pass-actions .bno-text{font-size:12px;justify-content:center;opacity:.8}
+    #bni-organic-options .bno-next{padding-top:2px;min-width:0}
+    #bni-organic-options .bno-next-label{font-size:11px;color:var(--bno-red);letter-spacing:1px}
+    #bni-organic-options .bno-next h3{font-size:26px;line-height:1.3;letter-spacing:-1px;margin:10px 0 12px;max-width:360px}
+    #bni-organic-options .bno-next>p{font-size:13px;color:var(--bno-muted);line-height:1.8;max-width:350px}
+    #bni-organic-options .bno-next .bno-solid{margin-top:22px;background:var(--bno-inverse);color:var(--bno-on-inverse)!important}
+    #bni-organic-options .bno-pairs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px;padding-top:18px;border-top:1px solid var(--bno-line)}
+    #bni-organic-options .bno-pair{display:flex;flex-direction:column;gap:3px}
+    #bni-organic-options .bno-pair small{font-size:11px;color:var(--bno-muted)}
+    #bni-organic-options .bno-pair .bno-text{font-size:12px;padding:4px 0;justify-content:space-between}
+    #bni-organic-options .bno-pair svg{width:15px;height:15px}
+    #bni-organic-options .bno-directory{margin-top:32px;padding-top:20px;border-top:1px solid var(--bno-line)}
+    #bni-organic-options .bno-directory>p{font-size:12px;color:var(--bno-muted);margin-bottom:10px}
+    #bni-organic-options .bno-directory-list{display:flex;gap:0 20px;flex-wrap:wrap}
+    #bni-organic-options .bno-directory-list button{font-size:12px}
+    #bni-organic-options .bno-editorial-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+    #bni-organic-options .bno-editorial-heading .bno-text{font-size:12px;white-space:nowrap}
+    #bni-organic-options .bno-story{margin-top:30px;display:grid;gap:0}
+    #bni-organic-options .bno-story-row{display:grid;grid-template-columns:64px minmax(0,1fr) 210px;gap:22px;align-items:center;padding:26px 0;border-bottom:1px solid var(--bno-line)}
+    #bni-organic-options .bno-story-row:first-child{background:var(--bno-inverse);color:var(--bno-on-inverse);border-radius:var(--bno-radius);padding:26px 22px;border:0}
+    #bni-organic-options .bno-story-no{font-size:38px;font-weight:400;letter-spacing:-2px;color:var(--bno-muted)}
+    #bni-organic-options .bno-story-row:first-child .bno-story-no{color:var(--bno-on-inverse);opacity:.35}
+    #bni-organic-options .bno-story-row h3{font-size:23px;letter-spacing:-.8px;line-height:1.3}
+    #bni-organic-options .bno-story-row p{font-size:12px;color:var(--bno-muted);margin-top:8px}
+    #bni-organic-options .bno-story-row:first-child p{color:var(--bno-on-inverse);opacity:.7}
+    #bni-organic-options .bno-story-links{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+    #bni-organic-options .bno-story-links .bno-text{font-size:12px;padding:5px 0;justify-content:space-between;width:100%}
+    #bni-organic-options .bno-story-links svg{width:16px;height:16px}
+    #bni-organic-options .bno-story-pay{font-size:16px;font-weight:700}
+    #bni-organic-options .bno-member-strip{display:flex;align-items:center;gap:14px;background:var(--bno-inverse);color:var(--bno-on-inverse);border-radius:var(--bno-radius);padding:18px 22px;margin:26px 0 28px}
+    #bni-organic-options .bno-member-strip strong{font-size:22px;letter-spacing:-.7px;white-space:nowrap}
+    #bni-organic-options .bno-member-strip p{font-size:12px;flex:1;opacity:.7}
+    #bni-organic-options .bno-member-strip button{font-size:12px}
+    #bni-organic-options .bno-intent-grid{display:grid;grid-template-columns:245px minmax(0,1fr);gap:28px}
+    #bni-organic-options .bno-intents{display:flex;flex-direction:column;gap:0;align-items:stretch}
+    #bni-organic-options .bno-intents>button{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-height:63px;border:0;background:transparent;border-bottom:1px solid var(--bno-line);padding:14px 12px;font-size:14px}
+    #bni-organic-options .bno-intents>button[aria-pressed="true"]{background:var(--bno-tint);color:light-dark(#a71b33,#f998a8);border-radius:8px;border-bottom-color:transparent}
+    #bni-organic-options .bno-intents svg{width:17px;height:17px}
+    #bni-organic-options .bno-focus{padding:26px;background:var(--bno-soft);border-radius:var(--bno-radius);min-height:315px;display:flex;flex-direction:column}
+    #bni-organic-options .bno-focus h3{font-size:25px;line-height:1.3;letter-spacing:-1px;margin:8px 0 10px}
+    #bni-organic-options .bno-focus>p{font-size:13px;color:var(--bno-muted);line-height:1.75}
+    #bni-organic-options .bno-focus .bno-solid{align-self:flex-start;margin-top:23px}
+    #bni-organic-options .bno-focus-bottom{margin-top:auto;padding-top:23px}
+    #bni-organic-options .bno-focus-bottom small{display:block;font-size:11px;color:var(--bno-muted)}
+    #bni-organic-options .bno-focus-bottom .bno-text{font-size:12px;padding-bottom:0}
+    #bni-organic-options .bno-product{min-height:920px}
+    @media(max-width:650px){
+      #bni-organic-options .bno-product{padding:22px;min-height:1080px}
+      #bni-organic-options .bno-heading h2{font-size:28px}
+      #bni-organic-options .bno-lounge{grid-template-columns:195px minmax(0,1fr);gap:20px}
+      #bni-organic-options .bno-pass{padding:22px 18px}
+      #bni-organic-options .bno-pass h3{font-size:30px}
+      #bni-organic-options .bno-tabs{gap:14px}
+      #bni-organic-options .bno-tabs button{font-size:12px}
+      #bni-organic-options .bno-next h3{font-size:23px}
+      #bni-organic-options .bno-pairs{grid-template-columns:1fr;gap:6px}
+      #bni-organic-options .bno-story-row{grid-template-columns:40px minmax(0,1fr);gap:14px}
+      #bni-organic-options .bno-story-links{grid-column:2;width:100%}
+      #bni-organic-options .bno-story-no{font-size:30px;align-self:start}
+      #bni-organic-options .bno-story-row h3{font-size:22px}
+      #bni-organic-options .bno-intent-grid{grid-template-columns:190px minmax(0,1fr);gap:18px}
+      #bni-organic-options .bno-focus{padding:22px}
+      #bni-organic-options .bno-member-strip{flex-wrap:wrap}
+      #bni-organic-options .bno-member-strip p{min-width:140px}
+    }
+    @media(max-width:480px){
+      #bni-organic-options .bno-product{padding:22px 18px;min-height:1240px}
+      #bni-organic-options .bno-heading h2{font-size:27px}
+      #bni-organic-options .bno-heading>p{font-size:13px}
+      #bni-organic-options .bno-lounge{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:24px}
+      #bni-organic-options .bno-pass{min-height:285px;padding:24px}
+      #bni-organic-options .bno-pass p{max-width:none;font-size:14px;margin-top:10px}
+      #bni-organic-options .bno-pass-actions{padding-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+      #bni-organic-options .bno-pass-actions .bno-text{font-size:11px}
+      #bni-organic-options .bno-pass:before{top:18px}
+      #bni-organic-options .bno-pass:after{top:58px}
+      #bni-organic-options .bno-next h3{font-size:26px}
+      #bni-organic-options .bno-pairs{grid-template-columns:1fr 1fr;gap:18px}
+      #bni-organic-options .bno-directory-list{gap:0 17px}
+      #bni-organic-options .bno-directory-list button{font-size:11px}
+      #bni-organic-options .bno-editorial-heading{display:block}
+      #bni-organic-options .bno-editorial-heading>.bno-text{margin-top:10px}
+      #bni-organic-options .bno-story-row:first-child{padding:24px 18px}
+      #bni-organic-options .bno-story-row{padding:24px 0}
+      #bni-organic-options .bno-story-no{font-size:27px}
+      #bni-organic-options .bno-intent-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+      #bni-organic-options .bno-intents>button{min-height:52px;font-size:13px;padding:12px}
+      #bni-organic-options .bno-member-strip{gap:6px 14px;padding:20px}
+      #bni-organic-options .bno-member-strip p{min-width:115px}
+      #bni-organic-options .bno-member-strip button{min-height:40px}
+      #bni-organic-options .bno-focus{min-height:300px}
+    }
+    @media(max-width:360px){#bni-organic-options .bno-pairs{grid-template-columns:1fr;gap:6px}}
+  </style>
+  <div class="viz-carousel viz-dotted-background" aria-label="BNI ONE 연결 배치 대안" data-previous-label="이전 배치" data-next-label="다음 배치">
+    <section data-variant="멤버십 패스와 활동 라운지" aria-label="멤버십 패스와 활동 라운지">
+      <div class="bno-product" id="bno-lounge" aria-label="멤버십 패스와 활동 라운지 디자인">
+        <div class="bno-heading"><span class="bno-eyebrow">BNI ONE</span><h2>멤버의 성장을 돕는<br>모든 연결.</h2><p>하나의 멤버십에서 시작되는, 더 넓은 가능성.</p></div>
+        <div class="bno-lounge">
+          <div class="bno-pass"><small>함께 성장하는 출발점</small><h3>BNI <span>Pay</span></h3><p>좋은 만남을<br>함께하는 비즈니스로.</p><div class="bno-pass-actions"><button class="bno-solid cursor-interaction" data-action="Pay에서 멤버십 가입·결제를 시작하고, 첫 활동 안내로 이어집니다.">멤버십 시작하기 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button><button class="bno-text cursor-interaction" data-action="Pay에서 현재 멤버십과 갱신 안내를 확인합니다.">나의 멤버십 확인</button></div></div>
+          <div class="bno-next">
+            <div class="bno-tabs" aria-label="나의 활동 단계"><button class="cursor-interaction" data-stage="start" aria-pressed="true">처음 시작해요</button><button class="cursor-interaction" data-stage="grow" aria-pressed="false">성장하고 싶어요</button></div>
+            <span class="bno-next-label" data-next-label>나의 다음 활동 · WELCOME</span><h3 data-next-title>첫 만남이,<br>좋은 시작이 되도록.</h3><p data-next-copy>BNI를 알아가고 첫 미팅을 준비하세요.<br>새로운 멤버의 시작을 함께합니다.</p><button class="bno-solid cursor-interaction" data-next-primary data-action="Welcome에서 BNI 활동을 익힌 뒤 첫 교육으로 이어집니다.">첫 활동 준비하기 <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+            <div class="bno-pairs"><div class="bno-pair"><small data-pair-one-label>준비가 되었다면</small><button class="bno-text cursor-interaction" data-pair-one data-action="트레이닝에서 첫 교육을 찾습니다."><span>첫 교육 찾아보기</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div><div class="bno-pair"><small data-pair-two-label>곁에 두면 좋은</small><button class="bno-text cursor-interaction" data-pair-two data-action="자료실에서 활동에 필요한 자료를 확인합니다."><span>멤버 자료 살펴보기</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div></div>
+          </div>
+        </div>
+        <div class="bno-directory"><p>연결을 더 넓게</p><div class="bno-directory-list"><button class="bno-text cursor-interaction" data-action="행사에서 새로운 멤버와 만납니다.">행사·모임</button><button class="bno-text cursor-interaction" data-action="공간에서 함께할 모임을 준비합니다.">공간 대관</button><button class="bno-text cursor-interaction" data-action="게시판에서 소식과 경험을 나눕니다.">게시판</button><button class="bno-text cursor-interaction" data-action="매거진에서 연결이 만든 이야기를 읽습니다.">매거진</button><button class="bno-text cursor-interaction" data-action="스토어에서 BNI 활동에 필요한 물품을 찾습니다.">스토어</button><button class="bno-text cursor-interaction" data-action="챌린지에서 함께 실천합니다.">챌린지</button><button class="bno-text cursor-interaction" data-action="Stay에서 만남과 휴식을 이어갑니다.">Stay</button></div></div>
+        <p class="bno-status" role="status" hidden></p>
+      </div>
+    </section>
+    <section data-variant="성장 이야기" aria-label="성장 이야기" hidden>
+      <div class="bno-product" id="bno-story" aria-label="성장 이야기 디자인">
+        <div class="bno-editorial-heading"><div class="bno-heading"><span class="bno-eyebrow">BNI ONE</span><h2>좋은 시작에서,<br>더 큰 성장으로.</h2><p>나의 비즈니스와 함께 이어지는 BNI의 경험.</p></div><button class="bno-text cursor-interaction" data-action="전체 멤버 서비스를 확인합니다.">모든 서비스 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+        <div class="bno-story">
+          <div class="bno-story-row"><span class="bno-story-no">01</span><div><h3>함께할 시작을 열고.</h3><p>멤버십에서 첫 활동까지.</p></div><div class="bno-story-links"><span class="bno-story-pay">BNI Pay</span><button class="bno-text cursor-interaction" data-action="Pay에서 가입·결제를 시작합니다.">멤버십 시작하기 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button><button class="bno-text cursor-interaction" data-action="Welcome에서 첫 활동을 준비합니다.">Welcome에서 준비하기 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div></div>
+          <div class="bno-story-row"><span class="bno-story-no">02</span><div><h3>배움을 실천으로 키우고.</h3><p>오늘 배운 것을 내일의 성과로.</p></div><div class="bno-story-links"><button class="bno-text cursor-interaction" data-action="트레이닝에서 필요한 교육을 찾고 자료실에서 실천 도구를 챙깁니다.">트레이닝 · 자료실 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button><button class="bno-text cursor-interaction" data-action="매거진의 사례를 읽고 챌린지에서 실천합니다.">매거진 · 챌린지 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div></div>
+          <div class="bno-story-row"><span class="bno-story-no">03</span><div><h3>만남의 가능성을 넓혀요.</h3><p>사람과 공간, 함께하는 경험까지.</p></div><div class="bno-story-links"><button class="bno-text cursor-interaction" data-action="행사를 찾고 만남을 위한 공간을 준비합니다.">행사 · 공간 대관 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button><button class="bno-text cursor-interaction" data-action="스토어와 Stay에서 활동을 준비하고 이어갑니다.">스토어 · Stay <i data-lucide="arrow-up-right" aria-hidden="true"></i></button><button class="bno-text cursor-interaction" data-action="게시판에서 함께한 경험을 나눕니다.">게시판에서 이야기 나누기 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div></div>
+        </div><div class="bno-directory"><p>함께한 연결을, 더 오래.</p><button class="bno-text cursor-interaction" data-action="Pay에서 멤버십을 확인하고 다음 활동을 준비합니다.">BNI Pay에서 멤버십 확인·갱신 <i data-lucide="arrow-right" aria-hidden="true"></i></button></div><p class="bno-status" role="status" hidden></p>
+      </div>
+    </section>
+    <section data-variant="하고 싶은 일에서 시작" aria-label="하고 싶은 일에서 시작" hidden>
+      <div class="bno-product" id="bno-intent" aria-label="하고 싶은 일에서 시작 디자인">
+        <div class="bno-heading"><span class="bno-eyebrow">BNI ONE</span><h2>오늘은 어떤 연결이<br>필요하세요?</h2><p>하고 싶은 일에서, 나에게 필요한 서비스로.</p></div>
+        <div class="bno-member-strip"><strong>BNI Pay</strong><p>가입부터 갱신까지,<br>나의 멤버십이 이어지는 곳.</p><button class="bno-text cursor-interaction" data-action="Pay에서 가입·결제·멤버십 갱신을 확인합니다.">멤버십 시작하기 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+        <div class="bno-intent-grid"><div class="bno-intents" aria-label="하고 싶은 일"><button class="cursor-interaction" data-intent="start" aria-pressed="true">첫 활동을 준비하고 싶어요 <i data-lucide="arrow-right" aria-hidden="true"></i></button><button class="cursor-interaction" data-intent="learn" aria-pressed="false">비즈니스를 성장시키고 싶어요 <i data-lucide="arrow-right" aria-hidden="true"></i></button><button class="cursor-interaction" data-intent="meet" aria-pressed="false">새로운 사람을 만나고 싶어요 <i data-lucide="arrow-right" aria-hidden="true"></i></button><button class="cursor-interaction" data-intent="share" aria-pressed="false">경험을 나누고 싶어요 <i data-lucide="arrow-right" aria-hidden="true"></i></button></div><div class="bno-focus" aria-live="polite"><span class="bno-next-label" data-intent-label>WELCOME</span><h3 data-intent-title>처음이라면,<br>차근차근 함께.</h3><p data-intent-copy>BNI 활동을 알아보고 첫 미팅을 준비하세요.</p><button class="bno-solid cursor-interaction" data-intent-primary data-action="Welcome에서 첫 활동을 준비합니다.">첫 활동 준비하기 <i data-lucide="arrow-right" aria-hidden="true"></i></button><div class="bno-focus-bottom"><small>함께 이용하면 좋아요</small><button class="bno-text cursor-interaction" data-intent-secondary data-action="트레이닝과 자료실에서 활동을 준비합니다."><span>트레이닝 · 자료실</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div></div></div>
+        <div class="bno-directory"><p>모든 연결을 한곳에서</p><div class="bno-directory-list"><button class="bno-text cursor-interaction" data-action="교육과 실천을 트레이닝·자료실·챌린지에서 이어갑니다.">교육·자료·챌린지</button><button class="bno-text cursor-interaction" data-action="만남을 행사·공간·Stay에서 준비합니다.">행사·공간·Stay</button><button class="bno-text cursor-interaction" data-action="게시판과 매거진에서 이야기를 나눕니다.">게시판·매거진</button><button class="bno-text cursor-interaction" data-action="스토어에서 필요한 물품을 만납니다.">스토어</button></div></div><p class="bno-status" role="status" hidden></p>
+      </div>
+    </section>
+  </div>
+  <script>
+    (()=>{
+      const root=document.getElementById('bni-organic-options');
+      const lounge=root.querySelector('#bno-lounge'),intent=root.querySelector('#bno-intent');
+      const state={stage:'start',intent:'start'};
+      const stages={
+        start:{label:'나의 다음 활동 · WELCOME',title:'첫 만남이,<br>좋은 시작이 되도록.',copy:'BNI를 알아가고 첫 미팅을 준비하세요.<br>새로운 멤버의 시작을 함께합니다.',primary:'첫 활동 준비하기',action:'Welcome에서 BNI 활동을 익힌 뒤 첫 교육으로 이어집니다.',oneLabel:'준비가 되었다면',one:'첫 교육 찾아보기',oneAction:'트레이닝에서 첫 교육을 찾습니다.',twoLabel:'곁에 두면 좋은',two:'멤버 자료 살펴보기',twoAction:'자료실에서 활동에 필요한 자료를 확인합니다.'},
+        grow:{label:'나의 다음 활동 · TRAINING',title:'배운 만큼,<br>연결의 폭도 넓게.',copy:'지금 필요한 교육을 찾고,<br>배운 내용을 다음 만남에서 실천하세요.',primary:'나에게 맞는 교육 찾기',action:'트레이닝에서 교육을 찾은 뒤 자료와 모임으로 이어집니다.',oneLabel:'배움을 실천으로',one:'실천 자료 찾아보기',oneAction:'자료실에서 교육 내용을 실천할 도구를 찾습니다.',twoLabel:'새로운 연결로',two:'함께할 행사 찾기',twoAction:'행사에서 새로운 멤버와 연결됩니다.'}
+      };
+      const intents={
+        start:{label:'WELCOME',title:'처음이라면,<br>차근차근 함께.',copy:'BNI 활동을 알아보고 첫 미팅을 준비하세요.',primary:'첫 활동 준비하기',secondary:'트레이닝 · 자료실',action:'Welcome에서 첫 활동을 준비합니다.',secondaryAction:'트레이닝과 자료실에서 활동을 준비합니다.'},
+        learn:{label:'TRAINING',title:'오늘의 배움을,<br>내일의 성장으로.',copy:'필요한 교육을 만나고 실천할 방법을 찾아보세요.',primary:'교육 찾아보기',secondary:'자료실 · 챌린지 · 매거진',action:'트레이닝에서 나에게 필요한 교육을 찾습니다.',secondaryAction:'자료·실천 챌린지·성장 사례를 함께 확인합니다.'},
+        meet:{label:'EVENT',title:'다음 만남에서,<br>더 넓은 가능성.',copy:'함께할 행사부터 모임의 공간까지 준비하세요.',primary:'행사·모임 둘러보기',secondary:'공간 대관 · Stay',action:'행사에서 새로운 사람과 연결됩니다.',secondaryAction:'공간 대관과 Stay에서 만남을 준비합니다.'},
+        share:{label:'COMMUNITY',title:'나의 경험이,<br>누군가의 기회로.',copy:'활동의 경험과 배움을 멤버들과 나눠보세요.',primary:'게시판 둘러보기',secondary:'매거진 · 자료실',action:'게시판에서 소식과 경험을 나눕니다.',secondaryAction:'매거진의 사례와 공유 자료를 살펴봅니다.'}
+      };
+      function setButton(button,label,action){button.replaceChildren(document.createTextNode(label+' '));const icon=document.createElement('i');icon.dataset.lucide='arrow-right';icon.setAttribute('aria-hidden','true');button.append(icon);button.dataset.action=action;}
+      function render(){
+        const s=stages[state.stage];lounge.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stage===state.stage)));
+        lounge.querySelector('[data-next-label]').textContent=s.label;lounge.querySelector('[data-next-title]').innerHTML=s.title;lounge.querySelector('[data-next-copy]').innerHTML=s.copy;setButton(lounge.querySelector('[data-next-primary]'),s.primary,s.action);
+        lounge.querySelector('[data-pair-one-label]').textContent=s.oneLabel;lounge.querySelector('[data-pair-two-label]').textContent=s.twoLabel;setButton(lounge.querySelector('[data-pair-one]'),s.one,s.oneAction);setButton(lounge.querySelector('[data-pair-two]'),s.two,s.twoAction);
+        const i=intents[state.intent];intent.querySelectorAll('[data-intent]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.intent===state.intent)));
+        intent.querySelector('[data-intent-label]').textContent=i.label;intent.querySelector('[data-intent-title]').innerHTML=i.title;intent.querySelector('[data-intent-copy]').textContent=i.copy;setButton(intent.querySelector('[data-intent-primary]'),i.primary,i.action);setButton(intent.querySelector('[data-intent-secondary]'),i.secondary,i.secondaryAction);
+        globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
+      }
+      function save(){window.openai?.setWidgetState?.({modelContent:{살펴본활동단계:state.stage==='start'?'첫 활동':'성장',살펴본목적:state.intent},privateContent:{version:1,...state}})?.catch(()=>{});}
+      function restore(snapshot){const s=snapshot?.privateContent;if(s?.version!==1)return;if(stages[s.stage])state.stage=s.stage;if(intents[s.intent])state.intent=s.intent;render();}
+      root.addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.stage){state.stage=button.dataset.stage;render();save();}if(button.dataset.intent){state.intent=button.dataset.intent;render();save();}if(button.dataset.action){const p=button.closest('.bno-product').querySelector('.bno-status');p.textContent=button.dataset.action;p.hidden=false;}});
+      restore(window.openai?.widgetState);window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
+      if(globalThis.Tweak){for(const product of root.querySelectorAll('.bno-product')){const design={accent:'#cb243e',radius:18};const renderDesign=()=>{product.style.setProperty('--bno-red',design.accent);product.style.setProperty('--bno-radius',design.radius+'px');};const tweak=new Tweak({container:product,onChange:renderDesign});tweak.addColorPicker(design,'accent',{label:'브랜드 강조색',reference:'--bno-red'});tweak.addSlider(design,'radius',{label:'주요 면의 모서리',min:4,max:26,unit:'px',reference:'--bno-radius'});}}
+    })();
+  </script>
+</div>

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { parseRoster, mergeRoster, chaptersIn } from '../lib/one/catalog.ts';
+
+const seed = JSON.parse(fs.readFileSync(new URL('../lib/one/map-data.json', import.meta.url), 'utf8'));
+const original = { updated: seed.updatedAt, roster: Object.fromEntries(Object.values(seed.regions).flatMap(region => region.areas.map(area => [area.name, area.chapters.map(chapter => chapter.name)]))) };
+assert.deepEqual(parseRoster('// public source\nwindow.BNI_CHAPTERS = ' + JSON.stringify(original) + ';'), original);
+const now = '2026-12-08T03:00:00Z';
+const updated = structuredClone(original);
+updated.updated = now;
+updated.roster['강남'].push('검증용 신규 챕터');
+updated.roster['마포'].shift();
+const merged = mergeRoster(seed, updated, now);
+assert.equal(chaptersIn(merged.regions['서울']).length, 58);
+assert.equal(merged.regions['서울'].areas[0].chapters.at(-1).name, '검증용 신규 챕터');
+assert.equal(seed.regions['서울'].areas[0].chapters.length, 20, '원본을 바꾸면 안 됩니다.');
+assert.equal(merged.regions['서울'].areas.find(area => area.name === '마포').chapters.length, 10);
+assert.throws(() => parseRoster('window.BNI_CHAPTERS = {}; alert(1);'));
+assert.throws(() => parseRoster('window.BNI_CHAPTERS = {"updated":"bad","roster":{}};'));
+assert.throws(() => mergeRoster(seed, { ...updated, roster: { ...updated.roster, '새 권역': ['챕터'] } }, now));
+assert.throws(() => mergeRoster(seed, { ...updated, updated: '2020-01-01' }, now));
+assert.throws(() => mergeRoster(seed, { ...updated, roster: { 강남: [] } }, now));
+assert.throws(() => mergeRoster(seed, { ...updated, roster: { 강남: ['중복', '중복'] } }, now));
+console.log('통과: 공개 자료 JSON 파싱, 추가·삭제 반영, 원본 보존, 코드 삽입·빈 목록·중복·이전 자료·미등록 권역 차단');

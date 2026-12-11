@@ -69,7 +69,7 @@ function TrainingCard({ e }: { e: DayTraining }) {
         </h3>
         <p style={{ fontSize: 13, color: "#5f6368", margin: "10px 0 2px" }}>👤 {e.who}</p>
         <p style={{ fontSize: 13, color: "#5f6368", margin: 0 }}>🕒 {e.time}</p>
-        <Link href="/training" className="sd-apply">
+        <Link href="/training/programs" className="sd-apply">
           신청하기
         </Link>
       </div>

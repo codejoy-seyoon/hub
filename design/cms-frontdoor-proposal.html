@@ -1,0 +1,180 @@
+<style>
+#bni-cms-proposal{--bni-red:#cf1730;--bni-ink:#202124;--bni-gray:#5d6269;--bni-line:#e4e5e7;--bni-paper:#fff;--bni-soft:#f6f6f5;--bni-gap:44px;--bni-radius:6px;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--bni-ink);font-size:14px;line-height:1.65;color-scheme:light}
+#bni-cms-proposal *{box-sizing:border-box}
+#bni-cms-proposal [hidden]{display:none!important}
+#bni-cms-proposal h1,#bni-cms-proposal h2,#bni-cms-proposal h3,#bni-cms-proposal p{margin:0}
+#bni-cms-proposal button,#bni-cms-proposal summary{font:inherit;cursor:var(--cursor-interaction,pointer)}
+#bni-cms-proposal button{color:inherit}
+#bni-cms-proposal button:focus-visible,#bni-cms-proposal summary:focus-visible{outline:3px solid #005fa3;outline-offset:3px}
+#bni-cms-proposal .bni-reviewbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:0 100px 14px 0;color:#555;font-size:12px}
+#bni-cms-proposal .bni-reviewbar strong{color:var(--bni-red)}
+#bni-cms-proposal .bni-window{background:var(--bni-paper);border-top:5px solid var(--bni-red)}
+#bni-cms-proposal .bni-inner{max-width:1180px;margin:auto;padding-left:var(--bni-gap);padding-right:var(--bni-gap)}
+#bni-cms-proposal .bni-utilities{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--bni-line);padding-top:7px;padding-bottom:7px;color:var(--bni-gray);font-size:11px}
+#bni-cms-proposal .bni-textbutton{border:0;background:none;padding:5px 0;text-align:left}
+#bni-cms-proposal .bni-utilities .bni-textbutton{font-size:11px}
+#bni-cms-proposal .bni-header{display:flex;align-items:center;gap:24px;min-height:82px;position:relative}
+#bni-cms-proposal .bni-logo{display:flex;align-items:center;gap:8px;white-space:nowrap;border:0;background:none;padding:0}
+#bni-cms-proposal .bni-logo b{font-size:33px;font-weight:800;letter-spacing:-2px;color:var(--bni-red);line-height:1}
+#bni-cms-proposal .bni-logo span{border-left:1px solid #d5d5d5;padding-left:8px;font-size:12px}
+#bni-cms-proposal .bni-nav{display:flex;align-items:center;gap:17px;margin-left:auto}
+#bni-cms-proposal .bni-nav>.bni-textbutton,#bni-cms-proposal summary{font-size:13px;font-weight:600;white-space:nowrap}
+#bni-cms-proposal details{position:relative}
+#bni-cms-proposal summary{list-style:none;padding:6px 0}
+#bni-cms-proposal summary::-webkit-details-marker{display:none}
+#bni-cms-proposal summary::after{content:"⌄";padding-left:4px;color:#73777c}
+#bni-cms-proposal .bni-dropdown{position:absolute;top:100%;left:-15px;z-index:5;width:210px;padding:10px 16px;background:#fff;box-shadow:0 8px 28px #00000014;border:1px solid var(--bni-line);border-radius:6px}
+#bni-cms-proposal .bni-dropdown button{display:block;width:100%;font-size:13px;padding:9px 0}
+#bni-cms-proposal .bni-action{background:var(--bni-red);border:1px solid var(--bni-red);color:#fff;border-radius:var(--bni-radius);padding:12px 18px;font-weight:700;line-height:1.45}
+#bni-cms-proposal .bni-action.bni-secondary{background:#fff;border-color:#bfc1c4;color:var(--bni-ink)}
+#bni-cms-proposal .bni-header-cta{font-size:12px;padding:10px 12px;white-space:nowrap}
+#bni-cms-proposal .bni-mobile-menu{display:none;border:1px solid #ddd;border-radius:5px;padding:8px 10px;background:#fff}
+#bni-cms-proposal .bni-hero{display:grid;grid-template-columns:1.12fr 1fr;gap:30px;align-items:center;padding-top:30px;padding-bottom:42px}
+#bni-cms-proposal .bni-eyebrow{color:var(--bni-red);font-size:12px;font-weight:700;letter-spacing:.07em;margin-bottom:15px}
+#bni-cms-proposal h1{font-size:clamp(29px,3.9vw,46px);line-height:1.28;letter-spacing:-.065em;font-weight:750;word-break:keep-all}
+#bni-cms-proposal .bni-hero-copy>p{margin-top:19px;max-width:380px;color:var(--bni-gray);font-size:14px;word-break:keep-all}
+#bni-cms-proposal .bni-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+#bni-cms-proposal .bni-small-link{display:block;margin-top:15px;color:var(--bni-gray);font-size:12px;text-decoration:underline;text-underline-offset:4px}
+#bni-cms-proposal .bni-photo{min-height:315px;background:#efedeb;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:24px;overflow:hidden;border-radius:2px}
+#bni-cms-proposal .bni-photo-label{align-self:flex-start;font-size:12px;background:#fff;padding:5px 10px;color:#6b615a;z-index:1}
+#bni-cms-proposal .bni-photo-center{display:flex;gap:12px;align-items:center;justify-content:center;flex:1;color:#aaa19a;min-height:110px}
+#bni-cms-proposal .bni-photo-line{width:38px;height:4px;background:#c9c1bb;transform:rotate(-35deg)}
+#bni-cms-proposal .bni-photo-title{font-size:21px;line-height:1.5;letter-spacing:-.04em;color:#635850;z-index:1}
+#bni-cms-proposal .bni-member-strip{background:var(--bni-soft);border-top:1px solid var(--bni-line);border-bottom:1px solid var(--bni-line)}
+#bni-cms-proposal .bni-member-inner{padding-top:24px;padding-bottom:24px;display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#bni-cms-proposal .bni-member-label{font-size:12px;color:var(--bni-gray)}
+#bni-cms-proposal .bni-member-title{font-size:21px;font-weight:700;letter-spacing:-.04em}
+#bni-cms-proposal .bni-member-links{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+#bni-cms-proposal .bni-member-links button{font-size:13px}
+#bni-cms-proposal .bni-link-red{color:var(--bni-red);font-weight:700}
+#bni-cms-proposal .bni-section{padding-top:52px;padding-bottom:52px}
+#bni-cms-proposal h2{font-size:29px;font-weight:700;letter-spacing:-.05em;line-height:1.4;word-break:keep-all}
+#bni-cms-proposal .bni-section-lead{margin-top:10px;color:var(--bni-gray);font-size:14px;max-width:580px;word-break:keep-all}
+#bni-cms-proposal .bni-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:30px}
+#bni-cms-proposal .bni-values article{border-top:2px solid #e0e0df;padding-top:14px}
+#bni-cms-proposal h3{font-size:17px;letter-spacing:-.03em;font-weight:700}
+#bni-cms-proposal .bni-values p{margin-top:8px;font-size:13px;color:var(--bni-gray)}
+#bni-cms-proposal .bni-visit{background:#fbf5f5;border-top:1px solid #f0dede;border-bottom:1px solid #f0dede}
+#bni-cms-proposal .bni-visit-inner{padding-top:40px;padding-bottom:40px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+#bni-cms-proposal .bni-steps{display:grid;grid-template-columns:1fr 1fr;gap:20px 16px;list-style:none;padding:0;margin:0;counter-reset:visits}
+#bni-cms-proposal .bni-steps li{counter-increment:visits;display:flex;gap:10px;align-items:center;font-size:13px}
+#bni-cms-proposal .bni-steps li::before{content:counter(visits,decimal-leading-zero);color:var(--bni-red);font-size:12px;letter-spacing:.05em}
+#bni-cms-proposal .bni-editorial{display:grid;grid-template-columns:1.2fr 1fr;gap:36px;margin-top:25px}
+#bni-cms-proposal .bni-feature{border-left:3px solid var(--bni-red);padding:4px 0 4px 20px}
+#bni-cms-proposal .bni-feature .bni-textbutton{font-size:22px;line-height:1.45;font-weight:700;letter-spacing:-.03em}
+#bni-cms-proposal .bni-feature p{font-size:13px;color:var(--bni-gray);margin-top:8px}
+#bni-cms-proposal .bni-news{display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+#bni-cms-proposal .bni-news button{display:flex;justify-content:space-between;border-bottom:1px solid var(--bni-line);padding:12px 0;font-size:14px}
+#bni-cms-proposal .bni-bottom-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;border-top:1px solid var(--bni-line);padding-top:27px;padding-bottom:27px}
+#bni-cms-proposal .bni-bottom-cta p{font-size:18px;font-weight:700;letter-spacing:-.04em}
+#bni-cms-proposal .bni-footer{background:var(--bni-soft);border-top:1px solid var(--bni-line);padding-top:28px;padding-bottom:28px;color:var(--bni-gray);font-size:12px}
+#bni-cms-proposal .bni-footer strong{color:var(--bni-ink);font-size:15px}
+#bni-cms-proposal .bni-footer-links{display:flex;gap:17px;flex-wrap:wrap;margin:11px 0}
+#bni-cms-proposal .bni-footer-links button{font-size:12px}
+#bni-cms-proposal .bni-flow{margin:0 0 18px;padding:20px;border:1px solid #e4c2c7;border-left:4px solid var(--bni-red);background:#fff9fa;border-radius:6px}
+#bni-cms-proposal .bni-flow-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#bni-cms-proposal .bni-flow h2{font-size:18px}
+#bni-cms-proposal .bni-flow ol{padding-left:23px;margin:12px 0}
+#bni-cms-proposal .bni-flow li{padding:3px 0;font-size:13px}
+#bni-cms-proposal .bni-flow p{font-size:12px;color:#665960}
+@media(max-width:900px){#bni-cms-proposal .bni-header{gap:14px}#bni-cms-proposal .bni-nav{gap:12px}#bni-cms-proposal .bni-nav>.bni-textbutton,#bni-cms-proposal summary{font-size:12px}#bni-cms-proposal .bni-header-cta{font-size:11px;padding:10px}#bni-cms-proposal .bni-logo b{font-size:29px}}
+@media(max-width:760px){#bni-cms-proposal{--bni-gap:24px}#bni-cms-proposal .bni-mobile-menu{display:block}#bni-cms-proposal .bni-header{flex-wrap:wrap;gap:12px;padding-top:17px;padding-bottom:17px;min-height:74px}#bni-cms-proposal .bni-header-cta{margin-left:auto}#bni-cms-proposal .bni-nav{display:none;order:5;flex-basis:100%;margin:0;align-items:stretch;gap:0;flex-direction:column;padding-top:12px}#bni-cms-proposal .bni-nav.bni-open{display:flex}#bni-cms-proposal .bni-nav>.bni-textbutton,#bni-cms-proposal summary{font-size:14px;padding:12px 0;border-top:1px solid var(--bni-line)}#bni-cms-proposal .bni-dropdown{position:static;box-shadow:none;border:0;border-left:2px solid #eee;width:100%;padding-left:14px}#bni-cms-proposal .bni-hero{grid-template-columns:1fr;gap:25px;padding-top:22px;padding-bottom:30px}#bni-cms-proposal h1{font-size:35px}#bni-cms-proposal .bni-hero-copy>p{max-width:none}#bni-cms-proposal .bni-photo{min-height:210px}#bni-cms-proposal .bni-photo-center{min-height:45px}#bni-cms-proposal .bni-member-inner{gap:14px}#bni-cms-proposal .bni-member-links{gap:16px}#bni-cms-proposal .bni-values{gap:20px;grid-template-columns:1fr}#bni-cms-proposal .bni-visit-inner{grid-template-columns:1fr}#bni-cms-proposal .bni-editorial{grid-template-columns:1fr;gap:25px}#bni-cms-proposal .bni-section{padding-top:35px;padding-bottom:35px}#bni-cms-proposal h2{font-size:25px}}
+@media(max-width:380px){#bni-cms-proposal{--bni-gap:18px}#bni-cms-proposal .bni-logo span{display:none}#bni-cms-proposal h1{font-size:30px}#bni-cms-proposal .bni-utilities{font-size:10px;gap:5px}#bni-cms-proposal .bni-utilities .bni-textbutton{font-size:10px}#bni-cms-proposal .bni-action{padding:11px 13px}#bni-cms-proposal .bni-steps{grid-template-columns:1fr}}
+@media(pointer:coarse){#bni-cms-proposal button,#bni-cms-proposal summary{min-height:44px}}
+</style>
+<div id="bni-cms-proposal" aria-label="BNI 코리아 공식 홈페이지 구성안">
+  <div class="bni-reviewbar"><strong>공식 홈페이지 구성안</strong><span>메뉴·버튼을 누르면 연결 동선을 확인할 수 있습니다.</span></div>
+  <section class="bni-flow" id="bni-flow" hidden aria-label="연결 동선 검토" aria-live="polite">
+    <div class="bni-flow-head"><h2 id="bni-flow-title"></h2><button class="bni-textbutton" type="button" data-close-flow aria-label="연결 동선 닫기">닫기 ×</button></div>
+    <ol id="bni-flow-steps"></ol><p id="bni-flow-note"></p>
+  </section>
+  <div class="bni-window">
+    <div class="bni-utilities bni-inner"><span>함께 성장하는 사업가들의 네트워크</span><button type="button" class="bni-textbutton" data-dest="global">글로벌 멤버 시스템 ↗</button></div>
+    <header class="bni-header bni-inner">
+      <button class="bni-logo" type="button" data-dest="home" aria-label="BNI 코리아 홈"><b>BNI</b><span>코리아</span></button>
+      <nav class="bni-nav" id="bni-main-menu" aria-label="주 메뉴">
+        <details><summary>BNI 소개</summary><div class="bni-dropdown"><button type="button" class="bni-textbutton" data-dest="about">BNI와 함께하는 성장</button><button type="button" class="bni-textbutton" data-dest="about">멤버십 안내</button><button type="button" class="bni-textbutton" data-dest="pay">멤버십 시작하기 →</button></div></details>
+        <button type="button" class="bni-textbutton" data-dest="visit">챕터 방문</button>
+        <button type="button" class="bni-textbutton" data-dest="members">멤버 찾기</button>
+        <button type="button" class="bni-textbutton" data-dest="stories">소식·이야기</button>
+        <button type="button" class="bni-textbutton" data-dest="help">문의</button>
+      </nav>
+      <button type="button" class="bni-action bni-header-cta" data-dest="one">멤버 서비스 BNI ONE →</button>
+      <button type="button" class="bni-mobile-menu" aria-controls="bni-main-menu" aria-expanded="false">메뉴</button>
+    </header>
+    <main>
+      <section class="bni-hero bni-inner" aria-label="처음 만나는 BNI">
+        <div class="bni-hero-copy">
+          <div class="bni-eyebrow">연결에서 시작되는 성장</div>
+          <h1>좋은 비즈니스는,<br>좋은 연결에서<br>시작됩니다.</h1>
+          <p>함께 성장할 사업가들을 만나보세요.<br>가까운 BNI 챕터에서 첫 만남을 시작하세요.</p>
+          <div class="bni-actions"><button type="button" class="bni-action" data-dest="visit">내 지역 챕터 방문하기 →</button><button type="button" class="bni-action bni-secondary" data-dest="about">BNI 알아보기</button></div>
+          <button type="button" class="bni-textbutton bni-small-link" data-dest="pay">가입을 결정하셨나요? 멤버십 시작하기 →</button>
+        </div>
+        <div class="bni-photo" role="img" aria-label="실제 한국 챕터 미팅 사진이 들어갈 위치">
+          <span class="bni-photo-label">실제 한국 챕터 미팅 사진 영역</span>
+          <div class="bni-photo-center" aria-hidden="true"><span class="bni-photo-line"></span><span>만남 · 신뢰 · 성장</span><span class="bni-photo-line"></span></div>
+          <p class="bni-photo-title">매주 만나는 사람들,<br>더 넓어지는 기회.</p>
+        </div>
+      </section>
+      <section class="bni-member-strip" aria-label="멤버 서비스 바로가기">
+        <div class="bni-member-inner bni-inner"><div><p class="bni-member-label">이미 BNI 멤버이신가요?</p><p class="bni-member-title">활동의 시작은 BNI ONE.</p></div><div class="bni-member-links"><button type="button" class="bni-textbutton" data-dest="training">교육 일정</button><button type="button" class="bni-textbutton" data-dest="library">자료실</button><button type="button" class="bni-textbutton" data-dest="renew">멤버십·결제</button><button type="button" class="bni-textbutton bni-link-red" data-dest="one">전체 서비스 →</button></div></div>
+      </section>
+      <section class="bni-section bni-inner" aria-label="BNI 소개 요약">
+        <h2>한 번의 만남에서,<br>함께 성장하는 관계로.</h2><p class="bni-section-lead">서로의 비즈니스를 이해하고 신뢰를 쌓으며 새로운 기회를 만들어갑니다.</p>
+        <div class="bni-values"><article><h3>꾸준히 만납니다</h3><p>정기적인 챕터 모임에서 서로를 알아갑니다.</p></article><article><h3>서로를 소개합니다</h3><p>신뢰할 수 있는 사업가와 비즈니스 기회를 연결합니다.</p></article><article><h3>함께 배웁니다</h3><p>교육과 경험을 나누며 멤버로서 성장합니다.</p></article></div>
+      </section>
+      <section class="bni-visit" aria-label="방문 과정 안내"><div class="bni-visit-inner bni-inner"><div><h2>첫 만남은<br>가까운 챕터에서.</h2><p class="bni-section-lead">나에게 맞는 지역과 챕터를 찾아보세요.</p><div class="bni-actions"><button type="button" class="bni-action" data-dest="visit">챕터 찾아보기 →</button></div></div><ol class="bni-steps"><li>지역 선택</li><li>챕터 확인</li><li>방문 신청</li><li>초대장 받기</li></ol></div></section>
+      <section class="bni-section bni-inner" aria-label="한국 소식과 멤버 이야기"><h2>연결이 만든 이야기.</h2><div class="bni-editorial"><article class="bni-feature"><button class="bni-textbutton" type="button" data-dest="stories">멤버의 경험으로<br>BNI를 만나보세요. →</button><p>실제 한국 멤버의 이야기와 챕터 활동을 소개합니다.</p></article><div class="bni-news"><button type="button" class="bni-textbutton" data-dest="stories">한국 본사 소식 <span>→</span></button><button type="button" class="bni-textbutton" data-dest="events">행사·교육 소식 <span>→</span></button><button type="button" class="bni-textbutton" data-dest="stories">멤버 이야기 <span>→</span></button></div></div></section>
+      <section class="bni-bottom-cta bni-inner" aria-label="가입 또는 문의"><p>다음 연결을 시작해볼까요?</p><div class="bni-member-links"><button type="button" class="bni-textbutton" data-dest="help">궁금한 점 문의하기</button><button type="button" class="bni-action" data-dest="pay">멤버십 시작하기 →</button></div></section>
+    </main>
+    <footer class="bni-footer bni-inner"><strong>BNI 코리아</strong><div class="bni-footer-links"><button type="button" class="bni-textbutton" data-dest="help">한국 사무국 안내</button><button type="button" class="bni-textbutton" data-dest="policy">개인정보처리방침</button><button type="button" class="bni-textbutton" data-dest="policy">이용약관</button><button type="button" class="bni-textbutton" data-dest="global">글로벌 멤버 시스템 ↗</button><button type="button" class="bni-textbutton" data-dest="globalEducation">글로벌 교육 ↗</button></div><p>사업자·회사 정보와 저작권 표기 영역</p></footer>
+  </div>
+</div>
+<script>
+(()=>{
+  const root=document.getElementById('bni-cms-proposal');
+  const flow=root.querySelector('#bni-flow');
+  const menu=root.querySelector('#bni-main-menu');
+  const mobile=root.querySelector('.bni-mobile-menu');
+  const routes={
+    home:{title:'공식 홈페이지',steps:['CMS의 한국 공식 홈으로 이동합니다.','소개·챕터 방문·멤버 서비스 입구를 보여줍니다.'],note:'화면 구성 검토용입니다. 현재 운영 사이트는 바뀌지 않습니다.'},
+    about:{title:'BNI 소개 · CMS에서 읽기',steps:['공식 CMS에서 BNI 소개와 멤버십 안내를 읽습니다.','방문을 원하면 HUB 챕터 찾기로, 가입을 결정하면 Pay로 이동합니다.'],note:'긴 설명을 첫 화면에서 덜어내고 필요한 사람에게 상세 페이지로 제공합니다.'},
+    visit:{title:'챕터 방문 · HUB로 바로 연결',steps:['공식 CMS → HUB의 지역·챕터 찾기','전국 지도 → 상세 지역 → 챕터의 일정·장소 확인','선택한 챕터를 유지한 방문 신청과 실제 접수','초대장 발급 → 이메일·문자 안내, 수신 가능한 기기에 푸시'],note:'로그인한 정식 멤버만 방문 신청할 수 있게 제한하지 않습니다. HUB 접수·초대장 기능 완성 후 기존 링크를 전환합니다.'},
+    members:{title:'멤버 찾기 · 기존 검색 유지',steps:['현재는 bnikorea.com/ko/findamember의 BNI Connect 검색을 유지합니다.','한국 데이터가 준비되면 HUB의 한국 멤버 찾기를 별도로 추가합니다.'],note:'한국 검색이 실제로 준비되기 전에는 동작하지 않는 선택지나 준비 중 버튼을 노출하지 않습니다.'},
+    stories:{title:'소식·이야기 · 한국어 콘텐츠',steps:['공식 CMS에서 한국 본사 소식과 실제 멤버 이야기를 읽습니다.','행동이 필요한 글에서만 관련 HUB 신청·교육 화면으로 연결합니다.'],note:'영문 뉴스·뉴스레터·글로벌 홍보 카드 등 영어 콘텐츠 섹션은 CMS 전체 페이지에서 제거합니다.'},
+    events:{title:'행사·교육 소식',steps:['CMS에서 한국 행사·교육 소식을 확인합니다.','참가나 교육 신청은 해당 HUB 서비스 화면으로 바로 이동합니다.'],note:'소개글을 읽은 뒤 HUB 첫 화면에서 목적지를 다시 찾게 하지 않습니다.'},
+    one:{title:'멤버 서비스 BNI ONE',steps:['공식 CMS → HUB의 BNI ONE 홈','교육·자료실·멤버십·활동 서비스 선택','권한이 필요한 기능은 Pay 계정으로 로그인하고 원래 목적지로 복귀'],note:'CMS에서 멤버 이름·알림 개수를 연동된 것처럼 표시하지 않습니다. 메시지함·알림센터는 HUB에 둡니다.'},
+    training:{title:'교육 일정 · HUB의 교육 홈',steps:['공식 CMS의 교육 일정 → HUB /training','일정·과정 확인 → 신청 → 필요한 경우 교육 결제'],note:'기존 큰 교육 iframe을 대신해 교육 화면을 직접 엽니다. 현재 계정·일정·결제 연결 상태와 구분한 목표 동선입니다.'},
+    library:{title:'자료실 · 멤버 권한 확인',steps:['공식 CMS → HUB /library','Pay 인증 → 정식 멤버 자격 확인','권한에 맞는 본사 자료·지역 자료·멤버 공유 표시'],note:'임원 자료는 현재 역할에 따라 열립니다. 취소·환불·탈퇴에 따른 권한 회수는 서버 기준으로 적용해야 합니다.'},
+    pay:{title:'멤버십 시작하기 · BNI Pay',steps:['공식 CMS 또는 HUB → pay.bnikorea.com의 가입 흐름','지원·결제·정식 멤버 전환 조건 확인','정식 멤버 자격이 충족되면 HUB의 멤버 권한과 온보딩 연결'],note:'방문 신청과 정식 멤버 가입은 다른 단계입니다. 단순 계정 가입만으로 자료실 권한을 주지 않습니다.'},
+    renew:{title:'멤버십·결제 · BNI Pay',steps:['Pay 로그인 후 내 멤버십·결제 화면으로 이동합니다.','현재 자격·갱신·결제 내역을 확인합니다.'],note:'정확한 상세 주소는 Pay의 실제 화면 경로에 맞춰 연결합니다.'},
+    help:{title:'문의 · 한국 운영 창구',steps:['CMS에서는 확인된 한국 사무국 정보와 문의 입구를 제공합니다.','HUB에서 문의 목적을 선택하고 실제 담당 창구로 접수합니다.'],note:'한국 HQ가 최신 담당 정보와 접수 상태를 관리합니다. 기존 contactus 주소의 진입은 유지합니다.'},
+    global:{title:'글로벌 멤버 시스템 · 기존 기능 보존',steps:['BNI Connect의 기존 멤버 기능으로 연결합니다.','한국 Pay 계정과 다른 글로벌 계정이 필요한 경우 이를 명확히 안내합니다.'],note:'영어 콘텐츠 섹션을 없애면서도 필요한 시스템 입구는 한국어 이름의 작은 링크로 남깁니다.'},
+    globalEducation:{title:'글로벌 교육 · 기존 기능 보존',steps:['기존 글로벌 교육 서비스로 연결합니다.'],note:'큰 홍보 영역 대신 한국어 이름의 보조 링크를 제공합니다.'},
+    policy:{title:'회사·정책 안내 · CMS 유지',steps:['공식 회사 정보와 개인정보처리방침·이용약관을 한국어로 제공합니다.'],note:'현재 유효한 정책과 회사 정보를 확인해 사용합니다.'}
+  };
+  let selection=null;
+  function showRoute(key,scroll){
+    const route=routes[key];if(!route)return;
+    selection=key;flow.hidden=false;
+    root.querySelector('#bni-flow-title').textContent=route.title;
+    const list=root.querySelector('#bni-flow-steps');list.replaceChildren();
+    for(const text of route.steps){const item=document.createElement('li');item.textContent=text;list.appendChild(item);}
+    root.querySelector('#bni-flow-note').textContent=route.note;
+    root.querySelectorAll('details[open]').forEach(item=>item.open=false);
+    if(scroll)flow.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+  function persist(){
+    if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{검토한연결:selection?routes[selection].title:null},privateContent:{route:selection,menuOpen:mobile.getAttribute('aria-expanded')==='true'}}).catch(()=>{});
+  }
+  function restore(saved){const data=saved?.privateContent;if(data?.route&&routes[data.route])showRoute(data.route,false);else{selection=null;flow.hidden=true;}const opened=Boolean(data?.menuOpen);menu.classList.toggle('bni-open',opened);mobile.setAttribute('aria-expanded',String(opened));}
+  root.addEventListener('click',event=>{const target=event.target.closest('[data-dest]');if(target){showRoute(target.dataset.dest,true);persist();}});
+  root.querySelector('[data-close-flow]').addEventListener('click',()=>{selection=null;flow.hidden=true;persist();});
+  mobile.addEventListener('click',()=>{const opened=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(opened));menu.classList.toggle('bni-open',opened);persist();});
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState!==undefined)restore(event.detail.globals.widgetState);});
+  const design={radius:6};
+  if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:()=>root.style.setProperty('--bni-radius',design.radius+'px')});tweak.addSlider(design,'radius',{label:'버튼 모서리',min:0,max:16,unit:'px'});}
+})();
+</script>

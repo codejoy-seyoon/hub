@@ -30,7 +30,7 @@ export default function NewsPage() {
               <Link href="/orders" className="nav__login">
                 내 주문
               </Link>
-              <Link href="/training" className="nav__cta">
+              <Link href="/training/programs" className="nav__cta">
                 Register
               </Link>
             </div>
