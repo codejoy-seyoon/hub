@@ -8,7 +8,7 @@ const browserContract = `(function(){${contract.replace(/^export /gm,'')}\nwindo
 const sample = JSON.parse(await readFile(resolve(dir,'preview-stats.json'),'utf8'));
 // Captured public values are ONLY fixtures for a local preview, never CMS fallbacks.
 const fixture = `<div hidden id="bni-preview-source"><div class="bni-global-stats__item"><span class="bni-global-stats__value">${sample.global.chapters}</span><span class="bni-global-stats__label">챕터</span></div><div class="bni-global-stats__item"><span class="bni-global-stats__value">${sample.global.members}</span><span class="bni-global-stats__label">회원</span></div></div><script>var kchapterValue=${sample.korea.chapters};var kmembershipValue=${sample.korea.members};var kbusinessValue=${sample.korea.businessEok};</script>`;
-// Preview connects to the local BNI ONE build; CMS deployment destination stays explicit.
+// Preview connects to the local BNI Hub build; CMS deployment destination stays explicit.
 const logo = await readFile(resolve(base,'public/brand/bni-logo-white.png'));
 const content = markup.replace('http://127.0.0.1:3011/brand/bni-logo-white.png',`data:image/png;base64,${logo.toString('base64')}`);
 // CMS builds only need source code; preparing a Worker image upload is a separate local step.
@@ -24,7 +24,7 @@ const hasLocalAssets = await Promise.all(['bni-back-panorama-context-v4.png','en
 const previewAssets = hasLocalAssets.every(Boolean) ? '/cms-entry/assets/' : 'https://stats.bnikorea.com/entry-assets/';
 const preview = content.replaceAll('https://www.hub-bnikorea.com/','http://127.0.0.1:3011/').replaceAll('./assets/',previewAssets);
 const document = `<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BNI 코리아 — BNI ONE</title><style>html{scroll-behavior:auto;background:#fff}body{margin:0}a{-webkit-tap-highlight-color:transparent}${css}</style></head><body data-statistics-mode="live">${preview}<script>${browserContract}\n${js}\n${stats}</script></body></html>`;
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BNI 코리아 — BNI Hub</title><style>html{scroll-behavior:auto;background:#fff}body{margin:0}a{-webkit-tap-highlight-color:transparent}${css}</style></head><body data-statistics-mode="live">${preview}<script>${browserContract}\n${js}\n${stats}</script></body></html>`;
 await writeFile(resolve(base,'design/cms-frontdoor-preview.html'),document);
 await writeFile(resolve(dir,'preview.html'),document);
 const testControls = `<aside style="position:fixed;right:10px;top:10px;z-index:9999;background:#fff;border:1px solid #ddd;padding:10px;font:13px Arial"><div>연동 검증용 가상 데이터</div><button id="stats-check-update">테스트값 변경</button><button id="stats-check-missing">원본 결측</button><button id="stats-check-restore">원래값 복원</button><output id="stats-check-status">기존 표시값</output></aside><script>
@@ -33,7 +33,7 @@ document.getElementById('stats-check-missing').onclick=function(){window.kmember
 document.getElementById('stats-check-restore').onclick=function(){location.reload();};
 </script>`;
 await writeFile(resolve(dir,'stats-bridge-check.html'),document.replace('<body data-statistics-mode="live">','<body data-statistics-mode="preview-snapshot">'+fixture).replace('data-statistics-url="https://stats.bnikorea.com/v1/korea"','data-preview="true" data-statistics-url=""').replace('data-global-statistics-url="https://stats.bnikorea.com/v1/global"','data-global-statistics-url=""').replace('</body>',testControls+'</body>'));
-// Integration bundle is deliberately not published; the BNI ONE destination needs launch verification.
+// Integration bundle is deliberately not published; the BNI Hub destination needs launch verification.
 const cmsBundle = `<!-- 한국 통계는 기존 검증 결과를 Cloudflare에도 전달하고 글로벌은 기존 공개 CMS에서 읽는다. 한국 위젯 1721110과 기존 갱신 경로는 보존하며 새 디자인은 별도 위젯에 추가한다. CMS 새 디자인 발행은 별도 단계다. -->\n<style>\n${css}\n</style>\n${productionContent}\n<script>\n${browserContract}\n${js}\n${stats}\n</script>\n`;
 if (/data-count="\d|var kchapterValue\s*=|var kmembershipValue\s*=|preview-stats/.test(cmsBundle)) throw new Error('CMS bundle contains preview statistics');
 await writeFile(resolve(dir,'cms-content.html'),cmsBundle);
