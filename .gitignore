@@ -34,3 +34,16 @@ public/store-img/BNI goods 2차_리뉴얼 스튜디오 촬영버전/
 /.open-next/
 /.wrangler/
 .dev.vars
+**/.wrangler/
+**/.dev.vars.*
+/ops/connect-statistics/runtime/
+__pycache__/
+/workers/bni-statistics/public/
+
+# CMS 원본·삽입본은 추적하고 이미지 사본·조사 자료·생성 미리보기는 제외
+/design/cms-entry/assets/
+/design/cms-entry/archive/
+/design/cms-entry/source-home-inspection.html
+/design/cms-entry/preview.html
+/design/cms-entry/stats-bridge-check.html
+/design/cms-frontdoor-preview.html
