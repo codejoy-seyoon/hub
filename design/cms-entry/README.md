@@ -27,7 +27,7 @@ node scripts/build-cms-entry.mjs
 node --test scripts/cms-stats.test.cjs scripts/cms-statistics-feed.test.mjs
 ```
 
-이 명령은 CMS 저장·발행이나 Cloudflare 배포를 하지 않는다. 미리보기의 실제 통계와 배포된 사진을 보려면 인터넷 연결이 필요하다. 연결 버튼은 사용자 지정 주소 `https://hub.bnikorea.com/`를 사용하며 로컬 서버 주소로 바꾸지 않는다. 기본 미리보기는 8789 시험 서버나 과거 수치 스냅샷을 사용하지 않는다.
+이 명령은 CMS 저장·발행이나 Cloudflare 배포를 하지 않는다. 미리보기의 실제 통계와 배포된 사진을 보려면 인터넷 연결이 필요하다. 대문 미리보기의 연결 버튼은 제작 중인 Hub `http://127.0.0.1:3011/`를 연다. Hub는 `node scripts/run-one.mjs dev --hostname 127.0.0.1 --port 3011`로 실행한다. CMS 원본에는 향후 사용할 주소 `https://hub.bnikorea.com/`를 보존한다. 두 화면 모두 정식 런칭 전이며, 공개 주소 응답 여부와 정식 출시를 구분한다. 기본 미리보기는 8789 시험 서버나 과거 수치 스냅샷을 사용하지 않는다.
 
 통계 Worker 이미지 업로드를 다시 준비하는 경우에만, 로컬 사진 사본을 확보한 뒤 `node scripts/build-cms-entry.mjs --prepare-worker-assets`를 실행한다.
 
@@ -39,7 +39,8 @@ Revolut 상단의 큰 이미지 → 중앙 카드와 양옆 사진 전환을 참
 
 - `node scripts/build-cms-entry.mjs`
 - 실행 중인 디자인 서버: `http://127.0.0.1:3021/cms-frontdoor-preview.html`
-- 미리보기와 CMS 삽입본의 HUB 버튼: `https://hub.bnikorea.com/` — 2026-12-11 사용자 지정 목적지.
+- 대문 미리보기의 HUB 버튼: `http://127.0.0.1:3011/` — 제작 중인 Hub 화면으로 이동.
+- CMS 삽입본의 향후 HUB 주소: `https://hub.bnikorea.com/` — 로컬 미리보기 연결과 구분한다.
 - `hero.html`, `hero.css`, `hero.js`가 수정 원본. `cms-content.html`은 CMS 삽입 검토용 결과물.
 - 기존 설명이 많던 `design/cms-frontdoor-proposal.html`은 과거안으로 보존. 브라우저 미리보기 주소만 새 안으로 갱신한다.
 
