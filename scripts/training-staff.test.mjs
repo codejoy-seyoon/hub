@@ -152,6 +152,33 @@ test('비밀글은 멤버십 회원, 감춘 글은 본인과 관리자만 열람
   assert.ok(present(row,member,''));
   assert.equal(present(row,null,''),null);
 });
+test('네 구분의 작성자 전용 글은 다른 멤버의 목록, 첨부, 댓글과 직접 조회에서 제외한다',()=>{
+  const owner={id:'me',name:'동명',member:true,staff:false};
+  const other={...owner,id:'other'};
+  const staff={...other,staff:true};
+  const attachment={id:crypto.randomUUID(),name:'첨부.pdf',size:100,image:null};
+  for(const cat of ['공지','이벤트','자유','Q&A']){
+    const create={action:'create',cat,title:'글',body:'내용',pinned:false,secret:true,audience:'author'};
+    assert.equal(actions.safeParse(create).success,true);
+    assert.equal(canWrite(create,staff),true);
+    assert.equal(canWrite(create,owner),cat==='자유'||cat==='Q&A');
+    assert.equal(canWrite({...create,secret:false},staff),false);
+    const row={id:crypto.randomUUID(),category:cat,secret:true,staff:cat==='공지'||cat==='이벤트',owner_id:owner.id,author:owner.name,
+      created_at:new Date().toISOString(),content:{title:'글',body:'내용',audience:'author',comments:[],likes:[],attachments:[attachment],hidden:false}};
+    assert.equal(present(row,null,''),null);
+    assert.equal(present(row,other,''),null);
+    assert.equal(present(row,owner,'').attachments[0].name,'첨부.pdf');
+    assert.equal(present(row,staff,'').authorOnly,true);
+    for(const action of ['comment','like','edit','view'])assert.equal(canWrite({action},other,row),false);
+    row.content.hidden=true;
+    assert.equal(present(row,owner,'').readOnly,true);
+    row.content.hidden=false;
+    assert.equal(readable(row,other),false);
+    row.content.audience='members';
+    assert.equal(readable(row,other),true);
+    assert.equal(readable(row,null),false);
+  }
+});
 test('마스터만 다른 직원의 글과 댓글을 관리하고 글쓴이 표기를 보호한다',()=>{
   const staff={staff:true,id:'staff'},master={...staff,master:true,id:'master'},other={...staff,id:'other'};
   const comment={ownerId:'staff',id:crypto.randomUUID(),staff:true,text:'공지 보충',hidden:true};

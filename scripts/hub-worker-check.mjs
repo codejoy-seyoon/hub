@@ -241,6 +241,18 @@ try{
   await post(moderate('show'),200);
   await post(moderate('delete'),200);
   masterActive=false;
+  await post({...memberPost,cat:'이벤트',secret:true,audience:'author',title:'작성자 한정 소식'},201);
+  assert.equal(postRow.content.audience,'author');
+  await post(moderate('hide'),200);
+  await post(moderate('show'),200);
+  assert.equal(postRow.content.audience,'author');
+  staffActive=false;
+  assert.ok((await check('/training/news',200)).includes('작성자 한정 소식'));
+  postRow.owner_id='another-user';
+  assert.ok(!(await check('/training/news',200)).includes('작성자 한정 소식'));
+  await post(moderate('view'),403);
+  await post({action:'comment',id:postRow.id,text:'내용'},403);
+  staffActive=true;
   await post({...memberPost,cat:'공지',secret:true,title:'멤버십 한정 소식'},201);
   postRow.owner_id='other-staff';
   staffActive=false;

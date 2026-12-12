@@ -5,7 +5,7 @@ const text=(n:number)=>z.string().trim().min(1).max(n).refine(t=>!t.includes('\0
 const id=z.string().uuid();
 const contentFields={title:text(160),body:z.string().trim().max(20000).refine(v=>!v.includes('\0')),rich:z.string().max(60000).optional()};
 export const actions=z.discriminatedUnion('action',[
-  z.object({action:z.literal('create'),cat:z.enum(categories),...contentFields,pinned:z.boolean(),secret:z.boolean()}).strict(),
+  z.object({action:z.literal('create'),cat:z.enum(categories),...contentFields,pinned:z.boolean(),secret:z.boolean(),audience:z.enum(['author','members']).optional()}).strict(),
   z.object({action:z.literal('edit'),id,...contentFields,edition:z.number().int().nonnegative(),keep:z.array(id).max(5)}).strict(),
   z.object({action:z.literal('comment'),id,text:text(2000)}).strict(),
   z.object({action:z.literal('editComment'),id,commentId:id,text:text(2000),edition:z.number().int().nonnegative()}).strict(),
@@ -19,13 +19,13 @@ export type Comment=Revision&{id:string;ownerId?:string;author:string;staff:bool
 export type NewsRow={
   id:string;owner_id:string;author:string;staff:boolean;created_at:string;category:typeof categories[number];
   secret:boolean;pinned:boolean;revision:number;
-  content:Revision&{title:string;body:string;rich?:string;attachments?:Attachment[];hidden:boolean;comments:Comment[];likes:string[];views:number};
+  content:Revision&{audience?:'author'|'members';title:string;body:string;rich?:string;attachments?:Attachment[];hidden:boolean;comments:Comment[];likes:string[];views:number};
 };
 export function readable(p:NewsRow,viewer:Viewer|null){
   if(!p.content)return false;
   if(viewer?.staff)return true;
   // 감추기는 회원 공개 설정보다 우선한다. 이름 대신 로그인된 계정 번호만 대조한다.
-  if(p.content.hidden)return !!viewer&&viewer.id===p.owner_id;
+  if(p.content.hidden||p.content.audience==='author')return !!viewer&&viewer.id===p.owner_id;
   if(p.secret)return viewer?.member===true;
   return !!viewer||p.category==='공지'||p.category==='이벤트';
 }
@@ -37,7 +37,12 @@ function controls(viewer:Viewer|null,owner:string|undefined,staff:boolean){
   return {canManage:!!viewer?.staff&&(master||own||!staff),canEdit:master||own};
 }
 export function canWrite(a:NewsAction,viewer:Viewer,p?:NewsRow){
-  if(a.action==='create')return viewer.staff||((!a.secret||viewer.member)&&!a.pinned&&(a.cat==='자유'||a.cat==='Q&A'));
+  if(a.action==='create'){
+    if(!a.secret&&a.audience)return false;
+    if(viewer.staff)return true;
+    if(a.pinned||(a.cat!=='자유'&&a.cat!=='Q&A'))return false;
+    return !a.secret||a.audience==='author'||viewer.member;
+  }
   if(!p||!readable(p,viewer))return false;
   if(p.content.hidden&&!viewer.staff)return a.action==='view';
   if(['comment','like','view'].includes(a.action))return true;
@@ -55,7 +60,9 @@ export function present(p:NewsRow,viewer:Viewer|null,likeKey:string){
   const {title,body,rich,attachments,comments,hidden,likes,views,edition=0,editedBy}=p.content;
   const readOnly=hidden&&!viewer?.staff;
   const locked={canManage:false,canEdit:false};
-  return {id:p.id,title,body,rich,attachments,hidden,cat:p.category,author:p.author,staff:p.staff,secret:p.secret,pinned:p.pinned,
+  // 이전 회원 전용 글에는 세부 공개 범위 값이 없다.
+  const authorOnly=p.content.audience==='author';
+  return {id:p.id,title,body,rich,attachments,hidden,authorOnly,cat:p.category,author:p.author,staff:p.staff,secret:p.secret,pinned:p.pinned,
     edition,editedBy,readOnly,...(readOnly?locked:controls(viewer,p.owner_id,p.staff)),
     date:new Date(Date.parse(p.created_at)+9*3600000).toISOString().slice(0,10),views,likes:likes.length,
     liked:!!viewer&&likes.includes(likeKey),comments:viewer?comments.filter(c=>viewer.staff||!c.hidden||c.ownerId===viewer.id)

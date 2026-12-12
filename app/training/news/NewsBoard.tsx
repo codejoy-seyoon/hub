@@ -68,7 +68,7 @@ export function NewsBoard({author,member,master,admin,binding,posts:initial,erro
     window.scrollTo({top:0,behavior:'smooth'});
   }
   const status=message&&<p role="status" className="news-status">{message}</p>;
-  const composer=binding&&writing&&<NewsComposer post={opened} admin={admin} canRestrict={member||admin} author={author??'멤버'} submit={submit} busy={busy}
+  const composer=binding&&writing&&<NewsComposer post={opened} admin={admin} canChooseMembers={member||admin} author={author??'멤버'} submit={submit} busy={busy}
     message={message} error={setMessage} close={()=>{setMessage('');setWriting(false);}}/>;
   if(opened){
     const p=opened,id=p.id;
@@ -83,7 +83,7 @@ export function NewsBoard({author,member,master,admin,binding,posts:initial,erro
       </div>
       {composer}
       {!writing&&status}
-      <p className="news-cat">{labels[p.cat]} {p.hidden?'· 감춘 글':''} {p.secret?'· 비밀글 (멤버십 회원 전용)':''}</p>
+      <p className="news-cat">{labels[p.cat]} {p.hidden?'· 감춘 글':''} {p.authorOnly?'· 비밀글 (작성자와 직원만 열람)':p.secret?'· 비밀글 (멤버십 회원 전용)':''}</p>
       {p.readOnly&&<p className="news-status">관리자가 감춘 글입니다. 작성자와 관리자만 볼 수 있습니다.</p>}
       <h2>{p.title}</h2><p className="news-meta">{p.author}　·　{fmt(p.date)}　·　조회 {p.views}{p.editedBy&&<>　·　수정 {p.editedBy}</>}</p>
       <div className="news-content">{p.rich?<GuideView rich={p.rich}/>:p.body}
@@ -138,7 +138,7 @@ export function NewsBoard({author,member,master,admin,binding,posts:initial,erro
     <table className="board" aria-busy={busy}>
       <thead><tr><th>구분</th><th>제목</th><th className="hidden sm:table-cell">글쓴이</th><th className="hidden sm:table-cell">날짜</th><th className="hidden sm:table-cell">조회</th></tr></thead>
       <tbody>{list.map(p=><tr key={p.id} className={'row '+(p.pinned?'pin':'')} onClick={()=>open(p)}>
-        <td>{p.cat}</td><td className="ttl"><button disabled={busy}>{p.hidden?'[감춤] ':p.pinned?'[고정] ':''}{p.secret?'[비밀] ':''}{p.title}{p.comments.length?' ['+p.comments.length+']':''}</button><small className="sm:hidden block">{p.author} · {fmt(p.date)}</small></td>
+        <td>{p.cat}</td><td className="ttl"><button disabled={busy}>{p.hidden?'[감춤] ':p.pinned?'[고정] ':''}{p.authorOnly?'[비밀] ':p.secret?'[멤버십 전용] ':''}{p.title}{p.comments.length?' ['+p.comments.length+']':''}</button><small className="sm:hidden block">{p.author} · {fmt(p.date)}</small></td>
         <td className="hidden sm:table-cell">{p.author}</td><td className="hidden sm:table-cell">{fmt(p.date)}</td><td className="hidden sm:table-cell">{p.views}</td>
       </tr>)}</tbody>
     </table>

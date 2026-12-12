@@ -39,7 +39,7 @@ export async function POST(req:Request){
       const prepared=await prepare(a);
       if(prepared instanceof Response)return prepared;
       const {data,error}=await table.insert({id:crypto.randomUUID(),owner_id:viewer.id,author:viewer.name,staff:viewer.staff,
-        category:a.cat,pinned:a.pinned,secret:a.secret,content:{...prepared,comments:[],likes:[],views:0,hidden:false}})
+        category:a.cat,pinned:a.pinned,secret:a.secret,content:{...prepared,audience:a.secret?(a.audience??'members'):undefined,comments:[],likes:[],views:0,hidden:false}})
         .select('*').single();
       if(error||!data)return unavailable();
       return Response.json(present(data,viewer,key),{status:201,headers});
