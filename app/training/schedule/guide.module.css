@@ -1,15 +1,18 @@
 .heading,.bar,.link{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .heading{justify-content:space-between;font-size:13px;color:#465365;margin-bottom:7px}
-.heading button,.link button{color:#12599d;font-size:13px;padding:5px}
-.bar{background:#343941;color:white;padding:6px 8px;border-radius:10px 10px 0 0;gap:2px}
-.bar button,.bar .color{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:32px;border-radius:5px;padding:0 5px;color:inherit;font-weight:570;font-size:14px}
-.bar button:is(:hover,[aria-pressed=true]),.color:hover{background:#606974}
-.bar button:disabled{opacity:.4;cursor:default}
-.bar>span{height:16px;border-left:1px solid #757a84;margin:0 3px}
-.bar>div{width:100%;border-top:1px solid #565d68}
+.editor .heading button,.editor .link button{color:#12599d;font-size:13px;padding:5px}
+.bar{background:#343941;color:#fff;padding:6px 8px;border-radius:10px 10px 0 0;gap:2px}
+/* 일정 등록창과 교육 소식의 기본 버튼 색보다 편집기 상태를 우선한다. */
+.editor .bar button,.editor .bar .color{display:inline-flex;align-items:center;justify-content:center;min-width:33px;height:34px;border-radius:6px;padding:0 6px;background:transparent;color:#fff;font-size:15px;font-weight:600;line-height:1;cursor:pointer}
+.editor .bar button:enabled:hover:not([aria-pressed=true]),.editor .bar .color:hover{background:#515d6e}
+.editor .bar button[aria-pressed=true]{background:#fff;color:#202b3b}
+.editor .bar button:disabled{color:#adb7c6;opacity:1;cursor:default}
+.editor .bar button[aria-pressed=true]:disabled{color:#374357;background:#e4eaf1}
+.editor .bar button:focus-visible,.editor .bar .color:focus-within{outline:2px solid #99daff;outline-offset:1px}
+.bar>span{height:18px;border-left:1px solid #8792a1;margin:0 3px}
+.bar>div{width:100%;border-top:1px solid #737e8d;padding-top:4px}
 .bar .color{position:relative;cursor:pointer;border-bottom:3px solid #fd5f70}
-.bar .color input[type=color]{position:absolute;inset:0;height:100%;opacity:0;padding:0;cursor:pointer}
-.color:focus-within{outline:2px solid white}
+.bar .color input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer}
 .link{padding:7px;background:#f3f6fb}
 .editor .link input{flex:1;min-width:130px}
 .link small{width:100%;color:#af1530}
@@ -25,4 +28,4 @@
 .prose th,.prose td{border:1px solid #b8c3d4;padding:5px 8px;vertical-align:top}
 .prose th{background:#f1f5fa}
 .prose :global(.selectedCell){background:#dae8fe}
-@media(max-width:550px){.bar button,.bar .color{min-width:34px;height:36px}.bar>span{display:none}}
+@media(max-width:550px){.editor .bar button,.editor .bar .color{min-width:36px;height:38px}.bar>span{display:none}}
