@@ -28,6 +28,7 @@ async function handle(req:Request){
     const {data,error}=await store.db.from('hub_push_devices'+cfg.suffix).select('id,endpoint_hash')
       .eq('pay_user_id',user).eq('browser_hash',existing?digest(existing):'').maybeSingle();
     let trial=false,retry=false;
+    let phoneTrial:string|null=null;
     if(cfg.test&&cfg.ready&&!error&&staff.status===200&&staff.master&&process.env.HUB_TEST_PUSH_RECIPIENT){
       const [member,used]=await Promise.all([
         store.db.from('pay_user').select('email').eq('bubble_id',user).single(),
@@ -48,9 +49,13 @@ async function handle(req:Request){
           .eq('segment','device-test').eq('signature',data.id+':'+browser).eq('recipients',0)
           .gte('created_at',new Date(Date.now()-15*60_000).toISOString()).maybeSingle();
         trial=!!grant.data;
+        const phone=await store.db.from('hub_campaigns_test').select('id').eq('author',user)
+          .eq('segment','phone-test').like('signature',data.id+':'+browser+':%').eq('recipients',0)
+          .gte('created_at',new Date(Date.now()-15*60_000).toISOString()).maybeSingle();
+        phoneTrial=phone.data?.id??null;
       }
     }
-    return reply({trial:trial||retry,retry,
+    return reply({trial:trial||retry,retry,phoneTrial,
       publicKey:!error&&cfg.ready?cfg.vapid.publicKey:null,
       canSend:cfg.push,staff:staff.status===200,configured:!error,endpointHash:data?.endpoint_hash??null,
     });

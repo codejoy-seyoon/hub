@@ -10,14 +10,18 @@ export async function POST(req:Request){
   const cfg=deliveryConfig(process.env);
   const target=process.env.HUB_TEST_PUSH_RECIPIENT;
   if(!cfg.test||!cfg.ready||!target||new URL(req.url).hostname!=='bni-hub-test.hq-a48.workers.dev')return reply(404,'disabled');
-  if(req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('x-hub-test')!=='self')return reply(403,'origin');
+  const mode=req.headers.get('x-hub-test');
+  const grant=req.headers.get('x-hub-test-grant');
+  if(req.headers.get('origin')!==new URL(req.url).origin||(mode!=='self'&&mode!=='phone'))return reply(403,'origin');
+  if(mode==='phone'&&!grant)return reply(403,'restricted');
   const store=scheduleStore();
   if(!store)return reply(503,'disabled');
   const staff=await calendarStaff(store);
   const token=(await cookies()).get(deviceCookie)?.value;
   if(staff.status!==200||!staff.master||!token)return reply(403,'restricted');
-  const {data,error}=await store.db.rpc('hub_trial_push_test',{
+  const {data,error}=await store.db.rpc(mode==='phone'?'hub_trial_phone_push_test':'hub_trial_push_test',{
     p_actor:staff.id,p_browser:digest(token),p_email_hash:target,
+    ...(mode==='phone'?{p_grant:grant}:{}),
   });
   if(error)return reply(403,'restricted');
   if(!data)return reply(409,'done');

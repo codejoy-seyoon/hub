@@ -190,6 +190,22 @@ test('알림 저장·수집·발송 대기열·권한을 가상 회원과 주문
     assert.equal(await trial('a','renewed',match),null);
     assert.equal(await one("select state from hub_delivery_jobs_test where id=$1",[original.job]),'accepted');
     await register('_test','a','second','new-endpoint');
+    await db.exec(await read('hub_delivery_phone.sql'));
+    const grant=randomUUID();
+    const phoneTrial=(user='a',browser='renewed',hash=match,id=grant)=>one('select hub_trial_phone_push_test($1,$2,$3,$4)',[user,browser,hash,id]);
+    assert.equal(await one("select has_function_privilege('authenticated','hub_trial_phone_push_test(text,text,text,uuid)','execute')"),false);
+    assert.equal(await phoneTrial(),null);
+    await rows("insert into hub_campaigns_test select $1,'a','phone-test',pc.id::text||':'||pc.browser_hash||':'||phone.id::text||':'||phone.browser_hash,0,now()-interval '16 minutes' from hub_push_devices_test pc,hub_push_devices_test phone where pc.browser_hash='renewed' and phone.browser_hash='second'",[grant]);
+    assert.equal(await phoneTrial(),null);
+    await rows("update hub_campaigns_test set created_at=now() where id=$1",[grant]);
+    assert.equal(await phoneTrial('b'),null);
+    assert.equal(await phoneTrial('a','second'),null);
+    assert.equal(await phoneTrial('a','renewed',digest('wrong')),null);
+    assert.equal(await phoneTrial('a','renewed',match,renewedId),null);
+    const mobile=await phoneTrial();
+    assert.ok(mobile.job);
+    assert.equal(await phoneTrial(),null);
+    assert.deepEqual(await rows("select j.channel,d.browser_hash,j.tries from hub_delivery_jobs_test j left join hub_push_devices_test d on d.id=j.device_id where j.notification_id=$1",[mobile.notification]),[{channel:'push',browser_hash:'second',tries:1}]);
     assert.equal((await campaign('a','person','A@example.invalid',randomUUID())).recipients,1);
     await db.exec("create temporary table members as select gen_random_uuid() as uid, 'pay-'||i as name from generate_series(1,2998) i;"+
       "insert into pay_user(bubble_id) select name from members;insert into auth.users select uid from members;"+

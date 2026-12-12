@@ -2,7 +2,7 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import s from './tools.module.css';
 
-type Settings={publicKey:string|null;canSend:boolean;staff:boolean;configured:boolean;endpointHash:string|null;trial:boolean;retry:boolean};
+type Settings={publicKey:string|null;canSend:boolean;staff:boolean;configured:boolean;endpointHash:string|null;trial:boolean;retry:boolean;phoneTrial:string|null};
 const devices='/api/notifications/push';
 const hasPush=()=>window.isSecureContext&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
 function decodeKey(raw:string){
@@ -51,14 +51,23 @@ export default function NotificationTools(){
     void load().catch(()=>{if(alive)setNote('알림 설정을 불러오지 못했습니다.');});
     return ()=>{alive=false;};
   },[]);
-  async function trial(){
+  async function trial(phone=false){
     if(busy)return;
+    const headers:Record<string,string>={'x-hub-test':phone?'phone':'self'};
+    if(phone){
+      if(!settings?.phoneTrial)return;
+      headers['x-hub-test-grant']=settings.phoneTrial;
+    }
     setReceipt(null);setTestId('');
     setBusy(true);
     try{
-      const response=await fetch(devices+'/test',{method:'POST',headers:{'x-hub-test':'self'}});
+      const response=await fetch(devices+'/test',{method:'POST',headers});
       const result=await response.json();
-      setSettings(prev=>prev?{...prev,trial:false}:null);
+      setSettings(prev=>prev?{...prev,trial:false,phoneTrial:null}:null);
+      if(phone){
+        setNote(result.result==='accepted'?'휴대폰 푸시 1건을 발송 서비스가 접수했습니다. 휴대폰 알림창을 확인해 주세요.':result.result==='done'?'이미 사용했거나 만료된 요청입니다. 발송 내역을 확인해 주세요.':'휴대폰 푸시 접수를 확인하지 못했습니다. 발송 내역을 확인해 주세요.');
+        return;
+      }
       if(result.notificationId)setTestId(result.notificationId);
       setNote(result.result==='accepted'?'푸시 서비스에서 테스트 1건을 접수했습니다. 기기 알림을 확인해 주세요.':result.result==='done'?'이미 테스트를 진행했습니다.':'푸시 접수가 확인되지 않았습니다. 알림함에 글이 표시되더라도 기기 수신 여부는 별도로 확인해 주세요.');
     }catch{setNote('테스트 결과를 확인하지 못했습니다. 발송 내역을 확인해 주세요.');}
@@ -112,6 +121,7 @@ export default function NotificationTools(){
   const state=active?'켜짐':settings.endpointHash?'다시 연결 필요':'꺼짐';
   const hint=!supported?'이 환경은 푸시를 지원하지 않습니다. 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.'
     :!settings.publicKey?'기기 알림을 준비하고 있습니다. 새 소식은 아래 알림함에서 확인하세요.'
+    :settings.phoneTrial&&active?'등록한 휴대폰 한 대에만 보냅니다.'
     :settings.trial&&active?'아래 버튼으로 이 기기에만 테스트 알림을 보낼 수 있습니다.'
     :settings.trial?'먼저 알림을 켜고 브라우저에서 허용하면 테스트 버튼이 나타납니다.'
     :!settings.canSend?'직원용 발송은 미리보기로만 동작합니다.':'이 기기에서 결제·예약과 공지 알림을 받습니다.';
@@ -124,6 +134,7 @@ export default function NotificationTools(){
       <button type="button" disabled={busy||(!settings.endpointHash&&(!supported||!settings.publicKey))}
         aria-pressed={active} onClick={()=>void toggle()}>{authorizing?'허용 대기 중':busy?'처리 중':settings.endpointHash?(active?'알림 끄기':'등록 해제'):'알림 켜기'}</button>
     </div>
+    {active&&settings.phoneTrial&&<button className={s.test} type="button" disabled={busy} onClick={()=>void trial(true)}>등록한 휴대폰에 테스트 알림 1건 보내기</button>}
     {active&&settings.trial&&<button className={s.test} type="button" disabled={busy} onClick={()=>void trial()}>{settings.retry?'같은 기기로 테스트 알림 1회 재시도':'이 기기로 테스트 알림 1건 받기'}</button>}
     {settings.staff&&<><Campaign canSend={settings.canSend} configured={settings.configured}/><History/></>}
   </section>;
