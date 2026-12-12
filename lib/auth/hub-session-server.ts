@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient as createAdmin } from '@supabase/supabase-js';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { validHubAuthMode } from './pay-oauth';
 import { PayClient, PayAuthError } from './pay-client';
 import { openPaySession, payAuthIdentity, sealPaySession, trialCookie } from './pay-session';
 
@@ -10,7 +11,7 @@ export const hubCookieName=process.env.NODE_ENV==='production'?'__Host-bni-pay-s
 export const hubCookieOptions={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax' as const,path:'/'};
 export const hubSupabaseCookies={...hubCookieOptions,name:'bni-hub-auth'};
 export function payAuthReady() {
-  return process.env.BNI_HUB_APP==='1' && process.env.HUB_PAY_AUTH_ENABLED==='1' &&
+  return process.env.BNI_HUB_APP==='1' && process.env.HUB_PAY_AUTH_ENABLED==='1' && validHubAuthMode(process.env) &&
     Boolean(process.env.HUB_SESSION_KEY && process.env.HUB_SUPABASE_SECRET_KEY && process.env.HUB_PAY_API_BASE);
 }
 export function payAuthorityClient() {
@@ -31,7 +32,7 @@ export const getHubSession=cache(async()=>{
   const jar=await cookies();
   if(!payAuthReady()||jar.has(trialCookie))return null;
   const session=openPaySession(jar.get(hubCookieName)?.value,process.env.HUB_SESSION_KEY!);
-  if(!session)return null;
+  if(!session || (process.env.HUB_PAY_OAUTH_MODE==='live' && !session.viaPay))return null;
   try {
     const db=await hubDatabase();
     const {data,error}=await db.auth.getUser();
@@ -45,8 +46,10 @@ export const getHubSession=cache(async()=>{
 });
 
 /** Only call after a successful native Bubble login AND authenticated identity read. */
-export async function establishHubSession(verified:Awaited<ReturnType<PayClient['login']>>) {
+export async function establishHubSession(verified:Awaited<ReturnType<PayClient['login']>>,viaPay=false) {
   if(!payAuthReady())throw new PayAuthError('connection_unavailable');
+  if(viaPay!==(process.env.HUB_PAY_OAUTH_MODE==='live')||verified.identity.pay_user_id!==verified.user_id)
+    throw new PayAuthError('identity_mismatch',403);
   const admin=createAdmin(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.HUB_SUPABASE_SECRET_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
   const identity=payAuthIdentity(verified.identity.pay_user_id);
   const record=await admin.from('pay_user').select('bubble_id').eq('bubble_id',verified.user_id).maybeSingle();
@@ -73,6 +76,6 @@ export async function establishHubSession(verified:Awaited<ReturnType<PayClient[
   const result=await db.auth.verifyOtp({type:'magiclink',token_hash:generated.data.properties.hashed_token});
   if(result.error||result.data.user?.id!==identity.id)throw new PayAuthError('connection_unavailable');
   const maxAge=Math.min(verified.expires,8*60*60);
-  const value=sealPaySession({payUserId:verified.user_id,token:verified.token,authUserId:identity.id,expiresAt:Date.now()+maxAge*1000},process.env.HUB_SESSION_KEY!);
+  const value=sealPaySession({payUserId:verified.user_id,token:verified.token,authUserId:identity.id,viaPay,expiresAt:Date.now()+maxAge*1000},process.env.HUB_SESSION_KEY!);
   (await cookies()).set(hubCookieName,value,{...hubCookieOptions,maxAge});
 }

@@ -25,9 +25,9 @@ function AttachmentLink({ file, post }: { file: Attachment; post:string }) {
 }
 
 type WorkspaceProps = {
-  binding?:string; trial?:boolean; preview?:boolean; memberName?:string; initialChannel?:string; verifiedChannel?:string; lockedChannel?:string;
+  testing?:boolean; binding?:string; trial?:boolean; preview?:boolean; memberName?:string; initialChannel?:string; verifiedChannel?:string; lockedChannel?:string;
 };
-export default function LibraryWorkspace({ preview = false, binding, trial, memberName, initialChannel, verifiedChannel, lockedChannel }:WorkspaceProps) {
+export default function LibraryWorkspace({ preview = false, binding, trial, testing, memberName, initialChannel, verifiedChannel, lockedChannel }:WorkspaceProps) {
   const remote=preview?undefined:binding;
   const [refresh,setRefresh]=useState(0);
   const [workspace, setWorkspace] = useState<LibraryState>(() => preview ? seedState() : { version: 1, posts: [], saved: [] });
@@ -180,7 +180,7 @@ export default function LibraryWorkspace({ preview = false, binding, trial, memb
       <Link href="/" className={s.backHome}>BNI Hub로 <Icon name="north_east" /></Link>
     </header>
     {!preview && lockedChannel && <LibraryRoleGate channelId={lockedChannel} />}
-    {remote && <div className={s.preview}><span>{trial?'개발용 Pay':'테스트 자료실'}</span>연습용 자료만 올려 주세요. 공유하면 이 테스트 공간의 다른 멤버도 볼 수 있습니다.</div>}
+    {remote && testing && <div className={s.preview}><span>{trial?'개발용 Pay':'테스트 자료실'}</span>연습용 자료만 올려 주세요. 공유하면 이 테스트 공간의 다른 멤버도 볼 수 있습니다.</div>}
     {preview && <div className={s.preview}><span>화면 미리보기</span>예시 자료입니다. 작성한 글·첨부는 이 브라우저에만 저장됩니다.</div>}
     <div className={s.layout}>
       {sidebarOpen && <button className={s.scrim} aria-label="메뉴 닫기" onClick={() => setSidebarOpen(false)} />}
@@ -250,7 +250,7 @@ export default function LibraryWorkspace({ preview = false, binding, trial, memb
           </div>)}</div>}
         {remote&&<p className={s.editorMeta}>첨부는 최대 5개, 한 번에 20MB까지 가능합니다.</p>}
         {preview&&<label className={s.pinField}><input type="checkbox" checked={editing.pinned} onChange={event => edit({ pinned: event.target.checked })} />목록 위에 고정</label>}
-        <div className={s.editorFooter}><p>{preview?'이 브라우저에 저장되며 다른 멤버에게 공개되지 않습니다.':editing.draft?'임시저장한 글은 나만 볼 수 있어요. 공유하면 이 테스트 공간의 멤버가 볼 수 있어요.':'수정하면 멤버들에게 변경된 내용이 보입니다.'}</p>{error && <p role="alert" className={s.error}>{error}</p>}<div>{(preview||editing.draft)&&<button type="button" className={s.secondary} disabled={!canWrite} onClick={() => savePost(true)}>임시저장</button>}<button type="submit" className={s.primary} disabled={!canWrite}>{busy ? '저장 중…' : preview?'자료 저장':editing.draft?'멤버에게 공유':'수정 저장'}<Icon name="arrow_forward" /></button></div></div>
+        <div className={s.editorFooter}><p>{preview?'이 브라우저에 저장되며 다른 멤버에게 공개되지 않습니다.':editing.draft?(testing?'임시저장한 글은 나만 볼 수 있어요. 공유하면 이 테스트 공간의 멤버가 볼 수 있어요.':'임시저장한 글은 나만 볼 수 있어요. 공유하면 전체 멤버가 볼 수 있어요.'):'수정하면 멤버들에게 변경된 내용이 보입니다.'}</p>{error && <p role="alert" className={s.error}>{error}</p>}<div>{(preview||editing.draft)&&<button type="button" className={s.secondary} disabled={!canWrite} onClick={() => savePost(true)}>임시저장</button>}<button type="submit" className={s.primary} disabled={!canWrite}>{busy ? '저장 중…' : preview?'자료 저장':editing.draft?'멤버에게 공유':'수정 저장'}<Icon name="arrow_forward" /></button></div></div>
       </form> : current ? <article className={s.article}>
         <div className={s.articleLabel}>{spaces[channelById(current.channel)!.space].name}<span>/</span>{labelFor(current.channel)}</div>
         <h2 id="library-panel-title">{current.title}</h2>

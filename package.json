@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "hub:verify": "node scripts/hub-release.mjs",
     "check:images": "node scripts/check-images.mjs --remote",
     "predev": "node scripts/check-images.mjs",
     "dev": "next dev",
@@ -29,6 +30,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^17.4.2",
+    "miniflare": "5.20261113.0-beta",
     "sharp": "^0.35.2",
     "tailwindcss": "^4.0.0",
     "typescript": "^5",

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {payOAuthConfig, startPayAuthorization, verifyPayCallback, exchangePayCode} from '../lib/auth/pay-oauth.ts';
+import {payOAuthConfig, validHubAuthMode, startPayAuthorization, verifyPayCallback, exchangePayCode} from '../lib/auth/pay-oauth.ts';
 import {openPaySession,openTrialSession,sealPaySession,sealTrialSession} from '../lib/auth/pay-session.ts';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {servicePath,afterLogin} from '../lib/auth/hub-destinations.ts';
@@ -12,6 +12,30 @@ import {decideHubAccess} from '../lib/auth/hub-policy.ts';
 const params={BNI_HUB_APP:'1',HUB_DEPLOYMENT_STAGE:'test',HUB_PAY_AUTH_ENABLED:'1',
   HUB_PAY_OAUTH_MODE:'43r02',HUB_PAY_OAUTH_ID:'app-id',HUB_PAY_OAUTH_SECRET:'mock-only'};
 const config=payOAuthConfig(params);
+
+test('운영 기본값은 실제 Pay로 본인 확인, 통합 로그인 전환은 운영 주소만 사용한다',()=>{
+  const settings={...params,HUB_DEPLOYMENT_STAGE:'production',HUB_PAY_API_BASE:'https://pay.bnikorea.com/api/1.1/wf',HUB_PAY_OAUTH_MODE:'hub-only'};
+  assert.equal(validHubAuthMode(settings),true);
+  assert.equal(payOAuthConfig(settings),null);
+  const live={...settings,HUB_PAY_OAUTH_MODE:'live'};
+  const provider=payOAuthConfig(live);
+  assert.equal(validHubAuthMode(live),true);
+  assert.equal(provider.callback,'https://hub.bnikorea.com/api/auth/pay/callback');
+  const attempt=startPayAuthorization(provider,'library',1000);
+  assert.equal(attempt.url.origin+attempt.url.pathname,'https://pay.bnikorea.com/api/1.1/oauth/authorize');
+  assert.equal(attempt.url.searchParams.get('redirect_uri'),provider.callback);
+  const callback=new URL(provider.callback);
+  callback.searchParams.set('state',attempt.url.searchParams.get('state'));
+  callback.searchParams.set('code','only-a-fixture');
+  assert.equal(verifyPayCallback(provider,attempt.cookie,callback,1100).to,'library');
+  callback.hostname='bni-hub-test.hq-a48.workers.dev';
+  assert.equal(verifyPayCallback(provider,attempt.cookie,callback,1100),null);
+  for(const bad of [{HUB_PAY_OAUTH_MODE:'43r02'},{HUB_PAY_OAUTH_MODE:''},{HUB_PAY_OAUTH_ID:''},{HUB_PAY_OAUTH_SECRET:''},
+    {HUB_PAY_API_BASE:'https://pay.bnikorea.com/version-43r02/api/1.1/wf'},{HUB_DEPLOYMENT_STAGE:'unknown'}]){
+    assert.equal(validHubAuthMode({...live,...bad}),false);
+    assert.equal(payOAuthConfig({...live,...bad}),null);
+  }
+});
 
 test('개발용 세션은 운영 세션과 분리하고 동일한 Pay 버튼이 Hotfix로 돌아간다',()=>{
   const key=randomBytes(32).toString('base64url');
@@ -97,6 +121,7 @@ test('현역 명단과 본인 결제·지원서 대조 및 탈퇴·만료·환�
       insert into public.pay_form_membership values ('form-a','order-a','member-a','제출 완료','아니오');`);
     const sql=await readFile('supabase/hub_membership.sql','utf8');
     await db.exec(sql);await db.exec(sql);
+    await db.exec(await readFile('supabase/hub_executive_terms.sql','utf8'));
     await db.exec(`insert into public.hub_member_roster values ('member-a','10001','order-a',now(),now()+interval '1 day',null);
       set role anon;`);
     await assert.rejects(db.query('select public.hub_current_membership()'));
@@ -107,6 +132,19 @@ test('현역 명단과 본인 결제·지원서 대조 및 탈퇴·만료·환�
     await db.exec(`set request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';`);
     assert.equal(decideHubAccess('member-a',await read()).allowed,true);
     assert.equal(decideHubAccess('member-a',await read(),'hub.executive').allowed,false);
+    const production=async()=>(await db.query('select public.hub_production_membership() as record')).rows[0].record;
+    await assert.rejects(db.query('select * from public.hub_executive_terms'));
+    assert.equal((await production()).executiveMember,false);
+    await db.exec(`reset role;
+      insert into public.hub_executive_terms values ('term-a','member-a',now()-interval '1 day',now()+interval '1 day',now(),null);
+      set role authenticated;`);
+    assert.equal(decideHubAccess('member-a',await production(),'hub.executive').allowed,true);
+    for(const change of ["revoked_at=now()", "starts_at=now()+interval '1 hour'", "ends_at=now()"]){
+      await db.exec('begin;reset role;update hub_executive_terms set '+change+';set role authenticated;');
+      assert.equal((await production()).executiveMember,false);
+      assert.equal(decideHubAccess('member-a',await production()).allowed,true);
+      await db.exec('rollback;');
+    }
     for(const mutation of [
       "update pay_order set refund_amount=1",
       "update pay_order set status_payment='취소/환불'",
@@ -120,6 +158,7 @@ test('현역 명단과 본인 결제·지원서 대조 및 탈퇴·만료·환�
     ]){
       await db.exec('begin;reset role;'+mutation+';set role authenticated;');
       assert.equal(decideHubAccess('member-a',await read()).allowed,false,mutation);
+      assert.equal(decideHubAccess('member-a',await production(),'hub.executive').allowed,false,mutation);
       await db.exec('rollback;');
     }
   } finally {await db.close()}

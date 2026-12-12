@@ -17,7 +17,7 @@ export default async function GuidePage() {
   return <><HubHeader /><main className={s.main}>
     <div className={s.hero}><p className={s.eyebrow}>BNI Pay에서 시작하는 연결</p><h1>하나의 Hub에서,<br />필요한 모든 서비스로.</h1><p>가입과 멤버십은 BNI Pay에서.<br />교육·자료·모임·공간은 Hub에서 찾아보세요.</p><a className={s.primary} href="/install">홈 화면에 BNI Hub 추가하기 <span aria-hidden="true">↓</span></a></div>
     <section className={s.catalog} aria-label="전체 서비스">
-      {links.map(item => <a key={item.label} href={item.href} target={item.href.startsWith('https://') ? '_blank' : undefined} rel={item.href.startsWith('https://') ? 'noopener noreferrer' : undefined}><h2>{item.label}<span aria-hidden="true">↗</span></h2><p>{item.description}</p>{item.href.startsWith('https://') && <small>서비스 사이트 · 새 창</small>}</a>)}
+      {links.map(item => <a key={item.label} href={item.href} target={item.href.startsWith('https://') ? '_blank' : undefined} rel={item.href.startsWith('https://') ? 'noopener noreferrer' : undefined}><h2>{item.label}<span aria-hidden="true">↗</span></h2><p>{item.label==='BNI Pay'&&viewer?.separatePay?'BNI Pay 사이트에서 별도 로그인':item.description}</p>{item.href.startsWith('https://') && <small>서비스 사이트 · 새 창</small>}</a>)}
     </section>
     <section className={s.detail}><h2>{signedIn ? '내 계정' : '처음 이용하시나요?'}</h2>
       {signedIn ? <p><a href="/account/settings">계정 설정</a> · <a href="/notifications">알림센터</a> · <a href="/orders">내 주문</a></p>

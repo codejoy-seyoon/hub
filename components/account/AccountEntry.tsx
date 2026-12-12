@@ -13,7 +13,7 @@ export default async function AccountEntry({ type }: { type: 'notifications' | '
     <p className={s.lead}>{current.profile.name} 대표님, BNI Pay 계정으로 Hub에 로그인했어요.</p>
     <section className={s.panel}>
       <h2>내 서비스</h2>
-      <p>{current.trial?'개발용 계정입니다. 같은 브라우저에서 개발용 Pay로 돌아갑니다.':'일반 로그인으로 Hub를 이용 중입니다. 운영 Pay에 처음 들어갈 때는 별도 로그인이 필요합니다.'}</p>
+      <p>{current.trial?'개발용 계정입니다. 같은 브라우저에서 개발용 Pay로 돌아갑니다.':current.separatePay?'BNI Pay 사이트는 별도로 로그인해 주세요.':'BNI Pay 통합 로그인으로 Hub를 이용 중입니다.'}</p>
       <div className="flex flex-wrap justify-center gap-3">
         <a className={s.action} href="/notifications">알림센터</a>
         <a className={s.action} href="/orders">내 주문</a>

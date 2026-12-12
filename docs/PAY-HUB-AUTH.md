@@ -1,5 +1,7 @@
 # Pay 계정 로그인과 Hub 테스트 배포
 
+운영 후보의 기준은 [운영 전환 절차](HUB-RELEASE.md)다. 일반 Hub 로그인 후 운영 Pay는 별도 로그인이다. 운영용 신규 SQL과 도메인 전환은 적용 전이다.
+
 2026-12-12 기준. 기존 Pay(Bubble)가 비밀번호 검증을 담당하고 Supabase가 Hub 알림함과 계정 연결을 저장한다.
 
 **2026-12-12** · [테스트 Hub의 Pay 로그인](https://bni-hub-test.hq-a48.workers.dev/member)에서 실제 계정과 알림함을 확인했다. 이 로그인은 기존 Pay Live의 `hub_login`과 `hub_identity`를 사용한다. Pay 웹사이트에 로그인 쿠키를 발급하는 경로는 아래와 같이 따로 시험한다.
@@ -9,7 +11,7 @@
 - 새 Hotfix `43r02`에만 `BNI Hub Test 43r02`를 등록했다. 로그인 페이지는 `login`이고 복귀 주소는 `https://bni-hub-test.hq-a48.workers.dev/api/auth/pay/callback`이다. Main은 수정하거나 동기화하지 않는다. 별도 배포 승인 전에는 이 Hotfix를 운영에 보내지 않는다.
 - 테스트 Worker `bni-hub-test`에서만 `HUB_PAY_OAUTH_MODE=43r02`를 쓴다. `HUB_PAY_OAUTH_ID`와 `HUB_PAY_OAUTH_SECRET`은 Worker 암호화 설정에만 둔다. [시험 화면](https://bni-hub-test.hq-a48.workers.dev/member?auth=trial)에서 개발용 계정으로 인증한다. 실제 Pay 회원 로그인과 혼동하지 않는다.
 - 시작 요청의 출처와 돌아올 주소를 제한한다. 5분 안에 브라우저와 일치하는 state를 확인한 뒤 서버에서 코드 교환과 Pay 고유 번호 대조를 한다. PKCE 요청을 보내며 제공자의 실제 처리와 state 반환은 성공 시험으로 확인해야 한다. 실패하면 검사를 약화하지 않는다.
-- 인증 성공 시 최대 30분간 별도 암호화 쿠키로 시험한다. Hub로 돌아와 ‘대표님 · 개발용’을 확인하고 평소와 같은 메뉴의 BNI Pay를 눌러 `/version-43r02/`로 다시 들어간다. 실제 개발 계정의 성공 왕복 확인이 남았다. 기존 Hub 로그인과 섞이지 않도록 다른 브라우저에서 시작한다. 개발 계정은 운영 Supabase 세션을 만들거나 실제 회원의 주문·알림·자료를 읽을 수 없다.
+- 인증 성공 시 최대 30분간 별도 암호화 쿠키로 시험한다. Hub로 돌아와 ‘대표님 · 개발용’을 확인하고 평소와 같은 메뉴의 BNI Pay를 눌러 `/version-43r02/`로 다시 들어간다. 개발 Pay 선인증 후 같은 브라우저에서 Hub 복귀와 재진입을 확인했다. 기존 Hub 로그인과 섞이지 않도록 다른 브라우저에서 시작한다. 개발 계정은 운영 Supabase 세션을 만들거나 실제 회원의 주문·알림·자료를 읽을 수 없다.
 - 기존 Hub 비밀번호 로그인은 Pay 브라우저에 로그인 쿠키를 발급하지 않는다. 현재 운영 Pay는 이 시험용 연결 요청을 `invalid_client`로 거부한다. 시험 후 사용자의 결정과 별도 승인 전까지 Live에 반영하지 않는다. 정식 전환 후에도 기존 방식으로 로그인한 회원은 처음에 Pay에서 다시 인증해야 한다.
 - 테스트 Hub에서 로그인한 회원의 스토어·이벤트 링크는 같은 주소의 `/store`·`/event`로 이어진다. 주문 조회는 서버가 확인한 회원 번호를 사용하며 시험 환경에서는 실제 주문 조회와 결제를 차단한다. 외부 서비스의 로그인과 통합 로그아웃은 별도 연동이 필요하다.
 
@@ -77,7 +79,7 @@ node scripts/hub-cloudflare.mjs deploy
 서버 설정(키 값은 Git·작업노트·로그에 기록하지 않는다):
 
 - `HUB_PAY_AUTH_ENABLED=1`은 테스트 Worker에만 적용했다.
-- `HUB_PAY_API_BASE=https://pay.bnikorea.com/version-test/api/1.1/wf` 또는 운영 `/api/1.1/wf`. 두 값만 허용.
+- 실제 Hub 세션에는 `HUB_PAY_API_BASE=https://pay.bnikorea.com/api/1.1/wf`만 허용한다. 개발 시험은 별도 경로다.
 - `HUB_SESSION_KEY`: 32바이트 무작위 암호화 키(base64url).
 - `HUB_SUPABASE_SECRET_KEY`: 해당 Supabase 프로젝트 서버 전용 키. 기존 Store 전용 JWT를 재사용하지 않는다.
 - 기존 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`는 동일 프로젝트.
@@ -91,7 +93,7 @@ node scripts/hub-cloudflare.mjs deploy
 2. 완료: 필수 입력·잘못된 자격 증명·비인증/무효 토큰 거부 검사. 별도 유효한 개발 계정의 성공 로그인 시험은 미완료이며, 운영 계정 시험으로 혼동하지 않는다.
 3. 완료: 백엔드 검사 0건, 신규 API 2개·기존 optional 선언 수정 1건을 사용자 승인 후 Hotfix만 Live 배포. Main 배포·Sync 없음.
 4. 운영 API 거부 검사 4개, 테스트 Worker 로그인 활성화, 호환 수정 및 원격 거부 검사를 마쳤다.
-5. 사용자가 직접 로그인하면 `/notifications`로 이동한다. 본인 이름·알림함·새로고침 후 세션 유지·로그아웃 후 접근 차단을 확인한다. 비밀번호를 대화에 요청하거나 기록하지 않는다.
+5. 일반 로그인 후 홈으로 이동한다. 알림 등에서 먼저 로그인을 요청하면 원래 화면으로 돌아온다. 본인 이름·알림함·새로고침 후 세션 유지·로그아웃 후 접근 차단을 확인한다. 비밀번호를 대화에 요청하거나 기록하지 않는다.
 6. 검증 후 별도 승인 범위에서 정식 Hub 도메인을 연결한다.
 
 검증 결과: 관련 단위·스키마 검사 23개 통과, OpenNext 빌드 통과, HTTPS 원격 브라우저의 설치 가능성·모바일·오프라인·재연결·업데이트·개인 캐시 제외·미리보기 차단 통과. 실제 휴대폰 설치와 실제 회원 로그인은 아직 시험하지 않았다.

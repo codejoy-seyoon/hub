@@ -1,9 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import { libraryContext, testSharingEnabled } from '@/lib/library/server';
-import { planSave, submission, uuid, visiblePost, type Actor, type RecordRow } from '@/lib/library/sharing';
+import { libraryContext } from '@/lib/library/server';
+import { libraryTarget, planSave, submission, uuid, visiblePost, type Actor, type RecordRow } from '@/lib/library/sharing';
 
-const table='hub_library_test_posts';
-const bucket='hub-library-test';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const failure=(error:string,status:number)=>json({error},status);
@@ -14,7 +12,8 @@ const invalid=()=>failure('제목과 내용을 확인해 주세요. 본문은 �
 const path=(actor:Actor,post:string,file:string)=>[actor.realm,post,file].join('/');
 
 async function authorize(request:Request,download=false) {
-  if(!testSharingEnabled())return missing();
+  const target=libraryTarget(process.env);
+  if(!target)return missing();
   const {actor,binding,access}=await libraryContext();
   if(!actor)return failure('로그인과 멤버 자격을 다시 확인해 주세요.',access&&!access.allowed&&access.reason==='login_required'?401:403);
   if(!/^[a-zA-Z0-9_-]{1,128}$/.test(actor.id))return unavailable();
@@ -23,7 +22,13 @@ async function authorize(request:Request,download=false) {
   const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.HUB_SUPABASE_SECRET_KEY!,{
     auth:{persistSession:false,autoRefreshToken:false}
   });
-  return {actor,db};
+  if(actor.realm!==target.realm&&!(target.testing&&actor.realm==='hotfix-43r02'))return missing();
+  const {table,bucket}=target;
+  if(!target.testing&&(download||request.method==='POST')){
+    const result=await db.storage.getBucket(bucket);
+    if(result.error||result.data?.public!==false)return unavailable();
+  }
+  return {actor,db,table,bucket};
 }
 
 export async function GET(request:Request) {
@@ -32,7 +37,7 @@ export async function GET(request:Request) {
     const download=query.has('post')||query.has('file');
     const context=await authorize(request,download);
     if(context instanceof Response)return context;
-    const {db,actor}=context;
+    const {db,actor,table,bucket}=context;
     const readable=db.from(table).select('*').eq('realm',actor.realm)
       .or('draft.eq.false,owner_id.eq.'+actor.id);
     if(download){
@@ -67,7 +72,7 @@ export async function POST(request:Request) {
   try{
     const context=await authorize(request);
     if(context instanceof Response)return context;
-    const {db,actor}=context;
+    const {db,actor,table,bucket}=context;
     const form=await request.formData().catch(()=>null);
     const raw=form?.get('payload');
     if(!form||typeof raw!=='string'||raw.length>650000)return invalid();

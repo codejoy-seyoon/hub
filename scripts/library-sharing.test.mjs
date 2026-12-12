@@ -10,21 +10,25 @@ import { PGlite } from '@electric-sql/pglite';
 
 const draft={title:'자료',channel:'experience',draft:true,blocks:[],tags:[],keep:[]};
 const origin='https://library.example';
-async function sandbox(){
+async function sandbox(production=false){
+  const env={BNI_HUB_APP:'1',HUB_DEPLOYMENT_STAGE:production?'production':'test',HUB_LIBRARY_ENABLED:'1'};
+  const prefix=production?'/hub-library/':'/hub-library-test/';
   const rows=[],files=new Map();
   // Supabase SDK와 실제 라우트를 사용하되 모든 요청은 메모리에서 끝낸다.
   const fetch=async(url,options)=>{
     const {pathname,searchParams:q}=new URL(url);
     const method=options.method;
     if(pathname.startsWith('/storage/v1/')){
-      const key=pathname.split('/hub-library-test/')[1];
+      if(pathname==='/storage/v1/bucket/hub-library')return Response.json({public:ctx.publicBucket===true});
+      if(!pathname.includes(prefix))throw Error('wrong bucket');
+      const key=pathname.split(prefix)[1];
       if(method==='POST'){
         files.set(key,options.body);
         return Response.json({Key:key,Id:'1'});
       }
       return files.has(key)?new Response(files.get(key)):new Response(null,{status:404});
     }
-    if(pathname!=='/rest/v1/hub_library_test_posts')throw Error('unexpected path');
+    if(pathname!==(production?'/rest/v1/hub_library_posts':'/rest/v1/hub_library_test_posts'))throw Error('unexpected path');
     const data=rows.filter(row=>['realm','owner_id','revision','id'].every(k=>!q.has(k)||q.get(k)==='eq.'+row[k]))
       .filter(row=>!q.has('or')||!row.draft||q.get('or')==='(draft.eq.false,owner_id.eq.'+row.owner_id+')');
     if(method==='POST'){
@@ -39,12 +43,12 @@ async function sandbox(){
     }
     return Response.json(data);
   };
-  const ctx={enabled:true,actor:{realm:'hub-test',id:'member-a',name:'가'},binding:'x'};
+  const ctx={env,actor:{realm:production?'hub-production':'hub-test',id:'member-a',name:'가'},binding:'x'};
   const api={};
   const source=ts.transpileModule(await readFile('app/api/library/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  vm.runInNewContext(source,{exports:api,URL,Response,process:{env:{}},
+  vm.runInNewContext(source,{exports:api,URL,Response,process:{env},
     require(name){
-      if(name==='@/lib/library/server')return {libraryContext:async()=>ctx,testSharingEnabled:()=>ctx.enabled};
+      if(name==='@/lib/library/server')return {libraryContext:async()=>ctx};
       if(name==='@/lib/library/sharing')return sharing;
       if(name==='@supabase/supabase-js')return {createClient:()=>createClient('https://db.example','local',{global:{fetch},auth:{persistSession:false,autoRefreshToken:false}})};
       throw Error(name);
@@ -108,10 +112,53 @@ test('작성자·전용 카테고리·이전 계정·다른 자료 첨부·운�
   assert.equal((await save(draft,false,'old')).status,409);
   ctx.actor=null;
   assert.equal((await get()).status,403);
-  ctx.enabled=false;
+  ctx.env.BNI_HUB_APP='0';
   assert.equal((await save(draft)).status,404);
   assert.equal(rows.length,0);
 });
+test('운영 자료 API는 별도 표와 비공개 저장소만 허용한다',async()=>{
+  const {get,save,ctx,rows,files}=await sandbox(true);
+  ctx.publicBucket=true;
+  assert.equal((await save(draft,true)).status,503);
+  assert.equal(files.size,0);
+  ctx.publicBucket=false;
+  const created=await save(draft,true);
+  assert.equal(created.status,200);
+  const {post}=await created.json();
+  const url='?post='+post.id+'&file='+post.attachments[0].id;
+  assert.equal(rows[0].realm,'hub-production');
+  assert.equal(await (await get(url)).text(),'test');
+  ctx.publicBucket=true;
+  assert.equal((await get(url)).status,503);
+  ctx.publicBucket=false;
+  ctx.actor.realm='hotfix-43r02';
+  assert.equal((await get()).status,404);
+  ctx.actor.realm='hub-test';
+  assert.equal((await save(draft)).status,404);
+  ctx.actor.realm='hub-production';
+  delete ctx.env.HUB_LIBRARY_ENABLED;
+  assert.equal((await get()).status,404);
+});
+
+test('동일 DB에 운영 표와 시험 표를 만들어도 자료와 권한이 섞이지 않는다',async()=>{
+  const db=new PGlite();
+  try{
+    await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
+    for(const name of ['test','production'])await db.exec(await readFile('supabase/hub_library_'+name+'.sql','utf8'));
+    await db.exec('set role service_role');
+    const insert=realm=>db.query("insert into public.hub_library_posts(id,realm,owner_id,author_name,channel,title,blocks,tags,attachments) values(gen_random_uuid(),$1,'a','멤버','experience','검사','[]','[]','[]')",[realm]);
+    await assert.rejects(insert('hub-test'));
+    await assert.rejects(insert('hotfix-43r02'));
+    await insert('hub-production');
+    assert.equal((await db.query('select * from public.hub_library_test_posts')).rows.length,0);
+    await assert.rejects(db.exec("update public.hub_library_posts set owner_id='b'"));
+    for(const role of ['authenticated','anon']){
+      await db.exec('reset role; set role '+role);
+      await assert.rejects(db.query('select * from public.hub_library_posts'));
+    }
+  }finally{await db.close();}
+});
+
 test('테스트 표의 브라우저 직접 접근과 서버의 작성자 변경을 막는다',async()=>{
   const db=new PGlite();
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');

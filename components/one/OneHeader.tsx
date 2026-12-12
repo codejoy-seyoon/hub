@@ -9,7 +9,7 @@ import s from './header.module.css';
 
 const navigation = hubNavigation;
 
-export default function OneHeader({ member = null, trial = false, showInstall = false, onLogout }: { member?: HubMemberProfile | null; trial?: boolean; showInstall?: boolean; onLogout?: () => Promise<void> | void }) {
+export default function OneHeader({ member = null, trial = false, separatePay = false, showInstall = false, onLogout }: { member?: HubMemberProfile | null; trial?: boolean; separatePay?:boolean; showInstall?: boolean; onLogout?: () => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState('');
@@ -106,7 +106,7 @@ export default function OneHeader({ member = null, trial = false, showInstall = 
         </a>
         <div className={s.menuScroll}>
           <ul>{navigation.map(item => <li key={item.href}>
-            <a href={servicePath(item.href, !!member, trial)} onClick={() => setOpen(false)}>{item.label}<span aria-hidden="true">↗</span></a>
+            <a href={servicePath(item.href, !!member, trial)} onClick={() => setOpen(false)}>{item.label}{item.label==='BNI Pay'&&member&&<small className={s.payMode}>{trial?'개발용':separatePay?'별도 로그인':'통합 로그인'}</small>}<span aria-hidden="true">↗</span></a>
           </li>)}</ul>
           {showInstall && <><a className={s.install} href="/guide" onClick={() => setOpen(false)}>전체 서비스 이용 안내 <span aria-hidden="true">↗</span></a><InstallButton className={s.install} onClick={() => { setOpen(false); toggle.current?.focus(); }}>BNI Hub 설치하기 <span aria-hidden="true">↓</span></InstallButton></>}
         </div>

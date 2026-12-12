@@ -22,6 +22,6 @@ export default function PayLoginForm({ destination = 'notifications' }: {destina
     <label>BNI Pay 이메일<input name="email" type="email" autoComplete="username" required maxLength={254} /></label>
     <label>비밀번호<input name="password" type="password" autoComplete="current-password" required maxLength={1024} /></label>
     {error&&<p role="alert">{error}</p>}
-    <button disabled={busy} type="submit">{busy?'로그인 확인 중…':'BNI Pay 계정으로 로그인'}</button>
+    <button disabled={busy} type="submit">{busy?'로그인 확인 중…':'Hub 로그인'}</button>
   </form>;
 }

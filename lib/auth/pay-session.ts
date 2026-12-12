@@ -1,10 +1,10 @@
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
 import { z } from 'zod';
 
-const schema=z.object({ payUserId:z.string().min(1).max(128), token:z.string().min(16).max(2048), authUserId:z.string().uuid(), expiresAt:z.number().int().positive() }).strict();
+const schema=z.object({ payUserId:z.string().min(1).max(128), token:z.string().min(16).max(2048), authUserId:z.string().uuid(), viaPay:z.boolean().optional(), expiresAt:z.number().int().positive() }).strict();
 export type PaySession=z.infer<typeof schema>;
 export const trialCookie='__Host-bni-pay-hotfix';
-const trialSchema=schema.omit({authUserId:true});
+const trialSchema=schema.omit({authUserId:true,viaPay:true});
 type TrialSession=z.infer<typeof trialSchema>;
 const aad=Buffer.from('bni-hub:pay-session:v1');
 const trialAad=Buffer.from('bni-hub:pay-hotfix:43r02:v1');

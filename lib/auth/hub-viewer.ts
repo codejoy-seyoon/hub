@@ -12,7 +12,8 @@ export const getHubViewer=cache(async()=>{
   const jar=await cookies();
   if(!jar.has(trialCookie)){
     const real=await getHubSession();
-    return real?{profile:real.profile,trial:false as const,payUserId:real.session.payUserId}:null;
+    return real?{profile:real.profile,trial:false as const,payUserId:real.session.payUserId,
+      separatePay:!real.session.viaPay||process.env.HUB_PAY_OAUTH_MODE!=='live'}:null;
   }
   const config=payOAuthConfig();
   if(!payAuthReady()||!config?.trial||jar.has(hubCookieName))return null;
@@ -21,6 +22,6 @@ export const getHubViewer=cache(async()=>{
   try {
     const identity=await new PayClient(config.pay+'/api/1.1/wf').identity(trial.token);
     if(identity.pay_user_id!==trial.payUserId)return null;
-    return {profile:{name:identity.name,photoUrl:identity.photo_url??null},trial:true as const,payUserId:identity.pay_user_id};
+    return {profile:{name:identity.name,photoUrl:identity.photo_url??null},trial:true as const,payUserId:identity.pay_user_id,separatePay:false};
   }catch{return null;}
 });

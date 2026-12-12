@@ -8,7 +8,9 @@ export default async function ServiceAccount() {
     <a href="/" className={s.home}>← BNI Hub</a>
     {process.env.HUB_DEPLOYMENT_STAGE === 'test' &&
       <span className={s.test}>테스트 화면 · 결제 불가</span>}
-    <a className={s.name} href="/account/settings">{current.profile.name} 대표님</a>
+    {process.env.HUB_DEPLOYMENT_STAGE === 'production' && process.env.HUB_COMMERCE_ENABLED!=='1' &&
+      <span className={s.test}>Hub 결제 준비 중</span>}
+    <a className={s.name} href="/account/settings">{current.profile.name} 대표님{current.trial?' · 개발용':''}</a>
     <a href="/notifications">알림</a>
     <a href="/orders">내 주문</a>
   </nav>;

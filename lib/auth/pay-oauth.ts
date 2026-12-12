@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 export const trialOrigin = 'https://bni-hub-test.hq-a48.workers.dev';
+export const productionOrigin = 'https://hub.bnikorea.com';
+export const productionPay = 'https://pay.bnikorea.com';
 export const trialPay = 'https://pay.bnikorea.com/version-43r02';
 export const oauthCookie = '__Host-hub-pay-login';
 export const expirySeconds = 300;
@@ -12,10 +14,24 @@ export function payOAuthConfig(env: NodeJS.ProcessEnv = process.env) {
   const clientId = env.HUB_PAY_OAUTH_ID?.trim();
   const secret = env.HUB_PAY_OAUTH_SECRET?.trim();
   if (env.BNI_HUB_APP !== '1' || !clientId || !secret || env.HUB_PAY_AUTH_ENABLED !== '1') return null;
-  if (env.HUB_DEPLOYMENT_STAGE !== 'test' || (mode !== '43r02' && mode !== 'live')) return null;
-  return { clientId, secret, trial: mode === '43r02', origin: trialOrigin,
-    pay: mode === '43r02' ? trialPay : 'https://pay.bnikorea.com',
-    callback: trialOrigin + '/api/auth/pay/callback' };
+  const production=env.HUB_DEPLOYMENT_STAGE==='production';
+  if(!production && env.HUB_DEPLOYMENT_STAGE!=='test')return null;
+  if(mode!=='live' && (production||mode!=='43r02'))return null;
+  if(mode==='live'&&env.HUB_PAY_API_BASE!==productionPay+'/api/1.1/wf')return null;
+  const origin=production?productionOrigin:trialOrigin;
+  return { clientId, secret, trial: mode === '43r02', origin,
+    pay: mode === '43r02' ? trialPay : productionPay,
+    callback: origin + '/api/auth/pay/callback' };
+}
+
+// 통합 로그인을 선택하면 설정 누락 시 일반 로그인으로 자동 전환하지 않는다.
+export function validHubAuthMode(env: NodeJS.ProcessEnv=process.env){
+  const stage=env.HUB_DEPLOYMENT_STAGE, mode=env.HUB_PAY_OAUTH_MODE;
+  if(!stage&&env.NODE_ENV!=='production')return !mode;
+  if(stage!=='production'&&stage!=='test')return false;
+  if(env.HUB_PAY_API_BASE!==productionPay+'/api/1.1/wf')return false;
+  if(mode==='hub-only'||(stage==='test'&&mode==='43r02'))return true;
+  return mode==='live'&&!!payOAuthConfig(env);
 }
 export type PayOAuthConfig = NonNullable<ReturnType<typeof payOAuthConfig>>;
 const flowSchema = z.object({

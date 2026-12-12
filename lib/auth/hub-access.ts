@@ -11,7 +11,8 @@ export async function getHubAccess(required: HubPermission = 'hub.member'):Promi
 async function checkMembership(current:Awaited<ReturnType<typeof getHubSession>>,required:HubPermission):Promise<HubAccess>{
   if(!current)return {allowed:false,reason:'login_required',permissions:[]};
   try {
-    const {data,error}=await current.db.rpc('hub_current_membership');
+    const rpc=process.env.HUB_DEPLOYMENT_STAGE==='production'?'hub_production_membership':'hub_current_membership';
+    const {data,error}=await current.db.rpc(rpc);
     if(error)return {allowed:false,reason:'verification_unavailable',permissions:[]};
     if(!data)return {allowed:false,reason:'integration_unavailable',permissions:[]};
     return decideHubAccess(current.session.payUserId,{...data,profile:current.profile},required);

@@ -6,5 +6,5 @@ import { isHubPwaEnabled } from '@/lib/pwa/config';
 // their inbox; member-only resources still pass getHubAccess independently.
 export default async function HubHeader() {
   const session = await getHubViewer();
-  return <OneHeader member={session?.profile??null} trial={session?.trial} showInstall={isHubPwaEnabled()} />;
+  return <OneHeader member={session?.profile??null} trial={session?.trial} separatePay={session?.separatePay} showInstall={isHubPwaEnabled()} />;
 }

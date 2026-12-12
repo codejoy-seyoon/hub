@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function LibraryPage({searchParams}:{searchParams:Promise<{channel?:string|string[]}>}) {
-  const {access,actor,trial,binding}=await libraryContext();
+  const {access,actor,trial,binding,testing}=await libraryContext();
   if (access && !access.allowed) return <LibraryAccessGate access={access} previewAvailable={process.env.NODE_ENV==='development'} />;
   const {channel}=await searchParams;
   const target=typeof channel==='string'?channelById(channel):undefined;
@@ -23,6 +23,6 @@ export default async function LibraryPage({searchParams}:{searchParams:Promise<{
     ? target.id : undefined;
   const locked=target&&!canViewChannel(target,verified)?target.id:undefined;
   return <LibraryWorkspace key={(binding??'view')+(target?.id??'home')} memberName={actor?.name??access?.profile?.name}
-    binding={binding} trial={trial}
+    binding={binding} trial={trial} testing={testing}
     initialChannel={locked?undefined:target?.id} verifiedChannel={verified} lockedChannel={locked} />;
 }

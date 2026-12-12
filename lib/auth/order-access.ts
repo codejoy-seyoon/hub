@@ -8,7 +8,7 @@ export async function myHubOrders() {
   const current = await getHubSession();
   if (!current) return { state: 'signed-out' } as const;
   if (process.env.HUB_DEPLOYMENT_STAGE === 'test') return { state: 'trial' } as const;
-  if (!isSupabaseConfigured()) return { state:'unavailable' } as const;
+  if (process.env.HUB_COMMERCE_ENABLED!=='1'||!isSupabaseConfigured()) return { state:'unavailable' } as const;
   const { supabaseAdmin } = await import('../supabase/admin');
   const { data, error } = await supabaseAdmin.from('orders')
     .select('order_no,domain,status,total_amount,created_at')

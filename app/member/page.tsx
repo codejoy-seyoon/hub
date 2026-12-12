@@ -18,9 +18,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function MemberGuidePage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
   const {to,auth}=await searchParams;
-  const destination=destinationKey(to);
+  const destination=destinationKey(to??'hub');
   const current=await getHubViewer();
-  const oauth=payOAuthConfig();
+  const ready=payAuthReady();
+  const oauth=ready?payOAuthConfig():null;
   if(oauth?.trial && (auth==='separate'||(auth==='trial'&&current&&!current.trial))){
     return <div className={s.page}><main className={s.main}>
       <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
@@ -61,12 +62,12 @@ export default async function MemberGuidePage({searchParams}:{searchParams:Promi
           <span className={s.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg></span>
           <p className={s.kicker}>이미 BNI Pay 계정이 있다면</p>
           <h2 id="member-login-title">멤버 로그인</h2>
-          <p className={s.description}>BNI Pay 계정으로 로그인하면<br />선택한 서비스로 이어집니다.</p>
+          <p className={s.description}>{oauth&&!oauth.trial?'BNI Pay에서 로그인한 뒤 선택한 서비스로 돌아옵니다.':'BNI Pay 계정으로 Hub에 로그인합니다.'}</p>
           {oauth && !oauth.trial ? <form action={`/api/auth/pay/start?to=${destination}`} method="post">
             <button className={`${s.action} ${s.primary}`}>BNI Pay 계정으로 로그인</button>
-          </form> : payAuthReady() ? <PayLoginForm destination={destination} /> : <a href="https://pay.bnikorea.com/login" className={`${s.action} ${s.primary}`}>BNI Pay 로그인 <span aria-hidden="true">↗</span></a>}
-          <p className={s.hint}>기존 계정이 있다면 다시 가입하지 않아도 됩니다.</p>
-          {oauth?.trial&&<p className={s.hint}>일반 로그인은 Hub에서만 유지됩니다. <a href="/member?auth=trial">개발용 통합 로그인 시험 →</a></p>}
+          </form> : ready ? <PayLoginForm destination={destination} /> : <p role="alert" className={s.hint}>지금은 Hub 로그인을 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.</p>}
+          {ready&&<p className={s.hint}>{oauth&&!oauth.trial?'기존 계정으로 이용할 수 있습니다.':'Hub 안에서는 로그인이 유지됩니다. BNI Pay 사이트는 별도로 로그인해 주세요.'}</p>}
+          {oauth?.trial&&<p className={s.hint}><a href={`/member?auth=trial&to=${destination}`}>개발용 통합 로그인 시험 →</a></p>}
         </section>
         <section className={s.option} aria-labelledby="member-signup-title">
           <span className={s.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="9" cy="8" r="3.5" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 7v6m-3-3h6" /></svg></span>

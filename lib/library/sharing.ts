@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import type { Attachment, LibraryPost } from './model';
 
-export type Actor = { realm:'hub-test'|'hotfix-43r02'; id:string; name:string };
+export type Actor = { realm:'hub-test'|'hotfix-43r02'|'hub-production'; id:string; name:string };
+export function libraryTarget(env:NodeJS.ProcessEnv=process.env) {
+  if(env.BNI_HUB_APP!=='1')return null;
+  if(env.HUB_DEPLOYMENT_STAGE==='test')
+    return {table:'hub_library_test_posts',bucket:'hub-library-test',realm:'hub-test',testing:true} as const;
+  if(env.HUB_DEPLOYMENT_STAGE==='production'&&env.HUB_LIBRARY_ENABLED==='1')
+    return {table:'hub_library_posts',bucket:'hub-library',realm:'hub-production',testing:false} as const;
+  return null;
+}
+
 export const uuid = z.string().uuid();
 const block = z.object({
   id:uuid, type:z.enum(['text','heading','check']), text:z.string().max(30000), checked:z.boolean().optional()
