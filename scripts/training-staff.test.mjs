@@ -39,8 +39,12 @@ test('테스트·운영 직원 권한, 일정 표 격리와 수정 충돌 차단
       const target=scheduleTarget({BNI_HUB_APP:'1',HUB_DEPLOYMENT_STAGE:stage});
       await db.exec(readFileSync('supabase/hub_training_'+stage+'.sql','utf8'));
       await db.exec(readFileSync('supabase/hub_training_content_'+stage+'.sql','utf8'));
+      await db.exec(readFileSync('supabase/hub_training_master_'+stage+'.sql','utf8'));
       assert.equal((await db.query('select public from storage.buckets where id=$1',[target.bucket])).rows[0].public,false);
       await db.exec("insert into "+target.staff+"(pay_user_id) values ('a')");
+      assert.equal((await db.query("select is_master from "+target.staff)).rows[0].is_master,false);
+      await db.exec("update "+target.staff+" set is_master=true; insert into public.pay_user values ('b') on conflict do nothing");
+      await assert.rejects(db.exec("insert into "+target.staff+"(pay_user_id,is_master) values ('b',true)"),/unique/);
       for(const role of ['anon','authenticated']){
         await db.exec('set role '+role);
         for(const table of [target.events,target.staff,target.news,target.drafts]){
@@ -83,7 +87,7 @@ test('정원 30명 마감, 35명 재개, 정원 0 수동 마감과 집계 실패
 test('교육 소식 일반 글과 관리자 공지·감추기·복구·삭제 권한 및 비밀글 격리',()=>{
   const staff={id:'s',staff:true},member={id:'m',staff:false};
   const row={owner_id:'m',category:'자유',content:{title:'질문',hidden:false}};
-  for(const action of ['hide','show','pin','unpin','delete','removeComment']){
+  for(const action of ['hide','show','pin','unpin','delete']){
     assert.ok(canWrite({action},staff,row));assert.ok(!canWrite({action},member,row));
   }
   for(const cat of ['공지','이벤트','자유','Q&A']){
@@ -122,6 +126,24 @@ test('교육 소식 첨부와 본문은 같은 사람만 볼 수 있고 글쓴�
   assert.ok(present(row,admin,''));
   row.content=null;
   assert.equal(present(row,admin,''),null);
+});
+test('마스터만 다른 직원의 글과 댓글을 관리하고 글쓴이 표기를 보호한다',()=>{
+  const staff={staff:true,id:'staff'},master={...staff,master:true,id:'master'},other={...staff,id:'other'};
+  const comment={ownerId:'staff',id:crypto.randomUUID(),staff:true,text:'공지 보충',hidden:true};
+  const row={owner_id:'staff',category:'공지',author:'직원',created_at:new Date().toISOString(),staff:true,
+    content:{title:'안내',hidden:false,comments:[comment],likes:[]}};
+  for(const action of ['edit','hide','show','pin','unpin','delete','editComment','removeComment','hideComment','showComment']){
+    const cmd={action,...(action.includes('Comment')?{commentId:comment.id}:{})};
+    assert.ok(canWrite(cmd,master,row));
+    assert.ok(canWrite(cmd,staff,row));
+    assert.ok(!canWrite(cmd,other,row));
+    assert.ok(!canWrite(cmd,{...master,staff:false},row));
+  }
+  assert.equal(present(row,{id:'m',staff:false},'').comments.length,0);
+  assert.equal(present(row,master,'').comments[0].ownerId,undefined);
+  assert.equal(present(row,other,'').canManage,false);
+  assert.equal(present(row,master,'').canEdit,true);
+  assert.equal(present(row,master,'').author,'직원');
 });
 test('모의 승인 직전 한 자리 선점과 정원 증가·실패 처리',async()=>{
   const db=new PGlite();

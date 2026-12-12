@@ -23,6 +23,10 @@
 .news-page .modalbox::backdrop{background:#19273966}
 .news-page .modalbox form{display:grid;gap:14px;font-size:14px}
 .news-page .modalbox .news-tools{margin:0}
+.news-page .master-label{color:#a5152f;background:#fff3f4;border:1px solid #f4d8dd;border-radius:8px;font-weight:700;padding:5px 9px;font-size:13px}
+.news-page .cmt{flex-wrap:wrap}
+.news-page .cmt>div:first-child{min-width:min(230px,100%);flex:1}
+.news-page .cmt-controls{display:flex;align-self:start;gap:14px;font-size:13px;color:#52657a;white-space:nowrap}
 .news-page .cmt p{white-space:pre-wrap}
 .news-page .cmt .danger{white-space:nowrap;margin-left:auto}
 @media(max-width:760px){.news-page .news-tabs{width:100%;gap:0}.news-page .news-tools>.inp{margin:0;flex:1}.news-page .news-tools{gap:6px}.news-page .news-tools button{padding:9px 10px;font-size:13px}}

@@ -20,13 +20,13 @@ export async function calendarStaff(store:NonNullable<ReturnType<typeof schedule
   const account=await getHubSession();
   if(!account) return {status:401} as const;
   const id=account.session.payUserId;
-  const {data,error}=await store.db.from(store.staff).select('pay_user_id,revoked_at')
+  const {data,error}=await store.db.from(store.staff).select('pay_user_id,revoked_at,is_master')
     .eq('pay_user_id',id).is('revoked_at',null).maybeSingle();
   if(error) return {status:503} as const;
   if(data?.pay_user_id!==id||data.revoked_at!==null) return {status:403} as const;
   const binding=createHmac('sha256',process.env.HUB_SESSION_KEY!)
     .update(JSON.stringify(['training',store.staff,id,account.session.authUserId])).digest('hex');
-  return {status:200,id,binding} as const;
+  return {status:200,id,binding,master:data.is_master===true} as const;
 }
 
 async function readRecords(store:NonNullable<ReturnType<typeof scheduleStore>>) {

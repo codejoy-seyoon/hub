@@ -55,8 +55,8 @@ export function UploadPanel({kept,files,remove,update,error,record,draft,news=fa
     <input hidden type="file" ref={doc} accept={documentTypes.map(ext=>'.'+ext).join(',')} multiple onChange={e=>add(e.currentTarget,false)}/>
     <small>{news?'이미지는 글을 볼 수 있는 사람에게만 보입니다. 파일은 그중 로그인한 멤버만 내려받을 수 있습니다.':'등록하면 이미지는 모두에게 보이고, 파일은 로그인한 멤버만 내려받을 수 있습니다.'}</small>
     {kept.map(f=><div key={f.id} className={s.file}>
-      {record&&f.image&&<img src={attachmentUrl(record,f.id,draft)} alt={f.name}/>}
-      <span>{f.image?'공개 이미지':'멤버 파일'} · {f.name}</span>
+      {record&&f.image&&<img src={news?'/api/training/news/file?post='+record+'&file='+f.id:attachmentUrl(record,f.id,draft)} alt={f.name}/>}
+      <span>{f.image?(news?'이미지':'공개 이미지'):'멤버 파일'} · {f.name}</span>
       <button type="button" aria-label={f.name+' 첨부 취소'} onClick={()=>remove(f.id)}>삭제</button>
     </div>)}
     {files.map(({file,image},i)=><div key={file.name+i} className={s.file}>

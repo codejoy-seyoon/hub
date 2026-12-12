@@ -12,7 +12,7 @@ const user={...payAuthIdentity(payUserId),app_metadata:{pay_user_id:payUserId},u
 const seen=new Set();
 let active=true;
 // 모든 외부 요청은 이 함수 안에서 끝난다. 회원·Pay·Supabase와 통신하지 않는다.
-let staffActive=false,eventRow=null,postRow=null,draftRow=null;
+let masterActive=false,staffActive=false,eventRow=null,postRow=null,draftRow=null;
 async function simulate(request){
   const url=new URL(request.url);
   const path=url.pathname;
@@ -32,7 +32,7 @@ async function simulate(request){
         created_at:'2026-12-10T03:00:00Z',order_items:[{product_name:'모의 교육',quantity:1}]},
         {order_no:'other-2',user_id:'other',title:'타인주문'}]);
     if(path==='/rest/v1/hub_training_staff'&&url.searchParams.get('pay_user_id')==='eq.'+payUserId)
-      return Response.json(staffActive?[{pay_user_id:payUserId,revoked_at:null}]:[]);
+      return Response.json(staffActive?[{pay_user_id:payUserId,revoked_at:null,is_master:masterActive}]:[]);
     if(path==='/rest/v1/hub_training_news'){
       if(request.method==='GET')return Response.json(postRow?.content?[postRow]:[]);
       const body=await request.json();
@@ -210,6 +210,31 @@ try{
   assert.equal(postRow.author,'모의회원','직원도 본인의 계정 이름으로 게시');
   await post({action:'comment',id:postRow.id,text:'테스트 댓글'},200);
   assert.equal(postRow.content.comments.at(-1).author,'모의회원');
+  postRow.owner_id='other-staff';postRow.author='다른 직원';
+  const targetComment=postRow.content.comments.at(-1);
+  targetComment.ownerId='other-staff';targetComment.author='다른 직원';
+  const changePost={action:'edit',id:postRow.id,title:'마스터 수정',body:'안내',edition:0,keep:[]};
+  const commentAction=action=>({action,id:postRow.id,commentId:targetComment.id});
+  await post({...changePost,master:true},400);
+  await post(changePost,403);
+  await post(moderate('hide'),403);
+  await post(moderate('delete'),403);
+  await post(commentAction('removeComment'),403);
+  masterActive=true;
+  await post({...changePost,keep:[crypto.randomUUID()]},400);
+  await post(changePost,200);
+  assert.equal(postRow.author,'다른 직원');
+  assert.equal(postRow.owner_id,'other-staff');
+  assert.equal(postRow.content.editedBy,'모의회원');
+  await post(changePost,409);
+  await post({...commentAction('editComment'),text:'수정 댓글',edition:0},200);
+  await post(commentAction('hideComment'),200);
+  await post(commentAction('showComment'),200);
+  await post(commentAction('removeComment'),200);
+  await post(moderate('hide'),200);
+  await post(moderate('show'),200);
+  await post(moderate('delete'),200);
+  masterActive=false;
   const draftHeaders={'content-type':'application/json','x-calendar-account':binding};
   const privatePath=api+'?draft=1';
   await check(privatePath,201,{method:'POST',headers:draftHeaders,body:JSON.stringify({id,content:{...draft,title:'비공개 초안'}})});

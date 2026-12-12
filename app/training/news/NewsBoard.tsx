@@ -9,9 +9,9 @@ import type {NewsAction,NewsPost} from '@/lib/training/news';
 
 const labels={all:'전체',공지:'공지',이벤트:'이벤트',자유:'자유게시판','Q&A':'질문과 답변',hidden:'감춘 글'};
 const fmt=(date:string)=>date.replaceAll('-','.');
-type Props={author?:string;admin:boolean;binding:string|null;posts:NewsPost[];error:boolean};
+type Props={author?:string;master:boolean;admin:boolean;binding:string|null;posts:NewsPost[];error:boolean};
 
-export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
+export function NewsBoard({author,master,admin,binding,posts:initial,error}:Props){
   const [posts,setPosts]=useState(initial);
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
@@ -19,6 +19,7 @@ export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
   const [message,setMessage]=useState(error?'교육 소식을 불러오지 못했습니다. 다시 열어 주세요.':'');
   const [selected,select]=useState('');
   const [comment,setComment]=useState('');
+  const [editingComment,setEditingComment]=useState('');
   const [writing,setWriting]=useState(false);
   const opened=posts.find(p=>p.id===selected);
   const list=posts.filter(p=>(filter==='hidden'?p.hidden:!p.hidden&&(filter==='all'||p.cat===filter))&&
@@ -44,6 +45,7 @@ export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
         if(data)next.push(data);
         return next.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||b.date.localeCompare(a.date));
       });
+      if(input.action==='edit'){setWriting(false);setMessage('수정했습니다.');}
       if(input.action==='create'){setWriting(false);select(data.id);setFilter('all');setQuery('');setComment('');window.scrollTo({top:0});}
       if(['delete','hide','show'].includes(input.action)){
         select('');setFilter('all');setMessage(input.action==='delete'?'글을 삭제했습니다.':input.action==='hide'?'감춘 글에서 다시 공개할 수 있습니다.':'다시 공개했습니다.');
@@ -53,24 +55,28 @@ export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
     finally{setBusy(false);}
   }
   function open(p:NewsPost){
-    select(p.id);setComment('');setMessage('');
+    select(p.id);setComment('');setEditingComment('');setMessage('');
     if(binding)void submit({action:'view',id:p.id});
     window.scrollTo({top:0,behavior:'smooth'});
   }
   const status=message&&<p role="status" className="news-status">{message}</p>;
+  const composer=binding&&writing&&<NewsComposer post={opened} admin={admin} author={author??'멤버'} submit={submit} busy={busy}
+    message={message} error={setMessage} close={()=>{setMessage('');setWriting(false);}}/>;
   if(opened){
     const p=opened,id=p.id;
     return <article className="news-detail">
       <div className="news-tools"><button className="btn-line" onClick={()=>select('')}>← 목록</button>
-        {admin&&<>
+        {p.canEdit&&<button disabled={busy} className="btn-line" onClick={()=>{setMessage('');setWriting(true);}}>수정</button>}
+        {p.canManage&&<>
           <button disabled={busy} className="btn-line" onClick={()=>submit({action:p.pinned?'unpin':'pin',id})}>{p.pinned?'고정 해제':'상단 고정'}</button>
           <button disabled={busy} className="btn-line" onClick={()=>submit({action:p.hidden?'show':'hide',id})}>{p.hidden?'다시 공개':'감추기'}</button>
           <button disabled={busy} className="btn-line danger" onClick={()=>{if(confirm('이 글과 댓글을 삭제할까요? 다시 공개하려면 감추기를 사용하세요.'))void submit({action:'delete',id});}}>삭제</button>
         </>}
       </div>
-      {status}
+      {composer}
+      {!writing&&status}
       <p className="news-cat">{labels[p.cat]} {p.hidden?'· 감춘 글':p.secret?'· 비밀글':''}</p>
-      <h2>{p.title}</h2><p className="news-meta">{p.author}　·　{fmt(p.date)}　·　조회 {p.views}</p>
+      <h2>{p.title}</h2><p className="news-meta">{p.author}　·　{fmt(p.date)}　·　조회 {p.views}{p.editedBy&&<>　·　수정 {p.editedBy}</>}</p>
       <div className="news-content">{p.rich?<GuideView rich={p.rich}/>:p.body}
         {p.attachments?.map(file=>{
           const url='/api/training/news/file?post='+id+'&file='+file.id;
@@ -82,8 +88,24 @@ export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
       {binding?<><button disabled={busy} className="btn-line" aria-pressed={p.liked} onClick={()=>submit({action:'like',id})}>{p.liked?'♥':'♡'} 좋아요 {p.likes}</button>
         <h3>댓글 {p.comments.length}</h3>
         {p.comments.map(c=><div className="cmt" key={c.id}>
-          <div><b>{c.author}</b>　{fmt(c.date)}<p>{c.text}</p></div>
-          {admin&&<button disabled={busy} className="danger" onClick={()=>{if(confirm('댓글을 삭제할까요?'))void submit({action:'removeComment',id,commentId:c.id});}}>삭제</button>}
+          <div><b>{c.author}</b>　{fmt(c.date)}{c.hidden?' · 감춘 댓글':''}{c.editedBy&&' · 수정 '+c.editedBy}
+            {editingComment===c.id?<form className="news-reply" onSubmit={async e=>{
+              e.preventDefault();
+              const text=String(new FormData(e.currentTarget).get('text')??'').trim();
+              if(text&&await submit({action:'editComment',id,commentId:c.id,text,edition:c.edition??0}))setEditingComment('');
+            }}>
+              <textarea className="inp" name="text" aria-label="댓글 수정" defaultValue={c.text} maxLength={2000} required/>
+              <button disabled={busy} type="button" className="btn-line" onClick={()=>setEditingComment('')}>취소</button>
+              <button disabled={busy} className="btn-red">수정 저장</button>
+            </form>:<p>{c.text}</p>}
+          </div>
+          {editingComment!==c.id&&<div className="cmt-controls">
+            {c.canEdit&&<button disabled={busy} onClick={()=>setEditingComment(c.id)}>수정</button>}
+            {c.canManage&&<>
+              <button disabled={busy} onClick={()=>submit({action:c.hidden?'showComment':'hideComment',id,commentId:c.id})}>{c.hidden?'다시 공개':'감추기'}</button>
+              <button disabled={busy} className="danger" onClick={()=>{if(confirm('댓글을 삭제할까요?'))void submit({action:'removeComment',id,commentId:c.id});}}>삭제</button>
+            </>}
+          </div>}
         </div>)}
         <form className="news-reply" onSubmit={async e=>{e.preventDefault();if(comment.trim()&&await submit({action:'comment',id,text:comment}))setComment('');}}>
           <textarea aria-label="댓글" placeholder="댓글을 남겨 주세요." className="inp" required maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)}/>
@@ -94,6 +116,7 @@ export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
   }
   return <>
     <div className="news-tools">
+      {master&&<span className="master-label">마스터</span>}
       <div className="news-tabs">{Object.entries(labels).map(([k,name])=>{
         if((k==='hidden'&&!admin)||(!binding&&['자유','Q&A'].includes(k)))return null;
         return <button key={k} className={'tab '+(k===filter?'on':'')} aria-pressed={k===filter} onClick={()=>setFilter(k)}>{name}{k==='hidden'?' '+posts.filter(p=>p.hidden).length:''}</button>;
@@ -111,7 +134,6 @@ export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
       </tr>)}</tbody>
     </table>
     {!list.length&&!error&&<p className="news-empty">{query?'검색 결과가 없습니다.':filter==='hidden'?'감춘 글이 없습니다.':'아직 등록된 글이 없습니다.'}</p>}
-    {binding&&writing&&<NewsComposer admin={admin} author={author??'멤버'} submit={submit} busy={busy}
-      message={message} error={setMessage} close={()=>{setMessage('');setWriting(false);}}/>}
+    {composer}
   </>;
 }

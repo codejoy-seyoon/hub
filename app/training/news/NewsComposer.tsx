@@ -6,13 +6,15 @@ import {UploadPanel,type Upload} from '../schedule/EditorTools';
 
 const GuideEditor=dynamic(()=>import('../schedule/GuideEditor'),{ssr:false,loading:()=> <p>편집기를 여는 중…</p>});
 type Props={
-  author:string;admin:boolean;busy:boolean;message:string;error:(text:string)=>void;close:()=>void;
+  post?:NewsPost;author:string;admin:boolean;busy:boolean;message:string;error:(text:string)=>void;close:()=>void;
   submit:(action:NewsAction,files:Upload[])=>Promise<boolean>;
 };
-export function NewsComposer({author,admin,busy,message,error,close,submit}:Props){
+export function NewsComposer({post,author,admin,busy,message,error,close,submit}:Props){
   const dialog=useRef<HTMLDialogElement>(null);
-  const [cat,setCat]=useState<NewsPost['cat']>(admin?'공지':'자유');
-  const [body,setBody]=useState<{description:string;rich?:string}>({description:''});
+  const [cat,setCat]=useState<NewsPost['cat']>(post?.cat??(admin?'공지':'자유'));
+  const [kept,setKept]=useState(post?.attachments??[]);
+  const heading=post?'교육 소식 수정':'교육 소식 글쓰기';
+  const [body,setBody]=useState<{description:string;rich?:string}>({description:post?.body??'',rich:post?.rich});
   const [files,setFiles]=useState<Upload[]>([]);
   useEffect(()=>{
     const el=dialog.current!;
@@ -22,44 +24,49 @@ export function NewsComposer({author,admin,busy,message,error,close,submit}:Prop
   const isPublic=cat==='공지'||cat==='이벤트';
   function cancel(){
     if(busy)return;
-    if((files.length||body.description.trim()||dialog.current?.querySelector('input[name=title]')?.matches(':valid'))&&
+    const title=dialog.current?.querySelector<HTMLInputElement>('input[name=title]')?.value??'';
+    if((files.length||kept.length!==(post?.attachments?.length??0)||title!==(post?.title??'')||body.description!==(post?.body??'')||body.rich!==post?.rich)&&
       !window.confirm('작성 중인 글과 첨부를 취소할까요?'))return;
     close();
   }
-  return <dialog className="modalbox" ref={dialog} aria-label="교육 소식 글쓰기" onCancel={e=>{e.preventDefault();cancel();}}>
+  return <dialog className="modalbox" ref={dialog} aria-label={heading} onCancel={e=>{e.preventDefault();cancel();}}>
     <form onSubmit={async e=>{
       e.preventDefault();
       const fields=new FormData(e.currentTarget);
       const title=String(fields.get('title')??'').trim();
       if(!title)return error('제목을 입력해 주세요.');
-      if(!body.description.trim()&&!files.length)return error('내용을 작성하거나 이미지 또는 파일을 첨부해 주세요.');
+      if(!body.description.trim()&&!files.length&&!kept.length)return error('내용을 작성하거나 이미지 또는 파일을 첨부해 주세요.');
       if(body.description.length>20000||(body.rich?.length??0)>60000)return error('본문이 너무 깁니다. 내용이나 서식을 줄여 주세요.');
+      if(post){
+        await submit({action:'edit',id:post.id,edition:post.edition,keep:kept.map(f=>f.id),title,body:body.description,rich:body.rich},files);
+        return;
+      }
       await submit({action:'create',cat,title,body:body.description,rich:body.rich,
         pinned:admin&&fields.has('pinned'),secret:!isPublic&&fields.has('secret')},files);
     }}>
       <header className="compose-title">
-        <h2>교육 소식 글쓰기</h2><span>글쓴이 <strong>{author}</strong></span>
+        <h2>{heading}</h2><span>글쓴이 <strong>{post?.author??author}</strong>{post&&<>　수정자 <strong>{author}</strong></>}</span>
       </header>
       <div className="compose-fields" inert={busy}>
         <div className="compose-subject">
-          <select aria-label="글 구분" className="inp" value={cat} onChange={e=>setCat(e.target.value as NewsPost['cat'])}>
+          <select disabled={!!post} aria-label="글 구분" className="inp" value={cat} onChange={e=>setCat(e.target.value as NewsPost['cat'])}>
             {admin&&<><option>공지</option><option>이벤트</option></>}
             <option value="자유">자유게시판</option><option value="Q&A">질문과 답변</option>
           </select>
-          <input name="title" className="inp" placeholder="제목" aria-label="제목" maxLength={160} required/>
+          <input name="title" defaultValue={post?.title} className="inp" placeholder="제목" aria-label="제목" maxLength={160} required/>
         </div>
         <GuideEditor news value={body} change={next=>setBody(current=>({...current,...next}))}/>
-        <UploadPanel news kept={[]} remove={()=>{}} files={files} update={setFiles} error={error}/>
+        <UploadPanel news kept={kept} record={post?.id} remove={id=>setKept(list=>list.filter(f=>f.id!==id))} files={files} update={setFiles} error={error}/>
         <div className="compose-options">
-          {isPublic?<span>로그인하지 않은 방문자도 읽을 수 있습니다.</span>:
+          {post?<span>{post.hidden?'감춘 글':post.secret?'비밀글 · 작성자와 직원만 열람':isPublic?'전체 공개':'멤버 공개'} · 공개 범위는 유지됩니다.</span>:isPublic?<span>로그인하지 않은 방문자도 읽을 수 있습니다.</span>:
             <label><input type="checkbox" name="secret"/> 비밀글 · 작성자와 직원만 열람</label>}
-          {admin&&<label><input type="checkbox" name="pinned"/> 상단 고정</label>}
+          {!post&&admin&&<label><input type="checkbox" name="pinned"/> 상단 고정</label>}
         </div>
       </div>
       <div className="compose-footer">
         {message&&<p role="alert">{message}</p>}
         <button className="btn-line" disabled={busy} type="button" onClick={cancel}>취소</button>
-        <button className="btn-red" disabled={busy}>{busy?'저장 중…':'등록'}</button>
+        <button className="btn-red" disabled={busy}>{busy?'저장 중…':post?'수정 저장':'등록'}</button>
       </div>
     </form>
   </dialog>;

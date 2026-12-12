@@ -12,14 +12,14 @@ export async function newsContext(){
   const staff=await calendarStaff(store);
   const admin=staff.status===200;
   if(!admin&&!(await getLibraryAccess()).allowed)return {store,viewer:null,key:'',binding:null};
-  const viewer:Viewer={id:account.session.payUserId,name:account.profile.name?.trim().slice(0,100)||'멤버',staff:admin};
+  const viewer:Viewer={id:account.session.payUserId,name:account.profile.name?.trim().slice(0,100)||'멤버',staff:admin,master:staff.status===200&&staff.master};
   const sign=(purpose:string)=>createHmac('sha256',process.env.HUB_SESSION_KEY!)
     .update(JSON.stringify([purpose,store.news,viewer.id,account.session.authUserId])).digest('hex');
   return {store,viewer,key:sign('like'),binding:sign('post')};
 }
 export async function newsList(){
   const {store,viewer,key,binding}=await newsContext();
-  const result={binding,author:viewer?.name,admin:!!viewer?.staff};
+  const result={binding,author:viewer?.name,master:!!viewer?.master,admin:!!viewer?.staff};
   const posts=[];
   if(!store)return {...result,posts:[],error:true};
   for(let page=0;;page++){
