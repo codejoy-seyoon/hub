@@ -7,12 +7,27 @@ import s from './header.module.css';
 
 const navigation = hubNavigation.map(item => ({ ...item, href: item.href === '/library' && process.env.NODE_ENV === 'development' ? '/library/preview' : item.href }));
 
-export default function OneHeader({ member = null, showInstall = false }: { member?: HubMemberProfile | null; showInstall?: boolean }) {
+export default function OneHeader({ member = null, showInstall = false, onLogout }: { member?: HubMemberProfile | null; showInstall?: boolean; onLogout?: () => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
+  const [logoutMessage, setLogoutMessage] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const memberName = member?.name.trim();
   const actions = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  async function logout() {
+    // A display profile is not a session. Do not claim a Pay logout or clear
+    // unrelated Store cookies until the real shared session adapter is wired.
+    if (!onLogout) {
+      setLogoutMessage('로그아웃 기능을 준비 중입니다.');
+      return;
+    }
+    setLoggingOut(true); setLogoutMessage('');
+    try { await onLogout(); setOpen(false); toggle.current?.focus(); }
+    catch { setLogoutMessage('로그아웃하지 못했어요. 다시 시도해 주세요.'); }
+    finally { setLoggingOut(false); }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -52,17 +67,28 @@ export default function OneHeader({ member = null, showInstall = false }: { memb
         type="button" ref={toggle} className={s.toggle}
         aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
         aria-expanded={open} aria-controls="one-header-navigation"
-        onClick={() => setOpen(value => !value)}
+        onClick={() => { setLogoutMessage(''); setOpen(value => !value); }}
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
           {open ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
         </svg>
       </button>
       <nav id="one-header-navigation" className={s.menu} aria-label="주 메뉴" hidden={!open}>
-        <ul>{navigation.map(item => <li key={item.href}>
-          <a href={item.href} onClick={() => setOpen(false)}>{item.label}<span aria-hidden="true">↗</span></a>
-        </li>)}</ul>
-        {showInstall && <><a className={s.install} href="/guide" onClick={() => setOpen(false)}>전체 서비스 이용 안내 <span aria-hidden="true">↗</span></a><a className={s.install} href="/install" onClick={() => setOpen(false)}>홈 화면에 추가 <span aria-hidden="true">↓</span></a></>}
+        <a className={s.notification} href="/notifications" onClick={() => setOpen(false)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
+          <span>알림</span><span className={s.chevron} aria-hidden="true">›</span>
+        </a>
+        <div className={s.menuScroll}>
+          <ul>{navigation.map(item => <li key={item.href}>
+            <a href={item.href} onClick={() => setOpen(false)}>{item.label}<span aria-hidden="true">↗</span></a>
+          </li>)}</ul>
+          {showInstall && <><a className={s.install} href="/guide" onClick={() => setOpen(false)}>전체 서비스 이용 안내 <span aria-hidden="true">↗</span></a><a className={s.install} href="/install" onClick={() => setOpen(false)}>홈 화면에 추가 <span aria-hidden="true">↓</span></a></>}
+        </div>
+        <div className={s.accountActions}>
+          <a href="/account/settings" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="9" r="3" /><path d="M5.5 18a6.5 6.5 0 0 1 13 0" /></svg><span>계정 설정</span></a>
+          {member && <button type="button" onClick={logout} disabled={loggingOut}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M9 12h12m-5-5 5 5-5 5" /></svg><span>{loggingOut ? '로그아웃 중…' : '로그아웃'}</span></button>}
+          {logoutMessage && <p className={s.logoutMessage} role="status">{logoutMessage}</p>}
+        </div>
       </nav>
     </div>
   </header>;
