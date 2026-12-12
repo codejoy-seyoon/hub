@@ -202,7 +202,13 @@ try{
   assert.ok((await check('/training/schedule',200)).includes('＋ 일정 등록'));
   await post(moderate('hide'),200);
   staffActive=false;
+  assert.ok((await check('/training/news',200)).includes('내 감춘 글'));
+  await post(moderate('show'),403);
+  await post(moderate('like'),403);
+  const previousOwner=postRow.owner_id;
+  postRow.owner_id='other-member';
   assert.ok(!(await check('/training/news',200)).includes('연습 게시물'));
+  postRow.owner_id=previousOwner;
   staffActive=true;
   await post(moderate('show'),200);
   await post(moderate('delete'),200);
@@ -235,6 +241,14 @@ try{
   await post(moderate('show'),200);
   await post(moderate('delete'),200);
   masterActive=false;
+  await post({...memberPost,cat:'공지',secret:true,title:'멤버십 한정 소식'},201);
+  postRow.owner_id='other-staff';
+  staffActive=false;
+  assert.ok((await check('/training/news',200)).includes('멤버십 한정 소식'));
+  active=false;
+  assert.ok(!(await check('/training/news',200)).includes('멤버십 한정 소식'));
+  await post(moderate('view'),403);
+  active=true;staffActive=true;
   const draftHeaders={'content-type':'application/json','x-calendar-account':binding};
   const privatePath=api+'?draft=1';
   await check(privatePath,201,{method:'POST',headers:draftHeaders,body:JSON.stringify({id,content:{...draft,title:'비공개 초안'}})});

@@ -85,8 +85,8 @@ test('정원 30명 마감, 35명 재개, 정원 0 수동 마감과 집계 실패
   assert.equal(closedMessage,'해당 과정의 신청이 마감되었습니다.');
 });
 test('교육 소식 일반 글과 관리자 공지·감추기·복구·삭제 권한 및 비밀글 격리',()=>{
-  const staff={id:'s',staff:true},member={id:'m',staff:false};
-  const row={owner_id:'m',category:'자유',content:{title:'질문',hidden:false}};
+  const staff={id:'s',staff:true},member={id:'m',staff:false,member:true};
+  const row={owner_id:'m',created_at:new Date().toISOString(),category:'자유',content:{title:'질문',hidden:false,comments:[],likes:[]}};
   for(const action of ['hide','show','pin','unpin','delete']){
     assert.ok(canWrite({action},staff,row));assert.ok(!canWrite({action},member,row));
   }
@@ -96,9 +96,12 @@ test('교육 소식 일반 글과 관리자 공지·감추기·복구·삭제 �
     assert.ok(!canWrite({...action,pinned:true},member));assert.ok(!actions.safeParse({...action,staff:true}).success);
   }
   assert.ok(readable({...row,secret:true},member));
-  assert.ok(!readable({...row,secret:true},{id:'other'}));
+  assert.ok(readable({...row,secret:true},{...member,id:'other'}));
+  assert.ok(!readable({...row,secret:true},{...member,member:false}));
+  assert.ok(!readable({...row,category:'공지',secret:true},null));
   row.content.hidden=true;
-  assert.ok(readable(row,staff));assert.equal(present(row,member,'no'),null);assert.equal(present(row,null,''),null);
+  assert.ok(readable(row,staff));assert.ok(present(row,member,'no').readOnly);assert.equal(present(row,null,''),null);
+  assert.equal(present(row,{...member,id:'other'},''),null);
 });
 test('한국 시간 마감 직전과 정각, 정원 증가와 기한 연장',()=>{
   const timed={...event,deadline:'2027-01-08T15:00'};
@@ -111,21 +114,43 @@ test('한국 시간 마감 직전과 정각, 정원 증가와 기한 연장',()=
   assert.equal(eventFields.safeParse({...timed,deadline:'2027-02-30T01:00'}).success,false);
 });
 test('교육 소식 첨부와 본문은 같은 사람만 볼 수 있고 글쓴이 계정 번호는 숨긴다',()=>{
-  const author={id:'a',name:'작성자',staff:false},member={...author,id:'b'},admin={...member,staff:true};
+  const author={id:'a',name:'작성자',staff:false,member:true},member={...author,id:'b'},admin={...member,staff:true};
   const file={id:crypto.randomUUID(),name:'교육.pdf',size:200,image:null};
   const row={id:crypto.randomUUID(),owner_id:'a',author:author.name,category:'자유',secret:true,created_at:new Date().toISOString(),
     content:{title:'제목',body:'내용',attachments:[file],likes:[],comments:[],hidden:false}};
   assert.equal(present(row,null,''),null);
-  assert.equal(present(row,member,''),null);
+  assert.equal(present(row,member,'').attachments[0].id,file.id);
+  assert.equal(present(row,{...member,member:false},''),null);
   const post=present(row,author,'');
   assert.equal(post.attachments[0].id,file.id);
   assert.equal(post.author,author.name);
   assert.equal('owner_id' in post,false);
   row.content.hidden=true;
-  assert.equal(present(row,author,''),null);
+  assert.equal(present(row,author,'').attachments[0].id,file.id);
+  assert.equal(present(row,member,''),null);
   assert.ok(present(row,admin,''));
   row.content=null;
   assert.equal(present(row,admin,''),null);
+});
+test('비밀글은 멤버십 회원, 감춘 글은 본인과 관리자만 열람하며 복원 후에도 비밀을 유지한다',()=>{
+  const owner={id:'a',member:true,staff:false},member={...owner,id:'b'},staff={...owner,id:'staff',staff:true,member:false};
+  const row={owner_id:'a',category:'공지',secret:true,staff:false,created_at:new Date().toISOString(),
+    content:{title:'제목',body:'내용',likes:[],comments:[{id:'c',ownerId:'a',hidden:true,text:'감춘 댓글'}],hidden:false}};
+  assert.equal(present(row,null,''),null);
+  assert.equal(present(row,{...member,member:false},''),null);
+  assert.equal(present(row,member,'').comments.length,0);
+  assert.equal(present(row,owner,'').comments.length,1);
+  assert.equal(present(row,owner,'').comments[0].canEdit,false);
+  row.content.hidden=true;
+  assert.equal(present(row,member,''),null);
+  assert.equal(present(row,owner,'').canEdit,false);
+  assert.equal(present(row,owner,'').readOnly,true);
+  for(const action of ['comment','like','edit','delete','show','pin'])assert.ok(!canWrite({action},owner,row));
+  assert.ok(canWrite({action:'view'},owner,row));
+  assert.ok(canWrite({action:'show'},staff,row));
+  row.content.hidden=false;
+  assert.ok(present(row,member,''));
+  assert.equal(present(row,null,''),null);
 });
 test('마스터만 다른 직원의 글과 댓글을 관리하고 글쓴이 표기를 보호한다',()=>{
   const staff={staff:true,id:'staff'},master={...staff,master:true,id:'master'},other={...staff,id:'other'};

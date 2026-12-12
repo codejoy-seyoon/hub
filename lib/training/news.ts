@@ -13,7 +13,7 @@ export const actions=z.discriminatedUnion('action',[
   z.object({action:z.enum(['hide','show','pin','unpin','delete','like','view']),id}).strict(),
 ]);
 export type NewsAction=z.infer<typeof actions>;
-export type Viewer={id:string;name:string;staff:boolean;master?:boolean};
+export type Viewer={id:string;name:string;staff:boolean;member:boolean;master?:boolean};
 type Revision={edition?:number;editedBy?:string;editedAt?:string};
 export type Comment=Revision&{id:string;ownerId?:string;author:string;staff:boolean;date:string;text:string;hidden?:boolean};
 export type NewsRow={
@@ -24,8 +24,9 @@ export type NewsRow={
 export function readable(p:NewsRow,viewer:Viewer|null){
   if(!p.content)return false;
   if(viewer?.staff)return true;
-  if(p.content.hidden)return false;
-  if(p.secret)return viewer?.id===p.owner_id;
+  // 감추기는 회원 공개 설정보다 우선한다. 이름 대신 로그인된 계정 번호만 대조한다.
+  if(p.content.hidden)return !!viewer&&viewer.id===p.owner_id;
+  if(p.secret)return viewer?.member===true;
   return !!viewer||p.category==='공지'||p.category==='이벤트';
 }
 
@@ -36,8 +37,9 @@ function controls(viewer:Viewer|null,owner:string|undefined,staff:boolean){
   return {canManage:!!viewer?.staff&&(master||own||!staff),canEdit:master||own};
 }
 export function canWrite(a:NewsAction,viewer:Viewer,p?:NewsRow){
-  if(a.action==='create')return viewer.staff||(!a.pinned&&(a.cat==='자유'||a.cat==='Q&A'));
+  if(a.action==='create')return viewer.staff||((!a.secret||viewer.member)&&!a.pinned&&(a.cat==='자유'||a.cat==='Q&A'));
   if(!p||!readable(p,viewer))return false;
+  if(p.content.hidden&&!viewer.staff)return a.action==='view';
   if(['comment','like','view'].includes(a.action))return true;
   if('commentId' in a){
     const target=p.content.comments.find(c=>c.id===a.commentId);
@@ -51,10 +53,12 @@ export function canWrite(a:NewsAction,viewer:Viewer,p?:NewsRow){
 export function present(p:NewsRow,viewer:Viewer|null,likeKey:string){
   if(!readable(p,viewer))return null;
   const {title,body,rich,attachments,comments,hidden,likes,views,edition=0,editedBy}=p.content;
+  const readOnly=hidden&&!viewer?.staff;
+  const locked={canManage:false,canEdit:false};
   return {id:p.id,title,body,rich,attachments,hidden,cat:p.category,author:p.author,staff:p.staff,secret:p.secret,pinned:p.pinned,
-    edition,editedBy,...controls(viewer,p.owner_id,p.staff),
+    edition,editedBy,readOnly,...(readOnly?locked:controls(viewer,p.owner_id,p.staff)),
     date:new Date(Date.parse(p.created_at)+9*3600000).toISOString().slice(0,10),views,likes:likes.length,
-    liked:!!viewer&&likes.includes(likeKey),comments:viewer?comments.filter(c=>viewer.staff||!c.hidden)
-      .map(({ownerId,...c})=>({...c,...controls(viewer,ownerId,c.staff)})):[]};
+    liked:!!viewer&&likes.includes(likeKey),comments:viewer?comments.filter(c=>viewer.staff||!c.hidden||c.ownerId===viewer.id)
+      .map(({ownerId,...c})=>({...c,...(readOnly||c.hidden&&!viewer.staff?locked:controls(viewer,ownerId,c.staff))})):[]};
 }
 export type NewsPost=NonNullable<ReturnType<typeof present>>;

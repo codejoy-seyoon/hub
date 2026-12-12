@@ -6,10 +6,10 @@ import {UploadPanel,type Upload} from '../schedule/EditorTools';
 
 const GuideEditor=dynamic(()=>import('../schedule/GuideEditor'),{ssr:false,loading:()=> <p>편집기를 여는 중…</p>});
 type Props={
-  post?:NewsPost;author:string;admin:boolean;busy:boolean;message:string;error:(text:string)=>void;close:()=>void;
+  post?:NewsPost;author:string;canRestrict:boolean;admin:boolean;busy:boolean;message:string;error:(text:string)=>void;close:()=>void;
   submit:(action:NewsAction,files:Upload[])=>Promise<boolean>;
 };
-export function NewsComposer({post,author,admin,busy,message,error,close,submit}:Props){
+export function NewsComposer({post,author,canRestrict,admin,busy,message,error,close,submit}:Props){
   const dialog=useRef<HTMLDialogElement>(null);
   const [cat,setCat]=useState<NewsPost['cat']>(post?.cat??(admin?'공지':'자유'));
   const [kept,setKept]=useState(post?.attachments??[]);
@@ -21,6 +21,7 @@ export function NewsComposer({post,author,admin,busy,message,error,close,submit}
     el.showModal();
     return ()=>el.close();
   },[]);
+  const [secret,setSecret]=useState(false);
   const isPublic=cat==='공지'||cat==='이벤트';
   function cancel(){
     if(busy)return;
@@ -42,7 +43,7 @@ export function NewsComposer({post,author,admin,busy,message,error,close,submit}
         return;
       }
       await submit({action:'create',cat,title,body:body.description,rich:body.rich,
-        pinned:admin&&fields.has('pinned'),secret:!isPublic&&fields.has('secret')},files);
+        pinned:admin&&fields.has('pinned'),secret:canRestrict&&secret},files);
     }}>
       <header className="compose-title">
         <h2>{heading}</h2><span>글쓴이 <strong>{post?.author??author}</strong>{post&&<>　수정자 <strong>{author}</strong></>}</span>
@@ -58,8 +59,11 @@ export function NewsComposer({post,author,admin,busy,message,error,close,submit}
         <GuideEditor news value={body} change={next=>setBody(current=>({...current,...next}))}/>
         <UploadPanel news kept={kept} record={post?.id} remove={id=>setKept(list=>list.filter(f=>f.id!==id))} files={files} update={setFiles} error={error}/>
         <div className="compose-options">
-          {post?<span>{post.hidden?'감춘 글':post.secret?'비밀글 · 작성자와 직원만 열람':isPublic?'전체 공개':'멤버 공개'} · 공개 범위는 유지됩니다.</span>:isPublic?<span>로그인하지 않은 방문자도 읽을 수 있습니다.</span>:
-            <label><input type="checkbox" name="secret"/> 비밀글 · 작성자와 직원만 열람</label>}
+          {post?<span>{post.hidden?'감춘 글 · 작성자와 관리자만 열람':post.secret?'비밀글 · 멤버십 회원 전용':isPublic?'전체 공개':'멤버 공개'} · 공개 범위는 유지됩니다.</span>:<>
+            {canRestrict&&<label><input type="checkbox" name="secret" checked={secret} onChange={e=>setSecret(e.target.checked)}/> 비밀글 · 멤버십 회원 전용</label>}
+            {!secret&&isPublic&&<span>로그인하지 않은 방문자도 읽을 수 있습니다.</span>}
+            {!canRestrict&&<span>멤버십 자격 확인 후 비밀글을 작성할 수 있습니다.</span>}
+          </>}
           {!post&&admin&&<label><input type="checkbox" name="pinned"/> 상단 고정</label>}
         </div>
       </div>

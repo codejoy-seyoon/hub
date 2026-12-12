@@ -9,9 +9,9 @@ import type {NewsAction,NewsPost} from '@/lib/training/news';
 
 const labels={all:'전체',공지:'공지',이벤트:'이벤트',자유:'자유게시판','Q&A':'질문과 답변',hidden:'감춘 글'};
 const fmt=(date:string)=>date.replaceAll('-','.');
-type Props={author?:string;master:boolean;admin:boolean;binding:string|null;posts:NewsPost[];error:boolean};
+type Props={author?:string;member:boolean;master:boolean;admin:boolean;binding:string|null;posts:NewsPost[];error:boolean};
 
-export function NewsBoard({author,master,admin,binding,posts:initial,error}:Props){
+export function NewsBoard({author,member,master,admin,binding,posts:initial,error}:Props){
   const [posts,setPosts]=useState(initial);
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
@@ -39,7 +39,13 @@ export function NewsBoard({author,master,admin,binding,posts:initial,error}:Prop
       }else headers.set('Content-Type','application/json');
       const response=await fetch('/api/training/news',{method:'POST',headers,body});
       const data=await response.json();
-      if(!response.ok){setMessage(data.error||'저장하지 못했습니다.');return false;}
+      if(!response.ok){
+        if(input.action==='view'&&response.status===403){
+          setPosts(all=>all.filter(p=>p.id!==input.id));
+          setMessage('현재 열람할 수 없는 글입니다. 로그인 상태와 열람 권한을 확인해 주세요.');
+        }else setMessage(data.error||'저장하지 못했습니다.');
+        return false;
+      }
       setPosts(all=>{
         const next=all.filter(post=>post.id!==('id' in input?input.id:data?.id));
         if(data)next.push(data);
@@ -54,13 +60,15 @@ export function NewsBoard({author,master,admin,binding,posts:initial,error}:Prop
     }catch{setMessage('저장 결과를 확인하지 못했습니다. 연결을 확인해 주세요.');return false;}
     finally{setBusy(false);}
   }
-  function open(p:NewsPost){
-    select(p.id);setComment('');setEditingComment('');setMessage('');
-    if(binding)void submit({action:'view',id:p.id});
+  async function open(p:NewsPost){
+    if(busy)return;
+    setComment('');setEditingComment('');setMessage('');
+    if(binding&&!(await submit({action:'view',id:p.id})))return;
+    select(p.id);
     window.scrollTo({top:0,behavior:'smooth'});
   }
   const status=message&&<p role="status" className="news-status">{message}</p>;
-  const composer=binding&&writing&&<NewsComposer post={opened} admin={admin} author={author??'멤버'} submit={submit} busy={busy}
+  const composer=binding&&writing&&<NewsComposer post={opened} admin={admin} canRestrict={member||admin} author={author??'멤버'} submit={submit} busy={busy}
     message={message} error={setMessage} close={()=>{setMessage('');setWriting(false);}}/>;
   if(opened){
     const p=opened,id=p.id;
@@ -75,7 +83,8 @@ export function NewsBoard({author,master,admin,binding,posts:initial,error}:Prop
       </div>
       {composer}
       {!writing&&status}
-      <p className="news-cat">{labels[p.cat]} {p.hidden?'· 감춘 글':p.secret?'· 비밀글':''}</p>
+      <p className="news-cat">{labels[p.cat]} {p.hidden?'· 감춘 글':''} {p.secret?'· 비밀글 (멤버십 회원 전용)':''}</p>
+      {p.readOnly&&<p className="news-status">관리자가 감춘 글입니다. 작성자와 관리자만 볼 수 있습니다.</p>}
       <h2>{p.title}</h2><p className="news-meta">{p.author}　·　{fmt(p.date)}　·　조회 {p.views}{p.editedBy&&<>　·　수정 {p.editedBy}</>}</p>
       <div className="news-content">{p.rich?<GuideView rich={p.rich}/>:p.body}
         {p.attachments?.map(file=>{
@@ -85,7 +94,7 @@ export function NewsBoard({author,master,admin,binding,posts:initial,error}:Prop
             <Link className="news-file" key={file.id} href="/member?to=news">{file.name}<b>로그인 후 내려받기</b></Link>;
         })}
       </div>
-      {binding?<><button disabled={busy} className="btn-line" aria-pressed={p.liked} onClick={()=>submit({action:'like',id})}>{p.liked?'♥':'♡'} 좋아요 {p.likes}</button>
+      {binding?<>{!p.readOnly&&<button disabled={busy} className="btn-line" aria-pressed={p.liked} onClick={()=>submit({action:'like',id})}>{p.liked?'♥':'♡'} 좋아요 {p.likes}</button>}
         <h3>댓글 {p.comments.length}</h3>
         {p.comments.map(c=><div className="cmt" key={c.id}>
           <div><b>{c.author}</b>　{fmt(c.date)}{c.hidden?' · 감춘 댓글':''}{c.editedBy&&' · 수정 '+c.editedBy}
@@ -107,10 +116,10 @@ export function NewsBoard({author,master,admin,binding,posts:initial,error}:Prop
             </>}
           </div>}
         </div>)}
-        <form className="news-reply" onSubmit={async e=>{e.preventDefault();if(comment.trim()&&await submit({action:'comment',id,text:comment}))setComment('');}}>
+        {!p.readOnly&&<form className="news-reply" onSubmit={async e=>{e.preventDefault();if(comment.trim()&&await submit({action:'comment',id,text:comment}))setComment('');}}>
           <textarea aria-label="댓글" placeholder="댓글을 남겨 주세요." className="inp" required maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)}/>
           <button disabled={busy} className="btn-red">댓글 등록</button>
-        </form>
+        </form>}
       </>:<Link className="btn-line" href="/member?to=news">멤버 로그인</Link>}
     </article>;
   }
@@ -118,18 +127,18 @@ export function NewsBoard({author,master,admin,binding,posts:initial,error}:Prop
     <div className="news-tools">
       {master&&<span className="master-label">마스터</span>}
       <div className="news-tabs">{Object.entries(labels).map(([k,name])=>{
-        if((k==='hidden'&&!admin)||(!binding&&['자유','Q&A'].includes(k)))return null;
-        return <button key={k} className={'tab '+(k===filter?'on':'')} aria-pressed={k===filter} onClick={()=>setFilter(k)}>{name}{k==='hidden'?' '+posts.filter(p=>p.hidden).length:''}</button>;
+        if((k==='hidden'&&!admin&&!posts.some(p=>p.hidden))||(!binding&&['자유','Q&A'].includes(k)))return null;
+        return <button key={k} className={'tab '+(k===filter?'on':'')} aria-pressed={k===filter} onClick={()=>setFilter(k)}>{k==='hidden'&&!admin?'내 감춘 글':name}{k==='hidden'?' '+posts.filter(p=>p.hidden).length:''}</button>;
       })}</div>
       <input className="inp" type="search" placeholder="제목·내용 검색" aria-label="제목·내용 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
-      {binding?<button className="btn-red" onClick={()=>{setMessage('');setWriting(true);}}>글쓰기</button>:
+      {binding?<button disabled={busy} className="btn-red" onClick={()=>{setMessage('');setWriting(true);}}>글쓰기</button>:
         <Link className="btn-red" href="/member?to=news">멤버 로그인</Link>}
     </div>
     {!writing&&status}
-    <table className="board">
+    <table className="board" aria-busy={busy}>
       <thead><tr><th>구분</th><th>제목</th><th className="hidden sm:table-cell">글쓴이</th><th className="hidden sm:table-cell">날짜</th><th className="hidden sm:table-cell">조회</th></tr></thead>
       <tbody>{list.map(p=><tr key={p.id} className={'row '+(p.pinned?'pin':'')} onClick={()=>open(p)}>
-        <td>{p.cat}</td><td className="ttl"><button>{p.hidden?'[감춤] ':p.pinned?'[고정] ':''}{p.secret?'[비밀] ':''}{p.title}{p.comments.length?' ['+p.comments.length+']':''}</button><small className="sm:hidden block">{p.author} · {fmt(p.date)}</small></td>
+        <td>{p.cat}</td><td className="ttl"><button disabled={busy}>{p.hidden?'[감춤] ':p.pinned?'[고정] ':''}{p.secret?'[비밀] ':''}{p.title}{p.comments.length?' ['+p.comments.length+']':''}</button><small className="sm:hidden block">{p.author} · {fmt(p.date)}</small></td>
         <td className="hidden sm:table-cell">{p.author}</td><td className="hidden sm:table-cell">{fmt(p.date)}</td><td className="hidden sm:table-cell">{p.views}</td>
       </tr>)}</tbody>
     </table>
