@@ -24,18 +24,25 @@ begin
       and j.channel='push' and j.device_id=target.id and j.state='retry' and j.tries=1
       returning n.id,j.id into nid,jid;
     if jid is null then
-      -- 별도 승인 건만 15분간 사용. 원래 접수된 작업과 같은 계정·기기여야 한다.
+      -- 별도 승인 건만 15분간 사용. 승인 시 확인한 등록 번호와 현재 브라우저가 모두 일치해야 한다.
       update public.hub_campaigns_test grant_row set recipients=1
         where grant_row.segment='device-test' and grant_row.author=p_actor
-        and grant_row.signature=p_browser and grant_row.recipients=0
+        and grant_row.signature=(target.id::text||':'||p_browser) and grant_row.recipients=0
+        and grant_row.created_at>=target.registered_at
         and grant_row.created_at between now()-interval '15 minutes' and now()
         and exists (
           select 1 from public.hub_delivery_jobs_test j
           join public.hub_notifications n on n.id=j.notification_id
           join public.hub_campaigns_test c on c.id='00000000-0000-4000-8000-000000000131'
           where n.pay_user_id=p_actor and n.source='hq' and n.event_id='test:push:131'
-          and c.author=p_actor and c.signature=p_browser and c.segment='self-test'
-          and j.channel='push' and j.device_id=target.id and j.state='accepted'
+          and c.author=p_actor and c.segment='self-test'
+          and j.channel='push' and j.state='accepted'
+          and ((j.device_id=target.id and c.signature=p_browser) or
+            (target.registered_at>j.updated_at and not exists (
+              select 1 from public.hub_push_devices_test old where old.id=j.device_id
+            ) and not exists (
+              select 1 from public.hub_push_devices_test other where other.pay_user_id=p_actor and other.id<>target.id
+            )))
         ) returning grant_row.id into approved;
       if approved is null then return null; end if;
       insert into public.hub_notifications(pay_user_id,source,event_id,title,body,href)

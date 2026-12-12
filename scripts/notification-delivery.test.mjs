@@ -168,7 +168,7 @@ test('알림 저장·수집·발송 대기열·권한을 가상 회원과 주문
     await rows("update hub_delivery_jobs_test set state='accepted' where id=$1",[original.job]);
     assert.equal(await trial('a','browser2',match),null);
     const checkId=randomUUID();
-    await rows("insert into hub_campaigns_test values($1,'a','device-test','browser2',0,now()-interval '16 minutes')",[checkId]);
+    await rows("insert into hub_campaigns_test select $1,'a','device-test',id::text||':'||browser_hash,0,now()-interval '16 minutes' from hub_push_devices_test where browser_hash='browser2'",[checkId]);
     assert.equal(await trial('a','browser2',match),null);
     await rows("update hub_campaigns_test set created_at=now() where id=$1",[checkId]);
     assert.equal(await trial('a','second',match),null);
@@ -178,6 +178,18 @@ test('알림 저장·수집·발송 대기열·권한을 가상 회원과 주문
     assert.equal(await one("select state from hub_delivery_jobs_test where id=$1",[original.job]),'accepted');
     assert.equal(await one("select devices::int from hub_campaign_history_test() where id=$1",[checkId]),1);
     assert.equal(await one("select count(*)::int from hub_delivery_jobs_test where notification_id=$1 and channel='sms'",[check.notification]),0);
+    const renewedId=randomUUID();
+    await register('_test','a','renewed','renewed-endpoint');
+    await rows("insert into hub_campaigns_test select $1,'a','device-test',id::text||':'||browser_hash,0,now() from hub_push_devices_test where browser_hash='renewed'",[renewedId]);
+    assert.equal(await trial('a','renewed',match),null);
+    await rows("delete from hub_push_devices_test where browser_hash='browser2'");
+    assert.equal(await trial('a','renewed',match),null);
+    await rows("delete from hub_push_devices_test where pay_user_id='a' and browser_hash<>'renewed'");
+    const renewed=await trial('a','renewed',match);
+    assert.ok(renewed.job);
+    assert.equal(await trial('a','renewed',match),null);
+    assert.equal(await one("select state from hub_delivery_jobs_test where id=$1",[original.job]),'accepted');
+    await register('_test','a','second','new-endpoint');
     assert.equal((await campaign('a','person','A@example.invalid',randomUUID())).recipients,1);
     await db.exec("create temporary table members as select gen_random_uuid() as uid, 'pay-'||i as name from generate_series(1,2998) i;"+
       "insert into pay_user(bubble_id) select name from members;insert into auth.users select uid from members;"+
