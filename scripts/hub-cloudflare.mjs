@@ -9,7 +9,7 @@ const {file:config} = readTarget('test');
 function checkPersonalPages() {
   const { routes } = JSON.parse(readFileSync('.next/prerender-manifest.json', 'utf8'));
   const pages = Object.keys(routes).filter(path =>
-    /^\/(?:$|(?:orders|event|store|training|spaces|reserve|ebook|member|account|library|notifications|guide)(?:\/|$))/.test(path)
+    /^\/(?:$|(?:orders|event|store|training|spaces|reserve|ebook|member|account|library|notifications|guide|challenge|install)(?:\/|$))/.test(path)
     && !path.includes('/preview'));
   if (pages.length) throw new Error('회원별 화면이 정적 HTML로 생성됐습니다. ' + pages.join(', '));
 }

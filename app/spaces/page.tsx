@@ -17,7 +17,7 @@ const spaces = [
     image: '/spaces/field-overview.webp',
     imageAlt: '208 FIELD 전체 공간과 좌석 배치를 보여주는 부감도',
     description: '좋은 만남을 준비하는 공간.',
-    href: 'http://127.0.0.1:8767/FIELD-preview.html#/space',
+    href: '/spaces/208-field',
   },
   {
     id: 'seoul',
@@ -26,17 +26,13 @@ const spaces = [
     image: '/spaces/c-lounge-hall.webp',
     imageAlt: '계단식 우드 좌석과 원형 테이블이 있는 C Lounge Hall 부감도',
     description: '함께 모여, 다음 가능성을 여는 곳.',
-    href: 'https://seoul.coachingtown.com',
+    href: '/spaces/lounge',
   },
 ];
 
 export default function SpacesPage() {
   return <SpacesExperience><div className={s.page}>
     <a className={s.skip} href="#space-selection">공간 선택으로 바로가기</a>
-    <header className={s.header}>
-      <Link href="/" className={s.brand} aria-label="BNI Hub 홈"><strong>BNI</strong><span>Hub</span></Link>
-      <Link href="/#one-grow" className={s.back}>Hub로 돌아가기 <span aria-hidden="true">↗</span></Link>
-    </header>
     <main className={s.main} id="space-selection">
       <div className={s.navigation}>
         <nav className={s.breadcrumb} aria-label="현재 위치"><Link href="/">BNI Hub</Link><span aria-hidden="true">/</span><span aria-current="page">스페이스</span></nav>

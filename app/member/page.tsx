@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import OneHeader from '@/components/one/HubHeader';
 import s from './member.module.css';
 import PayLoginForm from '@/components/account/PayLoginForm';
 import { payAuthReady } from '@/lib/auth/hub-session-server';
@@ -36,7 +35,7 @@ export default async function MemberGuidePage({searchParams}:{searchParams:Promi
   const trial=oauth?.trial && (auth==='trial'||auth==='failed'||auth==='verified');
   const failed=auth==='failed'||auth==='mismatch'||auth==='verified';
   if(current && !failed && (!trial||current.trial))redirect(trial?'/':servicePath(afterLogin(destination),true,current.trial));
-  if(trial || failed) return <div className={s.page}><OneHeader /><main className={s.main}>
+  if(trial || failed) return <div className={s.page}><main className={s.main}>
     <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
     <section className={s.option}>
       <h1>{failed ? '계정 연결을 완료하지 못했어요' : 'BNI Pay 통합 로그인 시험'}</h1>
@@ -49,7 +48,6 @@ export default async function MemberGuidePage({searchParams}:{searchParams:Promi
   </main></div>;
   return <div className={s.page}>
     <a className={s.skip} href="#member-guide">회원가입·로그인 안내로 바로가기</a>
-    <OneHeader />
     <main className={s.main} id="member-guide">
       <Link href="/" className={s.back}><span aria-hidden="true">←</span> Hub로 돌아가기</Link>
       <div className={s.heading}>

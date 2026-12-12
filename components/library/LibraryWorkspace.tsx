@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { channels, channelById, filterPosts, labelFor, postError, seedState, spaces, type Attachment, type Block, type LibraryPost, type LibraryState, type Space } from '@/lib/library/model';
 import { readLibrary, writeLibrary } from '@/lib/library/storage';
@@ -172,13 +171,10 @@ export default function LibraryWorkspace({ preview = false, binding, trial, test
 
   return <div className={s.app}>
     <a href="#library-content" className={s.skip}>자료 목록으로 바로가기</a>
-    <header className={s.header}>
-      <button className={s.mobileMenu} aria-label="자료실 메뉴" aria-expanded={sidebarOpen} aria-controls="library-sidebar" onClick={() => setSidebarOpen(!sidebarOpen)}><Icon name="menu" /></button>
-      <Link href="/" className={s.brand} aria-label="BNI Hub 홈"><span>BNI</span><b>Library</b></Link>
-      <span className={s.headerDivider} /><strong className={s.siteName}>BNI 코리아 자료실</strong>
-      {memberName&&<Link href="/account/settings" className={s.member}>{memberName} 대표님{trial?' · 개발용':''}</Link>}
-      <Link href="/" className={s.backHome}>BNI Hub로 <Icon name="north_east" /></Link>
-    </header>
+    <div className={s.libraryTitle}>
+      <button className={s.mobileMenu} aria-label="자료실 분류" aria-expanded={sidebarOpen} aria-controls="library-sidebar" onClick={()=>setSidebarOpen(!sidebarOpen)}><Icon name="folder_open" /></button>
+      <strong>BNI 코리아 자료실</strong>
+    </div>
     {!preview && lockedChannel && <LibraryRoleGate channelId={lockedChannel} />}
     {remote && testing && <div className={s.preview}><span>{trial?'개발용 Pay':'테스트 자료실'}</span>연습용 자료만 올려 주세요. 공유하면 이 테스트 공간의 다른 멤버도 볼 수 있습니다.</div>}
     {preview && <div className={s.preview}><span>화면 미리보기</span>예시 자료입니다. 작성한 글·첨부는 이 브라우저에만 저장됩니다.</div>}

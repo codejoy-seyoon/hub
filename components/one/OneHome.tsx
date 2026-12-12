@@ -1,6 +1,5 @@
 import ChapterExplorer from './ChapterExplorer';
 import ServicePlatform from './ActivityLounge';
-import OneHeader from './HubHeader';
 import { getHubViewer } from '@/lib/auth/hub-viewer';
 import './one.css';
 import './app.css';
@@ -14,8 +13,7 @@ export default async function OneHome() {
   const current = await getHubViewer();
   return <div id="bni-one-journey">
     <a className="one-skip" href="#one-main">본문으로 바로가기</a>
-    <div className="light-utility"><a href="https://bnikorea.com/ko/index">BNI 코리아 소개 ↗</a><span>한국</span></div>
-    <OneHeader />
+
     <main id="one-main"><ChapterExplorer />
       <section className="one-journey" id="one-path" aria-label="멤버의 여정"><div className="one-journey-intro"><strong>첫 만남부터, 꾸준한 성장까지.</strong><span>지금 나에게 필요한 다음 단계를 찾아보세요.</span></div><nav className="one-stages" aria-label="멤버 생애주기별 안내">{stages.map(([id, title, description], index) => <a key={id} className="one-stage" href={id === 'one-welcome' ? 'https://welcome-bnikorea.com' : `#${id}`}><small>0{index + 1}</small><b>{title}</b><em>{description}</em></a>)}</nav></section>
       <ServicePlatform signedIn={!!current} trial={current?.trial} separatePay={current?.separatePay} />

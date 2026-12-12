@@ -1,17 +1,10 @@
-import { getHubViewer } from '@/lib/auth/hub-viewer';
+import { isHubSite } from '@/lib/one/hub-site';
 import s from './service-account.module.css';
 
-export default async function ServiceAccount() {
-  const current = await getHubViewer();
-  if (!current) return null;
-  return <nav className={s.bar} aria-label="내 Hub 계정">
-    <a href="/" className={s.home}>← BNI Hub</a>
-    {process.env.HUB_DEPLOYMENT_STAGE === 'test' &&
-      <span className={s.test}>테스트 화면 · 결제 불가</span>}
-    {process.env.HUB_DEPLOYMENT_STAGE === 'production' && process.env.HUB_COMMERCE_ENABLED!=='1' &&
-      <span className={s.test}>Hub 결제 준비 중</span>}
-    <a className={s.name} href="/account/settings">{current.profile.name} 대표님{current.trial?' · 개발용':''}</a>
-    <a href="/notifications">알림</a>
-    <a href="/orders">내 주문</a>
-  </nav>;
+// 결제 가능 여부만 표시한다. 로그인과 주문 이동은 상위 Hub 메뉴에서 처리한다.
+export default function ServiceAccount() {
+  if(!isHubSite())return null;
+  const testing=process.env.HUB_DEPLOYMENT_STAGE==='test';
+  if(!testing && process.env.HUB_COMMERCE_ENABLED==='1')return null;
+  return <p className={s.test}>{testing?'테스트 화면 · 결제 불가':'Hub 결제 준비 중'}</p>;
 }

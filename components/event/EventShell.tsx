@@ -1,3 +1,4 @@
+import { isHubSite } from '@/lib/one/hub-site';
 import Link from "next/link";
 import { eventPath } from "@/lib/data/events";
 import { BniBrandLogo, BRAND_HEADER_HEIGHT_CLASS } from "@/components/brand/BniBrandLogo";
@@ -6,7 +7,7 @@ import { BniBrandLogo, BRAND_HEADER_HEIGHT_CLASS } from "@/components/brand/BniB
 export function EventShell({ base, children }: { base: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-white text-bni-ink">
-      <header className="border-b border-bni-line">
+      {isHubSite()?<div className="mx-auto w-full max-w-5xl px-5 pt-6"><Link href={eventPath(base)} className="text-lg font-bold hover:text-bni-red">이벤트</Link></div>:<header className="border-b border-bni-line">
         <div className={`mx-auto flex max-w-5xl items-center justify-between px-5 ${BRAND_HEADER_HEIGHT_CLASS}`}>
           <Link href={eventPath(base)} className="block flex-none" aria-label="BNI Event 홈">
             <BniBrandLogo name="event" />
@@ -17,7 +18,7 @@ export function EventShell({ base, children }: { base: string; children: React.R
             </Link>
           </nav>
         </div>
-      </header>
+      </header>}
       <div className="flex-1">{children}</div>
       <footer className="border-t border-bni-line">
         <div className="mx-auto max-w-5xl px-5 py-8 text-xs leading-6 text-bni-body">

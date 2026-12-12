@@ -14,7 +14,7 @@ const dirty=!!status();
 const run=(...args)=>execFileSync(process.execPath,args,{stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
 const prod=readTarget('production');
 readTarget('test');
-const tests=['hub-sso','pay-auth','pay-session-bridge','notifications','hub-pwa','hub-policy','hub-library','library-model','library-sharing','hub-targets'];
+const tests=['hub-sso','pay-auth','pay-session-bridge','notifications','hub-pwa','hub-policy','hub-library','library-model','library-sharing','hub-targets','order-history'];
 run('--experimental-transform-types','--test',...tests.map(t=>'scripts/'+t+'.test.mjs'));
 run('node_modules/typescript/bin/tsc','--noEmit','--incremental','false');
 run('scripts/hub-cloudflare.mjs','build');

@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
     // This only renews the Hub session; protected handlers also verify Pay live.
     await db.auth.getUser();
   }
+  if(hub&&path==='/orders')response.headers.set('Cache-Control','private, no-store');
   if(testing)response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;
 }

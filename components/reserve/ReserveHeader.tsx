@@ -1,6 +1,8 @@
+import { isHubSite } from '@/lib/one/hub-site';
 import Link from "next/link";
 
 export function ReserveHeader({ active }: { active?: "guide" | "my" }) {
+  if(isHubSite())return active==='guide'?null:<div className="mx-auto max-w-6xl px-5 pt-5"><Link href="/reserve">← 공간 안내</Link></div>;
   return (
     <header className="header">
       <div className="header-left">

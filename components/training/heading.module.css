@@ -1,0 +1,12 @@
+.heading{max-width:1152px;margin:0 auto;padding:clamp(28px,4vw,52px) 20px 0;font-family:var(--font-sans);color:#20252c}
+.title,.calendar,.sections{display:flex;align-items:center}
+.title{justify-content:space-between;gap:12px}
+.title h1{font-size:clamp(28px,3.4vw,40px);line-height:1.22;font-weight:760;letter-spacing:-.055em;margin:0}
+.calendar{gap:8px;background:#c71b33;color:white;text-decoration:none;font-weight:650;font-size:14px;border-radius:24px;min-height:44px;padding:10px 18px;white-space:nowrap}
+.calendar:hover{background:#a0142b}
+.sections{border-bottom:1px solid #e6e9ed;gap:clamp(17px,3vw,32px);margin-top:20px}
+.sections a,.sections span{color:#717985;display:inline-flex;align-items:center;min-height:48px;text-decoration:none;font-weight:580;font-size:16px;padding:8px 0 12px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections [aria-current=page]{border-color:#cf1732;color:#20252c;font-weight:730}
+.sections a:hover{color:#be1730}
+.heading a:focus-visible{outline:2px solid #bd2638;outline-offset:4px}
+@media(max-width:600px){.calendar{gap:6px;min-height:40px;font-size:13px;padding:9px 13px}.sections a,.sections span{font-size:14px}.sections{margin-top:13px;gap:clamp(12px,4vw,22px)}.heading{padding-inline:16px}}

@@ -1,3 +1,4 @@
+import { isHubSite } from '@/lib/one/hub-site';
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ChatFab } from "@/components/ChatFab";
@@ -6,7 +7,7 @@ import { ChatFab } from "@/components/ChatFab";
 export function HubShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <SiteHeader />
+      {!isHubSite() && <SiteHeader />}
       {children}
       <SiteFooter />
       <ChatFab />

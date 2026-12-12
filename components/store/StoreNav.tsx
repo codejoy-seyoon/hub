@@ -1,3 +1,4 @@
+import { isHubSite } from '@/lib/one/hub-site';
 import Link from "next/link";
 import { storePath } from "@/lib/storefront";
 import { StoreIcon } from "./StoreIcon";
@@ -5,6 +6,12 @@ import { StoreCategoryLinks } from "./StoreCategoryLinks";
 import { StoreHeaderSearch } from "./StoreHeaderSearch";
 
 export function StoreNav() {
+  if(isHubSite())return <div className="hub-store-tools">
+    <div className="store-wrap">
+      <div className="hub-store-title"><Link href={storePath()}>스토어</Link><StoreHeaderSearch /></div>
+      <div className="store-header-nav" role="group" aria-label="스토어 카테고리"><StoreCategoryLinks /></div>
+    </div>
+  </div>;
   return (
     <header className="store-header">
       <div className="store-header-main">

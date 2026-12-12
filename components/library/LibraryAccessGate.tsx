@@ -30,7 +30,6 @@ export default function LibraryAccessGate({ access, previewAvailable = false, on
   }, []);
 
   return <div className={s.page}>
-    <header><Link href="/" className={s.brand}><strong>BNI</strong><span>Library</span></Link><Link href="/">BNI Hub로 ↗</Link></header>
     <dialog ref={dialog} className={s.dialog} aria-labelledby="library-access-title" aria-describedby="library-access-description" onCancel={event => { event.preventDefault(); close(); }}>
       <button className={s.close} aria-label="안내 닫기" onClick={close}>×</button>
       <span className={`material-symbols-outlined ${s.lock}`} aria-hidden="true">{needsLogin ? 'lock' : needsMembership ? 'verified_user' : 'info'}</span>

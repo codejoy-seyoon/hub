@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import s from './intro.module.css';
 
@@ -93,12 +92,9 @@ function ForestIntro({ onComplete }: { onComplete: () => void }) {
       </div>)}
     </div>
     <div className={s.shade} aria-hidden="true" />
-    <header className={s.header}>
-      <Link href="/" className={s.brand} aria-label="BNI Hub 홈">
-        <span><strong>BNI</strong> Hub</span><small>공간 안내 · 서울숲</small>
-      </Link>
+    <div className={s.header}><span>서울숲 · 공간 안내</span>
       <button type="button" className={s.skip} onClick={finish}>바로 공간 선택 <span aria-hidden="true">↗</span></button>
-    </header>
+    </div>
     <div className={s.copy}>
       <p className={s.eyebrow}>서울숲 · 0{scene + 1}</p>
       <h1 ref={heading} tabIndex={-1}><span key={scene} className={s.copyText}>{current.title[0]}<br /><em>{current.title[1]}</em></span></h1>

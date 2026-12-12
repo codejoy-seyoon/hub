@@ -16,11 +16,11 @@ export default function TrainingPage() {
 
   return (
     <TrainingShell>
-    <main id="training-main" className="mx-auto max-w-6xl px-5 py-12">
-      <header className="mb-8">
-        <h1 className="text-3xl font-extrabold">강좌 목록</h1>
-        <p className="mt-2 text-bni-body">2026년 6월에 작성된 강좌 자료입니다. 현재 일정은 운영 공지를 확인해 주세요.</p>
-      </header>
+    <main id="training-main" className="mx-auto max-w-6xl px-5 pt-6 pb-12">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">전체 강좌 <span className="text-bni-red">{list.length}</span></h2>
+        <span className="text-sm text-bni-body">2026년 6월 교육 자료 · <Link className="underline underline-offset-4" href="/training/news">교육 소식 확인</Link></span>
+      </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((t) => (

@@ -5,9 +5,18 @@ import {PGlite} from '@electric-sql/pglite';
 import {payOAuthConfig, validHubAuthMode, startPayAuthorization, verifyPayCallback, exchangePayCode} from '../lib/auth/pay-oauth.ts';
 import {openPaySession,openTrialSession,sealPaySession,sealTrialSession} from '../lib/auth/pay-session.ts';
 import {randomBytes,randomUUID} from 'node:crypto';
-import {servicePath,afterLogin} from '../lib/auth/hub-destinations.ts';
+import {servicePath,afterLogin,loginFrom} from '../lib/auth/hub-destinations.ts';
 import {PayClient} from '../lib/auth/pay-client.ts';
 import {decideHubAccess} from '../lib/auth/hub-policy.ts';
+
+test('Hub 내부 접속과 외부 사이트 예외를 유지한다',()=>{
+  assert.equal(loginFrom('/training/programs'),'/member?to=training');
+  assert.equal(loginFrom('/orders'),'/member?to=orders');
+  assert.equal(servicePath('https://www.guardian-bnikorea.com',true),'/challenge');
+  for(const url of ['https://pay.bnikorea.com/','https://hub-bnikorea.com/Notice','https://hub-bnikorea.com/magazine','https://kissamoon.coachingtown.com','https://welcome-bnikorea.com']){
+    assert.equal(servicePath(url,true),url);
+  }
+});
 
 const params={BNI_HUB_APP:'1',HUB_DEPLOYMENT_STAGE:'test',HUB_PAY_AUTH_ENABLED:'1',
   HUB_PAY_OAUTH_MODE:'43r02',HUB_PAY_OAUTH_ID:'app-id',HUB_PAY_OAUTH_SECRET:'mock-only'};
@@ -53,7 +62,7 @@ test('인증된 회원은 내부 스토어와 이벤트를 열고 외부 서비�
   for (const name of ['store','event']){
     const address='https://'+name+'.bnikorea.com';
     assert.equal(servicePath(address,true),'/'+name);
-    assert.equal(servicePath(address,false),address);
+    assert.equal(servicePath(address,false),'/'+name);
   }
   assert.equal(servicePath('https://other.invalid',true),'https://other.invalid');
   for (const input of ['https://other.invalid','//other.invalid','constructor',['orders'],undefined])

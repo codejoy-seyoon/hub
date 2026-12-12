@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { isHubPwaEnabled } from '@/lib/pwa/config';
 import HubPwaProvider from '@/components/pwa/HubPwaProvider';
+import HubHeader from '@/components/one/HubHeader';
+import { isHubSite } from '@/lib/one/hub-site';
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,6 +23,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const hub=isHubSite();
+  const content=hub?<><HubHeader />{children}</>:children;
   return (
     <html lang="ko">
       <head>
@@ -29,8 +33,8 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-white text-bni-ink antialiased">
-        {isHubPwaEnabled() ? <HubPwaProvider>{children}</HubPwaProvider> : children}
+      <body data-hub={hub?'true':undefined} className="min-h-screen bg-white text-bni-ink antialiased">
+        {isHubPwaEnabled() ? <HubPwaProvider>{content}</HubPwaProvider> : content}
       </body>
     </html>
   );

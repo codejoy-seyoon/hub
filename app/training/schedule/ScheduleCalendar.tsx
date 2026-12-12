@@ -8,7 +8,7 @@ import {
   type DayTraining,
 } from "@/lib/data/schedule";
 
-const TODAY = 9; // 2026-06-09
+const INITIAL_DAY = 9; // 2026-06-09
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
 type Cell = { d: number; muted: boolean; sub: string };
@@ -94,7 +94,7 @@ export function ScheduleCalendar() {
   const details = useMemo(trainingsByDay, []);
 
   const [view, setView] = useState<"month" | "week" | "day">("month");
-  const [selectedDay, setSelectedDay] = useState(TODAY);
+  const [selectedDay, setSelectedDay] = useState(INITIAL_DAY);
   const [viewMenu, setViewMenu] = useState(false);
   const [modalDay, setModalDay] = useState<number | null>(null);
   const [carIdx, setCarIdx] = useState(0);
@@ -123,31 +123,10 @@ export function ScheduleCalendar() {
     <>
       <div className="app">
         {/* Top bar */}
-        <header className="topbar">
-          <div className="ic-btn"><span className="material-symbols-outlined">menu</span></div>
-          <Link href="/training" className="mr-2 flex items-center gap-2">
-            <span
-              className="logo-cal grid place-items-center rounded"
-              style={{ background: "#fff", border: "2px solid #4285f4", color: "#4285f4", fontWeight: 800, fontSize: 13, lineHeight: 1, width: 32, height: 32 }}
-            >
-              31
-            </span>
-            <span style={{ fontSize: 22, color: "#5f6368", fontWeight: 400 }}>Schedule</span>
-          </Link>
-          <button className="today-btn ml-2" onClick={() => { setSelectedDay(TODAY); setView("month"); }}>
-            오늘
-          </button>
-          <div className="ic-btn"><span className="material-symbols-outlined">chevron_left</span></div>
-          <div className="ic-btn"><span className="material-symbols-outlined">chevron_right</span></div>
-          <h1 style={{ fontSize: 22, color: "#3c4043", fontWeight: 400, marginLeft: 8, whiteSpace: "nowrap" }}>
-            {periodLabel}
-          </h1>
-          <div style={{ flex: 1 }} />
-          <div className="ic-btn"><span className="material-symbols-outlined">search</span></div>
-          <div className="ic-btn hidden sm:grid"><span className="material-symbols-outlined">help</span></div>
-          <div className="ic-btn hidden sm:grid"><span className="material-symbols-outlined">settings</span></div>
+        <div className="topbar" role="group" aria-label="달력 보기">
+          <h2 className="text-base font-bold sm:text-xl">{periodLabel}</h2>
           <div className="view-wrap ml-1">
-            <button className="view-btn" onClick={() => setViewMenu((v) => !v)}>
+            <button className="view-btn" aria-label="달력 표시 단위" aria-expanded={viewMenu} onClick={() => setViewMenu((v) => !v)}>
               <span>{view === "month" ? "월" : view === "week" ? "주" : "일"}</span>
               <span className="material-symbols-outlined" style={{ fontSize: 18 }}>arrow_drop_down</span>
             </button>
@@ -165,12 +144,7 @@ export function ScheduleCalendar() {
               </div>
             )}
           </div>
-          <div
-            style={{ width: 32, height: 32, borderRadius: "50%", background: "#c2185b", color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 14, marginLeft: 4 }}
-          >
-            B
-          </div>
-        </header>
+        </div>
 
         <div className="cal">
           {/* ===== Month ===== */}
@@ -185,7 +159,7 @@ export function ScheduleCalendar() {
                 {cells.map((c, idx) => {
                   const isSun = idx % 7 === 0;
                   const isSat = idx % 7 === 6;
-                  const numCls = !c.muted && c.d === TODAY ? "today" : isSun ? "sun" : isSat ? "sat" : "";
+                  const numCls = isSun ? "sun" : isSat ? "sat" : "";
                   const list = !c.muted ? EV[c.d] ?? [] : [];
                   return (
                     <div
@@ -217,7 +191,7 @@ export function ScheduleCalendar() {
                 {(() => {
                   const start = Math.floor(idxOfDay(selectedDay) / 7) * 7;
                   return cells.slice(start, start + 7).map((c, i) => {
-                    const today = !c.muted && c.d === TODAY;
+                    const today = !c.muted && c.d === INITIAL_DAY;
                     const wd = i === 0 ? "sun" : i === 6 ? "sat" : "";
                     const list = !c.muted ? EV[c.d] ?? [] : [];
                     return (

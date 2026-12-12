@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import HubHeader from '@/components/one/HubHeader';
 import { getHubViewer } from '@/lib/auth/hub-viewer';
 import { servicePath } from '@/lib/auth/hub-destinations';
 import s from './account.module.css';
@@ -7,7 +6,7 @@ import s from './account.module.css';
 export default async function AccountEntry({ type }: { type: 'notifications' | 'settings' }) {
   const notifications = type === 'notifications';
   const current = await getHubViewer();
-  if (current && !notifications) return <><HubHeader /><main className={s.main}>
+  if (current && !notifications) return <><main className={s.main}>
     <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
     <h1>계정 설정</h1>
     <p className={s.lead}>{current.profile.name} 대표님, BNI Pay 계정으로 Hub에 로그인했어요.</p>
@@ -22,7 +21,7 @@ export default async function AccountEntry({ type }: { type: 'notifications' | '
       </div>
     </section>
   </main></>;
-  return <><HubHeader /><main className={s.main}>
+  return <><main className={s.main}>
     <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
     <h1>{notifications ? '알림' : '계정 설정'}</h1>
     <p className={s.lead}>{notifications ? '구매와 예약, 교육과 멤버 소식을 한곳에서 확인하세요.' : 'BNI Pay 계정을 기준으로 회원정보와 서비스 이용을 이어갑니다.'}</p>

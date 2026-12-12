@@ -21,6 +21,14 @@ function simulate(request){
     if(path==='/api/1.1/wf/hub_identity'&&request.headers.get('authorization')==='Bearer local-token-only-12345678')
       return Response.json({status:'success',response:{pay_user_id:payUserId,name:'모의회원'}});
   }else{
+    if(request.method==='GET'&&path==='/rest/v1/pay_order'&&url.searchParams.get('user_id')==='eq.'+payUserId&&url.searchParams.get('is_delete')==='eq.아니오')
+      return Response.json([{bubble_id:'payment-1',user_id:payUserId,is_delete:'아니오',title:'모의 가입비',amount_result:2000,
+        form_membership_id:'test',status_payment:'결제 완료',success_at:'2026-12-12T03:00:00Z'},
+        {bubble_id:'other-1',user_id:'other',is_delete:'아니오',title:'타인주문'}]);
+    if(request.method==='GET'&&path==='/rest/v1/orders'&&request.headers.get('accept-profile')==='store'&&url.searchParams.get('user_id')==='eq.'+user.id)
+      return Response.json([{order_no:'order-1',user_id:user.id,domain:'training',status:'paid',currency:'KRW',paid_amount:3000,
+        created_at:'2026-12-10T03:00:00Z',order_items:[{product_name:'모의 교육',quantity:1}]},
+        {order_no:'other-2',user_id:'other',title:'타인주문'}]);
     if(path==='/rest/v1/pay_user')return Response.json([{bubble_id:payUserId}]);
     if(path==='/rest/v1/hub_accounts')return Response.json([{pay_user_id:payUserId,revoked_at:null}]);
     if(path==='/auth/v1/admin/users/'+user.id||path==='/auth/v1/user')return Response.json(user);
@@ -77,10 +85,20 @@ try{
   assert.ok(jar.has('__Host-bni-pay-session'));
   const home=await check('/',200);
   assert.ok(home.includes('모의회원')&&home.includes('별도 로그인')&&!home.includes(' · 개발용'),'Hub 로그인과 Pay 별도 로그인 안내');
-  for(const path of ['/store','/event','/account/settings','/notifications']){
+  for(const path of ['/','/store','/event','/account/settings','/notifications','/training','/training/programs','/training/schedule',
+    '/training/news','/guide','/install','/library','/orders','/challenge','/spaces','/spaces/208-field','/spaces/lounge','/reserve','/ebook']){
     const view=await check(path,200);
     assert.ok(view.includes('모의회원'),path+'에서 계정 유지');
+    assert.equal(view.split('data-hub-nav="true"').length,2,path+' 공통 메뉴 한 줄');
+    for(const label of ['BNI 코리아 Hub 홈','알림','내 주문','전체 메뉴 열기'])assert.ok(view.includes('aria-label="'+label+'"'),path+' '+label);
+    if(path==='/orders'){
+      assert.ok(view.includes('모의 가입비')&&view.includes('모의 교육')&&view.includes('5,000원'),'두 원장 결제액 합산');
+      assert.ok(!view.includes('타인주문')&&!view.includes('other-2'),'타인의 주문을 응답에서 제외');
+    }
+    if(path==='/training/programs')assert.ok(view.includes('교육 일정 보기')&&view.includes('교육 소식')&&!view.includes('트레이닝 메뉴 열기'));
   }
+  const filtered=await check('/orders?service=training',200);
+  assert.ok(filtered.includes('3,000원')&&!filtered.includes('5,000원'),'트레이닝 주문 필터');
   await check('/api/notifications',200);
   const page=await check('/library',200);
   assert.ok(page.includes('모의회원')&&page.includes('내가 공유한 자료'),'자료실에 로그인 유지');
