@@ -60,6 +60,34 @@
 .cal-page .categories{border:0;padding:0 6px;min-width:0;display:grid;gap:2px}
 .cal-page .categories legend{margin-bottom:6px;font-size:14px;font-weight:650}
 .cal-page .categories label{display:flex;gap:11px;align-items:center;min-height:32px;cursor:pointer;font-size:13px}
+.cal-page .region-links{border-top:1px solid var(--edge);padding:14px 5px 0}
+.cal-page .region-links h2{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:650;margin:0 0 10px}
+.cal-page .region-links h2 a{font-size:12px;font-weight:550;color:var(--blue)}
+.cal-page .region-links>div{display:grid;gap:7px}
+.cal-page .region-links>div a{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:44px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;background:white;border:1px solid var(--edge);border-radius:11px;color:#273345}
+.cal-page .region-links svg{width:16px;height:16px;color:#687585}
+.cal-page .region-links svg:last-child{margin-left:auto}
+.cal-page .region-links>div a:hover,.cal-page .region-links>div a[aria-current]{border-color:#b6d4f9;background:#e8f1ff;color:#0b57d0}
+.cal-page .region-links a:is(:hover,[aria-current]) svg{color:currentColor}
+@media(min-width:901px){
+  .cal-page .calendar-side{gap:clamp(7px,calc(4dvh - 22px),16px);padding-block:4px}
+  .cal-page .mini-grid{row-gap:0}
+  .cal-page .mini-grid>*{max-width:clamp(22px,calc(4dvh - 7px),32px)}
+  .cal-page .categories{gap:0}
+  .cal-page .categories label{min-height:clamp(24px,calc(4dvh - 5px),32px)}
+  .cal-page .region-links{padding-top:10px}
+  .cal-page .region-links>div{gap:5px}
+  .cal-page .region-links>div a{min-height:clamp(32px,calc(6dvh - 12px),44px)}
+}
+@media(min-width:901px) and (max-height:899px){
+  .cal-page .zone{display:none}
+  .cal-page .region-links h2{margin-bottom:6px}
+}
+@media(max-width:900px){
+  .cal-page .side-drawer .calendar-side{gap:12px}
+  .cal-page .mini-grid>*{max-width:28px}
+  .cal-page .side-drawer .categories label{min-height:29px}
+}
 .cal-page .categories input{appearance:none;width:17px;height:17px;border-radius:4px;background:none;border:2px solid var(--marker);cursor:pointer}
 .cal-page .categories input:checked{background:var(--marker)}
 .cal-page .categories input:checked::after{content:"";display:block;width:6px;height:10px;transform:translate(4px,0px) rotate(45deg);border:solid white;border-width:0 2px 2px 0}
@@ -135,8 +163,6 @@
   .cal-page .calendar-frame{flex-basis:430px;grid-template-rows:58px minmax(0,1fr)}
   .cal-page .open-date{height:27px}
   .cal-page .month-grid .ev{font-size:12px;padding:1px 4px}
-  .cal-page .mini-grid>*{max-width:26px}
-  .cal-page .calendar-side{gap:14px}
 }
 @media(max-width:1080px){
   .cal-page .topbar{gap:6px}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { regionCalendars } from "./regions";
 import { TRAININGS, trainingPast, type Training } from "@/lib/data/trainings";
 import { advance, calendarDays, dayLabel, dayName, dayOf, fullLabel, monthLabel, periodLabel, todayInKorea, weekday, type View } from "./dates";
 
@@ -12,6 +13,7 @@ const tone = (t:Training) => colors[chapters.indexOf(t.chapter)%colors.length];
 const labels = {month:'월',week:'주',day:'일'};
 const glyphs = {
   news:'M5 5H20V20H5A2 2 0 0 1 3 18V9H5M6 5V18M10 9H16M10 13H16M10 17H14',
+  arrow:'M5 12h14m-6-6 6 6-6 6',
   sidebar:'M4 4H20V20H4ZM10 4V20',
   calendar:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M8 14H10M14 14H16M8 17H10',
   list:'M4 6H6M4 12H6M4 18H6M10 6H20M10 12H20M10 18H20',
@@ -79,15 +81,15 @@ function useKoreaDate(){
   return today;
 }
 
-export function ScheduleCalendar(){
+export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
   const today=useKoreaDate();
-  const [selected,setSelected]=useState(courses[0]?.date??'2026-06-01');
+  const [selected,setSelected]=useState(()=>courses.find(t=>t.chapter===initialChapter)?.date??courses[0]?.date??'2026-06-01');
   const [mini,setMini]=useState(selected);
   const [view,setView]=useState<View>('month');
   const [list,setList]=useState(false);
   const [search,setSearch]=useState(false);
   const [query,setQuery]=useState('');
-  const [hidden,setHidden]=useState<string[]>([]);
+  const [hidden,setHidden]=useState<string[]>(()=>initialChapter?chapters.filter(c=>c!==initialChapter):[]);
   const [folded,setFolded]=useState(false);
   const [popup,setPopup]=useState<{date:string;items:Training[];index:number}|null>(null);
   const drawer=useRef<HTMLDialogElement>(null);
@@ -131,6 +133,17 @@ export function ScheduleCalendar(){
           {chapter}
         </label>)}
       </fieldset>
+      <nav className="region-links" aria-label="지역별 트레이닝 캘린더">
+        <h2>지역별 바로가기{initialChapter&&<Link href="/training/schedule">전체 보기</Link>}</h2>
+        <div>
+          {regionCalendars.map(({key,name,chapter,href})=>
+            <a key={key} href={href} aria-label={name+' 트레이닝 캘린더'}
+              aria-current={chapter===initialChapter&&hidden.length===chapters.length-1&&!hidden.includes(chapter)?'page':undefined}>
+              <Icon name="calendar"/>{name} 트레이닝<Icon name="arrow"/>
+            </a>
+          )}
+        </div>
+      </nav>
     </div>;
   }
   const empty=<div className="empty">

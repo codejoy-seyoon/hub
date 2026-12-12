@@ -109,6 +109,12 @@ try{
   for(const expected of ['트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','미니 달력','이전 달','다음 달','강좌 검색','목록으로 보기','class="dow-row"','class="ev c-red"','class="mobile-count ']){
     assert.ok(calendar.includes(expected),'교육 달력의 기존 일정 표시와 개편된 상단 유지 '+expected);
   }
+  assert.ok(calendar.includes('aria-label="지역별 트레이닝 캘린더"'));
+  for(const region of ['마포','영등포','서초','수원1']){
+    assert.ok(calendar.includes('aria-label="'+region+' 트레이닝 캘린더"'),region+' 바로가기');
+  }
+  const mapo=await check('/training/schedule?region=mapo',200);
+  assert.ok(mapo.includes('마포 챕터 미팅')&&!mapo.includes('서초 오리엔테이션'),'마포 캘린더는 해당 지역 강좌만 표시');
   const course=await check('/training/t1',200);
   assert.ok(course.includes('마포 챕터 미팅')&&course.includes('모의회원')&&course.includes('data-hub-nav="true"'),'강좌 상세의 공통 메뉴 유지');
   const filtered=await check('/orders?service=training',200);
