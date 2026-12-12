@@ -18,6 +18,7 @@ const glyphs = {
   arrow:'M5 12h14m-6-6 6 6-6 6',
   sidebar:'M4 4H20V20H4ZM10 4V20',
   calendar:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M8 14H10M14 14H16M8 17H10',
+  calendarPlus:'M5 5H19A2 2 0 0 1 21 7V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V7A2 2 0 0 1 5 5ZM7 3V7M17 3V7M3 10H21M9 15.5H15M12 12.5V18.5',
   list:'M4 6H6M4 12H6M4 18H6M10 6H20M10 12H20M10 18H20',
   back:'M14 7L9 12L14 17', forward:'M10 7L15 12L10 17',
   search:'M16 16L21 21M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5',
@@ -181,11 +182,11 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
           <Link className="trainer-link" href="/training/trainers" aria-label="담당 트레이너" title="담당 트레이너">
             <Icon name="trainer"/><span>담당 트레이너</span>
           </Link>
-          <button className="search-btn" aria-label="강좌 검색" onClick={()=>setSearch(true)}><Icon name="search"/></button>
           {binding&&<div className="staff-tools">
-            <button className="add-event" onClick={()=>open(selected)}>＋ 일정 등록</button>
+            <button className="add-event" onClick={()=>open(selected)}><Icon name="calendarPlus"/>일정등록</button>
             <button className="draft-btn" onClick={()=>setDrafts(true)}>내 임시저장</button>
           </div>}
+          <button className="search-btn" aria-label="강좌 검색" onClick={()=>setSearch(true)}><Icon name="search"/></button>
           <div className="view-wrap">
             <select aria-label="달력 표시 단위" value={view} onChange={e=>{setView(e.target.value as View);setList(false);}}>
               {Object.entries(labels).map(([v,label])=><option key={v} value={v}>{label}</option>)}

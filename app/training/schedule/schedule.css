@@ -220,7 +220,8 @@
 .cal-page .staff-tools button{font-size:14px;height:40px;border-radius:24px}
 .cal-page .draft-btn{padding:0 9px;color:#1758a2;font-weight:650}
 .cal-page .draft-btn:hover{background:#e8f1ff}
-.cal-page .add-event{font-weight:680;color:#fff;background:#bc1830;padding:0 17px;box-shadow:0 3px 7px #92152822}
+.cal-page .add-event{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:680;color:#fff;background:#bc1830;padding:0 16px;box-shadow:0 3px 7px #92152822}
+.cal-page .add-event svg{width:18px;height:18px}
 .cal-page .add-event:hover{background:#a3142a}
 @media(min-width:901px) and (max-width:1240px){
   .cal-page .topbar:has(.staff-tools){gap:6px}
