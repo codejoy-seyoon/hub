@@ -118,8 +118,6 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
   }
   function calendarSide(){
     return <div className="calendar-side">
-      {binding&&<div className="staff-tools"><button className="add-event" onClick={()=>open(selected)}>＋ 일정 등록</button>
-        <button className="draft-btn" onClick={()=>{drawer.current?.close();setDrafts(true);}}>내 임시저장</button></div>}
       <section aria-label="미니 달력" className="mini">
         <div className="mini-tools"><strong>{monthLabel(mini)}</strong>
           <Arrows label="작은 달력 월" move={step=>setMini(advance(mini,'month',step))}/></div>
@@ -179,19 +177,25 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
           <span className="short-period">{view==='week'?days[0].slice(5).replace('-','/')+'–'+days[6].slice(5).replace('-','/'):
             view==='day'?dayLabel(selected):monthLabel(selected)}</span>
         </h2>
-        <Link className="trainer-link" href="/training/trainers" aria-label="담당 트레이너" title="담당 트레이너">
-          <Icon name="trainer"/><span>담당 트레이너</span>
-        </Link>
-        <button className="search-btn" aria-label="강좌 검색" onClick={()=>setSearch(true)}><Icon name="search"/></button>
-        <div className="view-wrap">
-          <select aria-label="달력 표시 단위" value={view} onChange={e=>{setView(e.target.value as View);setList(false);}}>
-            {Object.entries(labels).map(([v,label])=><option key={v} value={v}>{label}</option>)}
-          </select>
-          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-7 7z"/></svg>
-        </div>
-        <div className="view-switch" role="group" aria-label="일정 배치">
-          <button aria-label="달력으로 보기" aria-pressed={!list&&view!=='day'} onClick={()=>{setList(false);if(view==='day')setView('month');}}><Icon name="calendar"/></button>
-          <button aria-label="목록으로 보기" aria-pressed={list||view==='day'} onClick={()=>setList(true)}><Icon name="list"/></button>
+        <div className="calendar-actions">
+          <Link className="trainer-link" href="/training/trainers" aria-label="담당 트레이너" title="담당 트레이너">
+            <Icon name="trainer"/><span>담당 트레이너</span>
+          </Link>
+          <button className="search-btn" aria-label="강좌 검색" onClick={()=>setSearch(true)}><Icon name="search"/></button>
+          {binding&&<div className="staff-tools">
+            <button className="add-event" onClick={()=>open(selected)}>＋ 일정 등록</button>
+            <button className="draft-btn" onClick={()=>setDrafts(true)}>내 임시저장</button>
+          </div>}
+          <div className="view-wrap">
+            <select aria-label="달력 표시 단위" value={view} onChange={e=>{setView(e.target.value as View);setList(false);}}>
+              {Object.entries(labels).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+            </select>
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-7 7z"/></svg>
+          </div>
+          <div className="view-switch" role="group" aria-label="일정 배치">
+            <button aria-label="달력으로 보기" aria-pressed={!list&&view!=='day'} onClick={()=>{setList(false);if(view==='day')setView('month');}}><Icon name="calendar"/></button>
+            <button aria-label="목록으로 보기" aria-pressed={list||view==='day'} onClick={()=>setList(true)}><Icon name="list"/></button>
+          </div>
         </div>
       </>}
     </div>
@@ -237,12 +241,11 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
       </>}
     </section>
     {hover&&<span aria-hidden className="cal-hover" style={{left:hover.left,top:hover.top}}>{hover.text}</span>}
-    {binding&&<button className="floating-add" aria-label="선택한 날짜에 일정 등록" onClick={()=>open(selected)}>＋</button>}
     {binding&&drafts&&<DraftList binding={binding} close={()=>setDrafts(false)}
       open={draft=>{setDrafts(false);setPopup({date:draft.content.date||selected,edit:true,draft});}}/>}
     {popup&&(binding&&popup.edit?<EventEditor date={popup.date} binding={binding} counts={data.counts} chapter={initialChapter} dayItems={byDate(popup.date)}
       draft={popup.draft} count={popup.draft?.content.target?attendees(data,popup.draft.content.target.id):0}
-      onDraft={()=>{setPopup(null);setNotice('임시저장했습니다. 달력 메뉴의 내 임시저장에서 이어 쓰세요.');}}
+      onDraft={()=>{setPopup(null);setNotice('임시저장했습니다. 달력 상단의 내 임시저장에서 이어 쓰세요.');}}
       trainers={[...new Set(courses.map(t=>t.who).filter(Boolean))]} close={()=>setPopup(null)} saved={saved}/>:
       <DayDialog date={popup.date} items={byDate(popup.date)} data={data} region={region} close={()=>setPopup(null)}/>)}
     {(notice||data.unavailable)&&<p role="status" className="cal-status">{notice||'최신 일정을 불러오지 못했습니다. 다시 연결하고 있습니다.'}</p>}

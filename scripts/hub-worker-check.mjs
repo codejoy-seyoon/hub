@@ -193,13 +193,15 @@ try{
   await post(moderate('hide'),403);
   await post(moderate('delete'),403);
   await check(api+'?draft=1',403);
-  assert.ok(!calendar.includes('＋ 일정 등록'),'일반 회원 작성 버튼 제외');
+  assert.ok(!calendar.includes('＋ 일정 등록')&&!calendar.includes('내 임시저장'),'일반 회원에게 직원 버튼 제외');
   await write('POST',{id,content:draft},403);
   const snapshot=JSON.parse(await check(api,200));
   assert.deepEqual(snapshot.counts,{t1:1},'강좌별 실제 신청만 중복 없이 집계');
   assert.ok(!JSON.stringify(snapshot).includes(payUserId));
   staffActive=true;
-  assert.ok((await check('/training/schedule',200)).includes('＋ 일정 등록'));
+  const staffCalendar=await check('/training/schedule',200);
+  const toolbarOrder=['aria-label="강좌 검색"','＋ 일정 등록','내 임시저장','aria-label="달력 표시 단위"'].map(label=>staffCalendar.indexOf(label));
+  assert.ok(toolbarOrder.every((pos,index)=>pos>=0&&(!index||pos>toolbarOrder[index-1])),'검색과 보기 선택 사이에 직원 버튼 배치');
   await post(moderate('hide'),200);
   staffActive=false;
   assert.ok((await check('/training/news',200)).includes('내 감춘 글'));

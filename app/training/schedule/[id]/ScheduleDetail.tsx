@@ -57,7 +57,7 @@ export function ScheduleDetail({id,initial,binding,back,download}:{id:string;dow
     </section>}
     <Registration item={item} count={count} reload={reload}/>
     {item.url&&<a className={s.cta} href={item.url} target="_blank" rel="noopener noreferrer">관련 링크 열기 ↗</a>}
-    {binding&&editing&&<EventEditor onDraft={()=>{setEditing(undefined);setUpdated('임시저장했습니다. 달력 메뉴의 내 임시저장에서 이어 쓰세요.');}} date={editing.date} existing={editing} binding={binding} count={count}
+    {binding&&editing&&<EventEditor onDraft={()=>{setEditing(undefined);setUpdated('임시저장했습니다. 달력 상단의 내 임시저장에서 이어 쓰세요.');}} date={editing.date} existing={editing} binding={binding} count={count}
       trainers={[...new Set(data.items.map(t=>t.who).filter(Boolean))]} close={()=>setEditing(undefined)} saved={saved}/>}
   </main>;
 }
