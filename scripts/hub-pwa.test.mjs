@@ -55,7 +55,9 @@ async function worker(host = 'hub.bnikorea.com') {
     async delete(key) { return stores.delete(key); },
   };
   vm.runInNewContext(module.exports.hubWorkerSource, {
-    self: { location: new URL(origin), addEventListener: (name, fn) => { handlers[name] = fn; }, clients: { claim: async () => { claimed++; } }, skipWaiting: () => { skipped++; } },
+    self: { location: new URL(origin), addEventListener: (name, fn) => { handlers[name] = fn; },
+      registration:{showNotification:async(title,options)=>calls.push({title,options})},
+      clients: { claim: async () => { claimed++; },openWindow:async url=>calls.push({url}) }, skipWaiting: () => { skipped++; } },
     caches, URL, Response, Request: class extends Request { constructor(url, init) { super(new URL(url, origin), init); } },
     fetch: async (request, init) => { calls.push({ request, init }); if (offline) throw new Error('offline'); return new Response('실시간 서버 내용'); },
   });
@@ -67,6 +69,18 @@ async function worker(host = 'hub.bnikorea.com') {
   }
   return { handlers, stores, calls, lifecycle, fetchPath, setOffline: value => { offline = value; }, counters: () => ({ claimed, skipped }) };
 }
+
+test('푸시 알림을 표시하고 눌렀을 때 서버의 본인 확인 경로만 연다',async()=>{
+  const id='00000000-0000-4000-8000-000000000131';
+  const w=await worker();
+  const event={data:{json:()=>({id,title:'안내',body:'내용',href:'https://example.com'})},waitUntil:p=>p};
+  w.handlers.push(event);
+  assert.equal(w.calls[0].options.data.id,id);
+  w.handlers.notificationclick({notification:{data:{id},close:()=>{}},waitUntil:p=>p});
+  assert.equal(w.calls[1].url,'https://hub.bnikorea.com/api/notifications/open?id='+id);
+  const other=await worker('store.bnikorea.com');
+  other.handlers.push(event);assert.equal(other.calls.length,0);
+});
 
 test('캐시에는 공통 안내와 아이콘만 저장하며 개인 화면·회원 자료·RSC를 저장하지 않는다', async () => {
   const w = await worker(); await w.lifecycle('install'); await w.lifecycle('activate');

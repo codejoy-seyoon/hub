@@ -4,6 +4,7 @@ import { notificationHref, sourceLabels, sources, type HubNotification, type Inb
 import InstallButton from '@/components/pwa/InstallButton';
 import { useHubPwa } from '@/components/pwa/HubPwaProvider';
 import s from './notifications.module.css';
+import NotificationTools from './NotificationTools';
 
 const examples:HubNotification[] = [
   ['hq','새로운 멤버 활동 안내가 도착했어요','본사 공지와 서비스 소식을 이곳에서 함께 확인하세요. 이 알림은 화면 확인용 예시입니다.','/guide'],
@@ -84,6 +85,7 @@ export default function NotificationCenter({preview=false}:{preview?:boolean}) {
     <a className={s.back} href="/">← Hub</a>
     <div className={s.heading}><div><p className={s.eyebrow}>내 소식이 모이는 곳</p><h1>알림센터 {data&&data.unreadCount>0&&<span aria-label={`읽지 않은 알림 ${data.unreadCount}개`}>{data.unreadCount>99?'99+':data.unreadCount}</span>}</h1></div><button className={s.refresh} type="button" onClick={()=>void load()} disabled={loading} aria-label="알림 새로고침">↻</button></div>
     <p className={s.lead}>구매와 예약부터 새로운 기회까지, 필요한 소식을 확인하세요.</p>
+    {!preview&&data&&!error&&<NotificationTools/>}
     {pwa.enabled&&!pwa.installed&&<section className={s.installBanner}><span className={s.bell}><Bell/></span><div><strong>BNI Hub를 더 가까이</strong><p>홈 화면에서 바로 열어 보세요.</p></div><InstallButton className={s.install}>설치하기 <span aria-hidden="true">↓</span></InstallButton></section>}
     <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="알림 표시"><button type="button" aria-pressed={!onlyUnread} onClick={()=>setOnlyUnread(false)}>전체</button><button type="button" aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(true)}>읽지 않음</button></div><button className={s.readAll} type="button" disabled={!data?.unreadCount||saving||loading} onClick={()=>void read()}>모두 읽음</button></div>
     <div className={s.filter}><label htmlFor="notification-service">서비스</label><select id="notification-service" value={source} onChange={e=>setSource(e.target.value)}><option value="">전체 서비스</option>{sources.map(k=><option key={k} value={k}>{sourceLabels[k]}</option>)}</select></div>

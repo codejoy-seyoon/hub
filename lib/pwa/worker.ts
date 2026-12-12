@@ -29,6 +29,23 @@ self.addEventListener('activate', event => {
 self.addEventListener('message', event => {
   if (activeHost && event.data?.type === 'HUB_APPLY_UPDATE') self.skipWaiting();
 });
+// 잠금 화면에는 회원번호와 결제 상세를 담지 않는다. 이동할 주소는 로그인 확인 후 서버에서 결정한다.
+self.addEventListener('push', event => {
+  if (!activeHost) return;
+  let item;
+  try { item = event.data.json(); } catch { return; }
+  if (!item || !/^[0-9a-f-]{36}$/i.test(item.id) || typeof item.title !== 'string' || typeof item.body !== 'string') return;
+  event.waitUntil(self.registration.showNotification(item.title, {
+    body: item.body, icon: '/pwa/icon-192.png', tag: 'hub-' + item.id, data: {id:item.id},
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  if (!activeHost) return;
+  event.notification.close();
+  const id = event.notification.data?.id;
+  const path = /^[0-9a-f-]{36}$/i.test(id) ? '/api/notifications/open?id=' + id : '/notifications';
+  event.waitUntil(self.clients.openWindow(new URL(path,self.location.origin).href));
+});
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);

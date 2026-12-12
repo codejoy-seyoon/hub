@@ -77,5 +77,7 @@ export async function establishHubSession(verified:Awaited<ReturnType<PayClient[
   if(result.error||result.data.user?.id!==identity.id)throw new PayAuthError('connection_unavailable');
   const maxAge=Math.min(verified.expires,8*60*60);
   const value=sealPaySession({payUserId:verified.user_id,token:verified.token,authUserId:identity.id,viaPay,expiresAt:Date.now()+maxAge*1000},process.env.HUB_SESSION_KEY!);
+  const {detachDevice}=await import('@/lib/notifications/device-server');
+  await detachDevice(verified.user_id);
   (await cookies()).set(hubCookieName,value,{...hubCookieOptions,maxAge});
 }
