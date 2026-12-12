@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
-import {payOAuthConfig, startPayAuthorization, verifyPayCallback, exchangePayCode, trialReceipt, trialConfirmed} from '../lib/auth/pay-oauth.ts';
+import {payOAuthConfig, startPayAuthorization, verifyPayCallback, exchangePayCode} from '../lib/auth/pay-oauth.ts';
+import {openPaySession,openTrialSession,sealPaySession,sealTrialSession} from '../lib/auth/pay-session.ts';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {servicePath,afterLogin} from '../lib/auth/hub-destinations.ts';
 import {PayClient} from '../lib/auth/pay-client.ts';
 import {decideHubAccess} from '../lib/auth/hub-policy.ts';
@@ -11,14 +13,16 @@ const params={BNI_HUB_APP:'1',HUB_DEPLOYMENT_STAGE:'test',HUB_PAY_AUTH_ENABLED:'
   HUB_PAY_OAUTH_MODE:'43r02',HUB_PAY_OAUTH_ID:'app-id',HUB_PAY_OAUTH_SECRET:'mock-only'};
 const config=payOAuthConfig(params);
 
-test('시험 확인증은 5분간 결과 표시만 가능하고 다른 환경, 만료, 변조는 거부한다',()=>{
-  const proof=trialReceipt(config,1000);
-  assert.ok(trialConfirmed(config,proof,2000));
-  assert.ok(!trialConfirmed(config,proof,301000));
-  assert.ok(!trialConfirmed(config,proof,999));
-  assert.ok(!trialConfirmed(config,proof.replace('1000.','1001.'),2000));
-  assert.ok(!trialConfirmed({...config,trial:false},proof,2000));
-  assert.ok(!trialConfirmed({...config,secret:'other'},proof,2000));
+test('개발용 세션은 운영 세션과 분리하고 동일한 Pay 버튼이 Hotfix로 돌아간다',()=>{
+  const key=randomBytes(32).toString('base64url');
+  const session={payUserId:'a',token:'mock-token-1234567890',expiresAt:60000};
+  const trial=sealTrialSession(session,key),real=sealPaySession({...session,authUserId:randomUUID()},key);
+  assert.deepEqual(openTrialSession(trial,key,1000),session);
+  assert.equal(openTrialSession(trial,key,60000),null);
+  assert.equal(openPaySession(trial,key,1000),null);
+  assert.equal(openTrialSession(real,key,1000),null);
+  assert.equal(servicePath('https://pay.bnikorea.com/',true,true),config.pay+'/');
+  assert.equal(servicePath('https://pay.bnikorea.com/',true,false),'https://pay.bnikorea.com/');
 });
 
 test('인증된 회원은 내부 스토어와 이벤트를 열고 외부 서비스에 인증 정보를 보내지 않는다',()=>{

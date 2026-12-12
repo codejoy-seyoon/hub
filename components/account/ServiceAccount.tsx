@@ -1,8 +1,8 @@
-import { getHubSession } from '@/lib/auth/hub-session-server';
+import { getHubViewer } from '@/lib/auth/hub-viewer';
 import s from './service-account.module.css';
 
 export default async function ServiceAccount() {
-  const current = await getHubSession();
+  const current = await getHubViewer();
   if (!current) return null;
   return <nav className={s.bar} aria-label="내 Hub 계정">
     <a href="/" className={s.home}>← BNI Hub</a>

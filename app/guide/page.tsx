@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import HubHeader from '@/components/one/HubHeader';
 import { isHubPwaEnabled } from '@/lib/pwa/config';
 import { hubNavigation } from '@/lib/one/navigation';
-import { getHubSession } from '@/lib/auth/hub-session-server';
+import { getHubViewer } from '@/lib/auth/hub-viewer';
 import { servicePath } from '@/lib/auth/hub-destinations';
 import s from '@/components/pwa/pwa.module.css';
 
@@ -11,8 +11,9 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '전체 서비스 이용 안내 | BNI Hub' };
 export default async function GuidePage() {
   if (!isHubPwaEnabled()) notFound();
-  const signedIn = !!(await getHubSession());
-  const links = hubNavigation.map(item => ({ ...item, href: servicePath(item.href, signedIn) }));
+  const viewer=await getHubViewer();
+  const signedIn = !!viewer;
+  const links = hubNavigation.map(item => ({ ...item, href: servicePath(item.href, signedIn, viewer?.trial) }));
   return <><HubHeader /><main className={s.main}>
     <div className={s.hero}><p className={s.eyebrow}>BNI Pay에서 시작하는 연결</p><h1>하나의 Hub에서,<br />필요한 모든 서비스로.</h1><p>가입과 멤버십은 BNI Pay에서.<br />교육·자료·모임·공간은 Hub에서 찾아보세요.</p><a className={s.primary} href="/install">홈 화면에 BNI Hub 추가하기 <span aria-hidden="true">↓</span></a></div>
     <section className={s.catalog} aria-label="전체 서비스">

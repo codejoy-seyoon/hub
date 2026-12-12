@@ -1,9 +1,10 @@
 export type Space = 'hq' | 'region' | 'members';
 export type Block = { id: string; type: 'text' | 'heading' | 'check'; text: string; checked?: boolean };
-export type Attachment = { id: string; name: string; type: string; size: number; blob: Blob };
+export type Attachment = { id: string; name: string; type: string; size: number; blob?: Blob };
 export type Comment = { id: string; text: string; createdAt: string };
 export type LibraryPost = {
   id: string; title: string; channel: string; author: string; updatedAt: string;
+  mine?: boolean; revision?: number;
   blocks: Block[]; attachments: Attachment[]; tags: string[];
   pinned: boolean; example: boolean; draft: boolean; comments: Comment[];
 };
@@ -33,6 +34,16 @@ export const channels: Channel[] = [
   { id: 'questions', name: '묻고 답하기', space: 'members', audience: '전체 멤버' },
 ];
 export const channelById = (id: string) => channels.find(channel => channel.id === id);
+// 임원과 별도 담당자의 자료는 구분한다. 새 본사 채널도 명시적으로 공개하기 전에는 잠근다.
+export function libraryAudience(channel:Channel) {
+  if (channel.space!=='hq'||channel.id==='common') return 'member';
+  if (channel.id==='leadership'||channel.leadership) return 'executive';
+  return 'staff';
+}
+export function canViewChannel(channel:Channel, verifiedChannel?:string) {
+  const audience=libraryAudience(channel);
+  return audience==='member'||(audience==='executive'&&verifiedChannel===channel.id);
+}
 export const labelFor = (id: string) => channelById(id)?.name || '자료실';
 export function filterPosts(posts: LibraryPost[], filter: string, query: string, saved: string[], source: string) {
   const terms = query.trim().toLocaleLowerCase('ko').split(/\s+/).filter(Boolean);
@@ -41,7 +52,8 @@ export function filterPosts(posts: LibraryPost[], filter: string, query: string,
     if (!channel) return false;
     if (filter === 'saved' && !saved.includes(post.id)) return false;
     if (filter === 'drafts' ? !post.draft : post.draft) return false;
-    if (!['all', 'saved', 'drafts'].includes(filter) && channel.space !== filter && post.channel !== filter) return false;
+    if (filter === 'mine' && !post.mine) return false;
+    if (!['all', 'saved', 'drafts', 'mine'].includes(filter) && channel.space !== filter && post.channel !== filter) return false;
     if (source !== 'all' && channel.space !== source) return false;
     const text = [post.title, ...post.tags, ...post.blocks.map(block => block.text), channel.name, spaces[channel.space].name].join(' ').toLocaleLowerCase('ko');
     return terms.every(term => text.includes(term));

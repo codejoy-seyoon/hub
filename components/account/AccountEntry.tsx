@@ -1,25 +1,24 @@
 import Link from 'next/link';
 import HubHeader from '@/components/one/HubHeader';
-import { getHubSession } from '@/lib/auth/hub-session-server';
-import { payOAuthConfig } from '@/lib/auth/pay-oauth';
+import { getHubViewer } from '@/lib/auth/hub-viewer';
+import { servicePath } from '@/lib/auth/hub-destinations';
 import s from './account.module.css';
 
 export default async function AccountEntry({ type }: { type: 'notifications' | 'settings' }) {
   const notifications = type === 'notifications';
-  const current = await getHubSession();
+  const current = await getHubViewer();
   if (current && !notifications) return <><HubHeader /><main className={s.main}>
     <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
     <h1>계정 설정</h1>
     <p className={s.lead}>{current.profile.name} 대표님, BNI Pay 계정으로 Hub에 로그인했어요.</p>
     <section className={s.panel}>
       <h2>내 서비스</h2>
-      <p>계정 정보와 멤버십은 BNI Pay에서 관리할 수 있어요.</p>
+      <p>{current.trial?'개발용 계정입니다. 같은 브라우저에서 개발용 Pay로 돌아갑니다.':'일반 로그인으로 Hub를 이용 중입니다. 운영 Pay에 처음 들어갈 때는 별도 로그인이 필요합니다.'}</p>
       <div className="flex flex-wrap justify-center gap-3">
         <a className={s.action} href="/notifications">알림센터</a>
         <a className={s.action} href="/orders">내 주문</a>
         <a className={s.action} href="/library">자료실</a>
-        <a className={s.action} href="https://pay.bnikorea.com/">BNI Pay ↗</a>
-        {payOAuthConfig()?.trial && <a className={s.action} href="/member?auth=trial">Pay 통합 로그인 시험</a>}
+        <a className={s.action} href={servicePath('https://pay.bnikorea.com/',true,current.trial)}>BNI Pay ↗</a>
       </div>
     </section>
   </main></>;

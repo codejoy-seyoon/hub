@@ -3,10 +3,10 @@ import Link from 'next/link';
 import OneHeader from '@/components/one/HubHeader';
 import s from './member.module.css';
 import PayLoginForm from '@/components/account/PayLoginForm';
-import { payAuthReady, getHubSession } from '@/lib/auth/hub-session-server';
-import { cookies } from 'next/headers';
-import { payOAuthConfig, trialConfirmed, trialResultCookie } from '@/lib/auth/pay-oauth';
-import { afterLogin, destinationKey } from '@/lib/auth/hub-destinations';
+import { payAuthReady } from '@/lib/auth/hub-session-server';
+import { getHubViewer } from '@/lib/auth/hub-viewer';
+import { payOAuthConfig } from '@/lib/auth/pay-oauth';
+import { afterLogin, destinationKey, servicePath } from '@/lib/auth/hub-destinations';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
@@ -19,28 +19,28 @@ export const dynamic = 'force-dynamic';
 export default async function MemberGuidePage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
   const {to,auth}=await searchParams;
   const destination=destinationKey(to);
-  const current=await getHubSession();
+  const current=await getHubViewer();
   const oauth=payOAuthConfig();
-  if(oauth?.trial && auth==='verified' && trialConfirmed(oauth,(await cookies()).get(trialResultCookie)?.value)){
+  if(oauth?.trial && (auth==='separate'||(auth==='trial'&&current&&!current.trial))){
     return <div className={s.page}><main className={s.main}>
       <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
       <section className={s.option}>
         <p className={s.eyebrow}>통합 로그인 시험</p>
-        <h1>Pay와 Hub가 같은 개발 계정을 확인했어요</h1>
-        <p className={s.description}>아래 버튼으로 개발용 Pay를 열어 로그인 상태가 유지되는지 확인하세요. 기존 Hub 계정과 실제 멤버 권한은 그대로입니다.</p>
-        <a className={`${s.action} ${s.primary}`} href={oauth.pay+'/'} referrerPolicy="no-referrer">개발용 Pay 열기 →</a>
+        <h1>실제 Pay 계정으로 Hub를 이용 중이에요</h1>
+        <p className={s.description}>계정을 구분하기 위해 개발용 로그인 시험은 다른 브라우저나 시크릿 창에서 진행해 주세요. 현재 로그인은 유지됩니다.</p>
+        <Link className={`${s.action} ${s.primary}`} href="/">Hub로 돌아가기 →</Link>
       </section>
     </main></div>;
   }
   const trial=oauth?.trial && (auth==='trial'||auth==='failed'||auth==='verified');
   const failed=auth==='failed'||auth==='mismatch'||auth==='verified';
-  if(current && !trial && !failed)redirect(afterLogin(destination));
+  if(current && !failed && (!trial||current.trial))redirect(trial?'/':servicePath(afterLogin(destination),true,current.trial));
   if(trial || failed) return <div className={s.page}><OneHeader /><main className={s.main}>
     <Link href="/" className={s.back}>← Hub로 돌아가기</Link>
     <section className={s.option}>
       <h1>{failed ? '계정 연결을 완료하지 못했어요' : 'BNI Pay 통합 로그인 시험'}</h1>
       <p className={s.description}>{auth==='mismatch' ? '두 계정이 달라 기존 Hub 계정을 유지했습니다. 같은 계정으로 다시 시도해 주세요.' :
-        trial && !failed ? '개발용 Pay 계정으로 시험합니다. 기존 Hub 로그인과 실제 회원 정보는 유지됩니다.' : '인증 시간이 지났거나 연결을 확인할 수 없습니다. 다시 시도해 주세요.'}</p>
+        trial && !failed ? '개발용 Pay에서 한 번 로그인하면 Hub로 돌아옵니다. 오른쪽 위 메뉴에서 BNI Pay를 다시 열어 주세요. 실제 주문과 회원 정보는 연결되지 않습니다.' : '인증 시간이 지났거나 연결을 확인할 수 없습니다. 다시 시도해 주세요.'}</p>
       {oauth && <form action={`/api/auth/pay/start?to=${destination}`} method="post">
         <button className={`${s.action} ${s.primary}`}>{trial?'개발용 Pay 로그인':'BNI Pay로 다시 연결'}</button>
       </form>}
@@ -66,6 +66,7 @@ export default async function MemberGuidePage({searchParams}:{searchParams:Promi
             <button className={`${s.action} ${s.primary}`}>BNI Pay 계정으로 로그인</button>
           </form> : payAuthReady() ? <PayLoginForm destination={destination} /> : <a href="https://pay.bnikorea.com/login" className={`${s.action} ${s.primary}`}>BNI Pay 로그인 <span aria-hidden="true">↗</span></a>}
           <p className={s.hint}>기존 계정이 있다면 다시 가입하지 않아도 됩니다.</p>
+          {oauth?.trial&&<p className={s.hint}>일반 로그인은 Hub에서만 유지됩니다. <a href="/member?auth=trial">개발용 통합 로그인 시험 →</a></p>}
         </section>
         <section className={s.option} aria-labelledby="member-signup-title">
           <span className={s.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="9" cy="8" r="3.5" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 7v6m-3-3h6" /></svg></span>

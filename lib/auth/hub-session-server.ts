@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { createClient as createAdmin } from '@supabase/supabase-js';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { PayClient, PayAuthError } from './pay-client';
-import { openPaySession, payAuthIdentity, sealPaySession } from './pay-session';
+import { openPaySession, payAuthIdentity, sealPaySession, trialCookie } from './pay-session';
 
 export const hubCookieName=process.env.NODE_ENV==='production'?'__Host-bni-pay-session':'bni-pay-session';
 export const hubCookieOptions={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax' as const,path:'/'};
@@ -29,7 +29,7 @@ export const getHubSession=cache(async()=>{
   // 인증 키는 Worker에서만 제공된다. 빌드 시에도 쿠키를 먼저 요청해야
   // 회원별 화면이 비로그인 공용 HTML로 미리 생성되지 않는다.
   const jar=await cookies();
-  if(!payAuthReady())return null;
+  if(!payAuthReady()||jar.has(trialCookie))return null;
   const session=openPaySession(jar.get(hubCookieName)?.value,process.env.HUB_SESSION_KEY!);
   if(!session)return null;
   try {

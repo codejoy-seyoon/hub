@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { afterLogin } from '@/lib/auth/hub-destinations';
-import { exchangePayCode, oauthCookie, payOAuthConfig, verifyPayCallback, trialReceipt, trialResultCookie, expirySeconds } from '@/lib/auth/pay-oauth';
+import { exchangePayCode, oauthCookie, payOAuthConfig, verifyPayCallback } from '@/lib/auth/pay-oauth';
+import { trialCookie, sealTrialSession } from '@/lib/auth/pay-session';
 import { PayClient } from '@/lib/auth/pay-client';
-import { establishHubSession, getHubSession, payAuthReady } from '@/lib/auth/hub-session-server';
+import { establishHubSession, getHubSession, payAuthReady, hubCookieName } from '@/lib/auth/hub-session-server';
 
 export async function GET(request:NextRequest) {
   const config=payOAuthConfig();
@@ -22,8 +23,11 @@ export async function GET(request:NextRequest) {
     const verified=await client.verifyCredentials(await exchangePayCode(config,flow));
     // 개발 DB는 운영과 분리된다. 운영 회원 연결·주문·권한을 절대 생성하지 않는다.
     if(config.trial) {
-      const response=finish('/member?auth=verified');
-      response.cookies.set(trialResultCookie,trialReceipt(config),{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:expirySeconds});
+      if(request.cookies.has(hubCookieName))return finish('/member?auth=separate');
+      const maxAge=Math.min(verified.expires,30*60);
+      const value=sealTrialSession({payUserId:verified.user_id,token:verified.token,expiresAt:Date.now()+maxAge*1000},process.env.HUB_SESSION_KEY!);
+      const response=finish('/');
+      response.cookies.set(trialCookie,value,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge});
       return response;
     }
     if(process.env.HUB_PAY_API_BASE!==config.pay+'/api/1.1/wf')return reject();

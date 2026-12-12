@@ -1,8 +1,10 @@
 import 'server-only';
 import { getHubSession } from './hub-session-server';
+import { getHubViewer } from './hub-viewer';
 import { isSupabaseConfigured } from '../orderStore';
 
 export async function myHubOrders() {
+  if (process.env.HUB_DEPLOYMENT_STAGE === 'test' && await getHubViewer()) return {state:'trial'} as const;
   const current = await getHubSession();
   if (!current) return { state: 'signed-out' } as const;
   if (process.env.HUB_DEPLOYMENT_STAGE === 'test') return { state: 'trial' } as const;

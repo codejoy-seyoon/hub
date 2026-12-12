@@ -1,10 +1,9 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 export const trialOrigin = 'https://bni-hub-test.hq-a48.workers.dev';
 export const trialPay = 'https://pay.bnikorea.com/version-43r02';
 export const oauthCookie = '__Host-hub-pay-login';
-export const trialResultCookie = '__Host-hub-pay-trial-result';
 export const expirySeconds = 300;
 
 // 버전과 복귀 주소는 서버가 고정한다. 베타 인증으로 운영 계정을 만들지 않는다.
@@ -19,18 +18,6 @@ export function payOAuthConfig(env: NodeJS.ProcessEnv = process.env) {
     callback: trialOrigin + '/api/auth/pay/callback' };
 }
 export type PayOAuthConfig = NonNullable<ReturnType<typeof payOAuthConfig>>;
-// 이 확인증은 시험 결과를 잠시 보여 주는 용도다. 계정 정보와 접근 권한이 없다.
-export function trialReceipt(config:PayOAuthConfig, now=Date.now()) {
-  if(!config.trial)throw new Error('wrong_environment');
-  return now+'.'+createHmac('sha256',config.secret).update('hub-trial:43r02:'+now).digest('base64url');
-}
-export function trialConfirmed(config:PayOAuthConfig, value?:string, now=Date.now()) {
-  if(!config.trial || !value || !/^\d{1,15}\.[\w-]{43}$/.test(value))return false;
-  const issued=Number(value.split('.')[0]);
-  if(now<issued||now-issued>=expirySeconds*1000)return false;
-  const expected=trialReceipt(config,issued);
-  return expected.length===value.length && timingSafeEqual(Buffer.from(expected),Buffer.from(value));
-}
 const flowSchema = z.object({
   state:z.string().regex(/^[\w-]{43}$/),
   verifier:z.string().regex(/^[\w-]{43}$/),

@@ -3,6 +3,8 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { payLoginSchema,PayAuthError } from '@/lib/auth/pay-client';
 import { establishHubSession,payAuthReady,payAuthorityClient } from '@/lib/auth/hub-session-server';
 import { payOAuthConfig } from '@/lib/auth/pay-oauth';
+import { trialCookie } from '@/lib/auth/pay-session';
+import { cookies } from 'next/headers';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 export async function POST(request:Request) {
@@ -26,6 +28,7 @@ export async function POST(request:Request) {
     }
     const verified=await payAuthorityClient().login(parsed.data);
     await establishHubSession(verified);
+    (await cookies()).set(trialCookie,'',{httpOnly:true,path:'/',secure:true,sameSite:'lax',maxAge:0});
     return Response.json({ok:true},{headers});
   }catch(error){
     const status=error instanceof PayAuthError?error.status:503;
