@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Hero } from "@/components/Hero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { TrainingShell } from "@/components/training/TrainingShell";
@@ -10,33 +9,6 @@ export const metadata = {
 };
 
 /* ===== 데이터 (legacy/index.html) ===== */
-const SERVICES = [
-  {
-    href: "/training/schedule",
-    emoji: "🗓️",
-    title: "교육 일정",
-    desc: "캘린더에서 교육과 챕터별 일정을 확인하세요.",
-  },
-  {
-    href: "/training/programs",
-    emoji: "🎓",
-    title: "강좌 목록",
-    desc: "나에게 필요한 트레이닝 프로그램과 내용을 살펴보세요.",
-  },
-  {
-    href: "/training/news",
-    emoji: "📣",
-    title: "교육 소식",
-    desc: "교육과 트레이닝에 관한 소식과 안내를 확인하세요.",
-  },
-  {
-    href: "/orders",
-    emoji: "📋",
-    title: "신청·주문 조회",
-    desc: "신청한 내역과 결제 상태를 확인하세요.",
-  },
-];
-
 const PROGRAMS = [
   {
     t: "Member Success Program",
@@ -71,33 +43,8 @@ export default function TrainingHome() {
       <h1 className="sr-only">BNI 코리아 트레이닝</h1>
       <Hero training ctaHref="/training/schedule" ctaLabel="교육 일정 보기" />
 
-      {/* ===== 통합 서비스 ===== */}
-      <section className="wrap py-20" id="services">
-        <SectionHeading
-          eyebrow="Training"
-          title="배움의 시작부터 실천까지"
-          sub="교육 일정과 강좌, 필요한 안내를 한곳에서 확인하세요."
-        />
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((s) => (
-            <Link
-              key={s.href}
-              href={s.href}
-              className="card block p-8 transition hover:-translate-y-1"
-            >
-              <div aria-hidden="true" className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-red-soft text-3xl">
-                {s.emoji}
-              </div>
-              <h3 className="text-xl font-extrabold">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-body">{s.desc}</p>
-              <p className="mt-5 text-sm font-bold text-red">바로가기</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
       {/* ===== Intro ===== */}
-      <section className="wrap pb-16">
+      <section className="wrap pt-12 md:pt-20">
         <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
           <h2 className="text-3xl font-extrabold leading-snug md:text-[40px]">
             <span className="text-red">Changing the Way</span>
@@ -123,7 +70,7 @@ export default function TrainingHome() {
       </section>
 
       {/* ===== Programs ===== */}
-      <section className="wrap py-20">
+      <section className="wrap py-12 md:py-20">
         <SectionHeading
           eyebrow="Programs"
           title="BNI 핵심 프로그램"
