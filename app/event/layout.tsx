@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import ServiceAccount from "@/components/account/ServiceAccount";
 import { EventShell } from "@/components/event/EventShell";
 import { eventBaseFromHost } from "@/lib/data/events";
 
@@ -9,5 +10,5 @@ export const metadata = {
 
 export default async function EventLayout({ children }: { children: React.ReactNode }) {
   const base = eventBaseFromHost((await headers()).get("host"));
-  return <EventShell base={base}>{children}</EventShell>;
+  return <><ServiceAccount /><EventShell base={base}>{children}</EventShell></>;
 }

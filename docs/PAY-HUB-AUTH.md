@@ -2,7 +2,21 @@
 
 2026-12-12 기준. 기존 Pay(Bubble)가 비밀번호 검증을 담당하고 Supabase가 Hub 알림함과 계정 연결을 저장한다.
 
-**2026-12-12 22:07 KST** · [테스트 Hub의 Pay 로그인](https://bni-hub-test.hq-a48.workers.dev/member)을 열었다. 17:30에 Live에 배포한 Pay Hotfix `03qzu`를 그대로 사용한다. 잘못된 입력과 비로그인 접근이 거부되는 것을 확인했다. 실제 회원의 로그인 성공과 본인 알림·로그아웃 확인은 남아 있다.
+**2026-12-12** · [테스트 Hub의 Pay 로그인](https://bni-hub-test.hq-a48.workers.dev/member)에서 실제 계정과 알림함을 확인했다. 이 로그인은 기존 Pay Live의 `hub_login`과 `hub_identity`를 사용한다. Pay 웹사이트에 로그인 쿠키를 발급하는 경로는 아래와 같이 따로 시험한다.
+
+## 통합 로그인 시험과 서비스 이동
+
+- 새 Hotfix `43r02`에만 `BNI Hub Test 43r02`를 등록했다. 로그인 페이지는 `login`이고 복귀 주소는 `https://bni-hub-test.hq-a48.workers.dev/api/auth/pay/callback`이다. Main은 수정하거나 동기화하지 않는다. 별도 배포 승인 전에는 이 Hotfix를 운영에 보내지 않는다.
+- 테스트 Worker `bni-hub-test`에서만 `HUB_PAY_OAUTH_MODE=43r02`를 쓴다. `HUB_PAY_OAUTH_ID`와 `HUB_PAY_OAUTH_SECRET`은 Worker 암호화 설정에만 둔다. [시험 화면](https://bni-hub-test.hq-a48.workers.dev/member?auth=trial)에서 개발용 계정으로 인증한다. 실제 Pay 회원 로그인과 혼동하지 않는다.
+- 시작 요청의 출처와 돌아올 주소를 제한한다. 5분 안에 브라우저와 일치하는 state를 확인한 뒤 서버에서 코드 교환과 Pay 고유 번호 대조를 한다. PKCE 요청을 보내며 제공자의 실제 처리와 state 반환은 성공 시험으로 확인해야 한다. 실패하면 검사를 약화하지 않는다.
+- 성공 화면은 시험 확인증으로만 열리며 개발 계정으로 운영 Supabase 세션을 생성하지 않는다. ‘개발용 Pay 열기’에서 재로그인 요구 여부를 확인한다. 별도 승인으로 Live 등록·배포를 마친 뒤에만 운영 Pay 인증을 사용하는 모드를 검토한다. 기존 방식으로 로그인한 회원에게는 최초 재인증이 필요하다.
+- 테스트 Hub에서 로그인한 회원의 스토어·이벤트 링크는 같은 주소의 `/store`·`/event`로 이어진다. 주문 조회는 서버가 확인한 회원 번호를 사용하며 시험 환경에서는 실제 주문 조회와 결제를 차단한다. 외부 서비스의 로그인과 통합 로그아웃은 별도 연동이 필요하다.
+
+## 정식 멤버 자격
+
+Supabase에 `supabase/hub_membership.sql`을 적용했다. 두 개의 신규 항목만 사용자 승인을 받았고 명단은 비어 있다. 수기로 확인한 Connect 회원 번호와 Pay 회원 고유 번호, 해당 가입·갱신 주문 번호, 확인 시각, 유효 기한을 연결한다. 동명이인과 중복·누락은 확인 전까지 보류한다. 탈퇴 시 회수 시각을 반영한다. 명단 반영 전의 탈퇴는 감지할 수 없다.
+
+로그인한 사용자는 명단을 직접 조회할 수 없다. `hub_current_membership()`은 본인의 연결 상태, 수기 현역 정보, 제출한 지원서, 연결된 주문과 결제·환불을 대조한다. 자격이 없거나 확인이 불가능하면 자료실은 잠긴다. 임원은 실제 임기를 확인하는 연결이 끝날 때까지 일반 멤버 권한만 받는다.
 
 ## 연결 범위
 
@@ -81,12 +95,14 @@ node scripts/hub-cloudflare.mjs deploy
 
 ## 아직 완료하지 않은 항목
 
-- 실제 Pay 사용자 입력으로 로그인→본인 알림→로그아웃 검증.
-- 지원서 제출·멤버십 결제·기간·취소/환불/탈퇴·임원 권한의 **현재 상태**를 반환하는 Pay 멤버십 API. `getHubAccess`는 이 연결 전에는 접근을 거부한다. 로그인 성공만으로 자료실 권한을 열지 않는다.
+- 실제 알림 읽음 처리와 로그아웃, 개발 Pay 통합 로그인 성공 및 Pay 재진입 확인.
+- 수기 현역 명단 반영과 임원 임기 연결, 적격 회원으로 자료실 열기, 만료·탈퇴·환불 시 회수 확인.
 - Pay 원본이 Supabase에 아직 수집되지 않은 새 회원은 `account_sync_pending`으로 안내한다. 즉시 가입 연결은 별도 실시간 전달 작업이 필요하다.
 - 자동 알림 생성, 문자와 푸시 동시 발송, 기기별 푸시 구독, 모든 서비스 활동·구매 이력.
 
 ## 참고
+
+- [Bubble의 외부 앱 인증 설정](https://manual.bubble.io/core-resources/application-settings/api)
 
 - [Bubble 기본 사용자 API 인증](https://manual.bubble.io/help-guides/integrations/api/the-bubble-api/authentication/as-a-user)
 - [Supabase generateLink](https://supabase.com/docs/reference/javascript/auth-admin-generatelink)

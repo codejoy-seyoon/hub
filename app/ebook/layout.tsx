@@ -1,4 +1,5 @@
 import "./ebook-theme.css";
+import ServiceAccount from "@/components/account/ServiceAccount";
 import { PagelyNav } from "@/components/ebook/PagelyNav";
 import { PagelyFooter } from "@/components/ebook/PagelyFooter";
 
@@ -11,6 +12,7 @@ export default function EbookLayout({
 }) {
   return (
     <div className="pg-page">
+      <ServiceAccount />
       <link
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"

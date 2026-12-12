@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import directory from '@/lib/one/service-directory.json';
+import { servicePath } from '@/lib/auth/hub-destinations';
 
 function ServiceCardContent({ service }: { service: typeof directory[number] }) {
   return <>
@@ -19,7 +20,7 @@ function ServiceCardContent({ service }: { service: typeof directory[number] }) 
   </>;
 }
 
-export default function ActivityLounge() {
+export default function ActivityLounge({ signedIn = false }: { signedIn?: boolean }) {
   const [stage, setStage] = useState<'start' | 'grow'>('start');
   const [notice, setNotice] = useState<{ title: string; copy: string } | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -32,12 +33,12 @@ export default function ActivityLounge() {
       <div className="light-activity" id="one-welcome">
         <div className="light-stage-tabs" aria-label="나의 활동 단계"><button type="button" aria-pressed={starting} onClick={() => { setStage('start'); setNotice(null); }}>처음 시작해요</button><button type="button" aria-pressed={!starting} onClick={() => { setStage('grow'); setNotice(null); }}>성장하고 싶어요</button></div>
         <div className="light-next" aria-live="polite"><span className="light-next-label">나의 다음 활동 · {starting ? 'WELCOME' : 'TRAINING'}</span><h3>{starting ? <>첫 만남이,<br />좋은 시작이 되도록.</> : <>배운 만큼,<br />연결의 폭도 넓게.</>}</h3><p>{starting ? <>BNI를 알아가고 첫 미팅을 준비하세요.<br />새로운 멤버의 시작을 함께합니다.</> : <>지금 필요한 교육을 찾고,<br />배운 내용을 다음 만남에서 실천하세요.</>}</p>{starting ? <a className="light-next-primary" href="https://welcome-bnikorea.com">첫 활동 준비하기 <span aria-hidden="true">→</span></a> : <Link className="light-next-primary" href="/training">나에게 맞는 교육 찾기 <span aria-hidden="true">→</span></Link>}</div>
-        <div className="light-related"><div><small>{starting ? '준비가 되었다면' : '배움을 실천으로'}</small>{starting ? <Link href="/training">첫 교육 찾아보기 <span aria-hidden="true">↗</span></Link> : <a href="/library">실천 자료 찾아보기 <span aria-hidden="true">↗</span></a>}</div><div><small>{starting ? '곁에 두면 좋은' : '새로운 연결로'}</small><a href={starting ? (process.env.NODE_ENV === 'development' ? '/library/preview' : '/library') : 'https://event.bnikorea.com'}>{starting ? '멤버 자료 살펴보기' : '함께할 행사 찾기'} <span aria-hidden="true">↗</span></a></div></div>
+        <div className="light-related"><div><small>{starting ? '준비가 되었다면' : '배움을 실천으로'}</small>{starting ? <Link href="/training">첫 교육 찾아보기 <span aria-hidden="true">↗</span></Link> : <a href="/library">실천 자료 찾아보기 <span aria-hidden="true">↗</span></a>}</div><div><small>{starting ? '곁에 두면 좋은' : '새로운 연결로'}</small><a href={starting ? '/library' : servicePath('https://event.bnikorea.com', signedIn)}>{starting ? '멤버 자료 살펴보기' : '함께할 행사 찾기'} <span aria-hidden="true">↗</span></a></div></div>
       </div>
     </div>
     <div className="light-directory one-service-directory"><h3>연결을 더 넓게</h3><div className="one-service-grid">{directory.map(service => {
       const cardClass = `one-service-card one-service-card--${service.id}${service.headline ? ' one-service-card--feature' : ''}`;
-      const href = service.id === 'library' && process.env.NODE_ENV === 'development' ? '/library/preview' : service.href;
+      const href = service.href && servicePath(service.href, signedIn);
       return !href ? <button key={service.id} type="button" className={cardClass} aria-label={`${service.name} 이용 안내`} onClick={() => showNotice(service.name, service.notice || service.description)}><ServiceCardContent service={service} /></button> : href.startsWith('/') ? <Link key={service.id} className={cardClass} href={href} aria-label={`${service.name} 바로가기`}><ServiceCardContent service={service} /></Link> : <a key={service.id} className={cardClass} href={href} aria-label={`${service.name} 바로가기`}><ServiceCardContent service={service} /></a>;
     })}</div></div>
     {notice && <div className="one-inline-dialog" ref={noticeRef} role="status"><h3>{notice.title}</h3><p>{notice.copy}</p><button className="one-close" onClick={() => setNotice(null)}>닫기</button></div>}

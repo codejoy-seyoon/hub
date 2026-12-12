@@ -2,11 +2,13 @@ import { createHash } from 'node:crypto';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { payLoginSchema,PayAuthError } from '@/lib/auth/pay-client';
 import { establishHubSession,payAuthReady,payAuthorityClient } from '@/lib/auth/hub-session-server';
+import { payOAuthConfig } from '@/lib/auth/pay-oauth';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 export async function POST(request:Request) {
   if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'invalid_origin'},{status:403,headers});
   if(!payAuthReady())return Response.json({error:'connection_unavailable'},{status:503,headers});
+  if(payOAuthConfig()?.trial===false)return Response.json({error:'pay_redirect_required'},{status:409,headers});
   if(!request.headers.get('content-type')?.startsWith('application/json'))return Response.json({error:'invalid_input'},{status:400,headers});
   try {
     const body=await request.text();

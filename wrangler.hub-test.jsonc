@@ -13,7 +13,8 @@
   "vars": {
     "BNI_HUB_APP": "1",
     "NEXT_PUBLIC_STORE_BASE": "/store",
-    "HUB_DEPLOYMENT_STAGE": "test"
+    "HUB_DEPLOYMENT_STAGE": "test",
+    "HUB_PAY_OAUTH_MODE": "43r02"
   },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bni-hub-test" }],
   "ratelimits": [{ "name": "HUB_LOGIN_LIMIT", "namespace_id": "2026121201", "simple": { "limit": 6, "period": 60 } }],

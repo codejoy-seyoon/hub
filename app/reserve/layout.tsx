@@ -1,4 +1,5 @@
 import "./reserve-theme.css";
+import ServiceAccount from "@/components/account/ServiceAccount";
 
 export const metadata = { title: "BNI KOREA | 대관 예약" };
 
@@ -7,5 +8,5 @@ export default function ReserveLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="rsv-page">{children}</div>;
+  return <><ServiceAccount /><div className="rsv-page">{children}</div></>;
 }

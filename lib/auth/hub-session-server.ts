@@ -25,8 +25,11 @@ export async function hubDatabase() {
   });
 }
 export const getHubSession=cache(async()=>{
-  if(!payAuthReady())return null;
+  if(process.env.BNI_HUB_APP!=='1')return null;
+  // 인증 키는 Worker에서만 제공된다. 빌드 시에도 쿠키를 먼저 요청해야
+  // 회원별 화면이 비로그인 공용 HTML로 미리 생성되지 않는다.
   const jar=await cookies();
+  if(!payAuthReady())return null;
   const session=openPaySession(jar.get(hubCookieName)?.value,process.env.HUB_SESSION_KEY!);
   if(!session)return null;
   try {

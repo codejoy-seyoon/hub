@@ -54,7 +54,15 @@ export async function POST(req: Request) {
 
     // 로그인 사용자 연결 (Supabase 설정된 경우에만 시도)
     let userId: string | null = null;
-    if (isSupabaseConfigured()) {
+    if (process.env.BNI_HUB_APP === '1' && process.env.HUB_PAY_AUTH_ENABLED === '1') {
+      const { getHubSession, hubCookieName } = await import("@/lib/auth/hub-session-server");
+      const { cookies } = await import("next/headers");
+      const current = await getHubSession();
+      if (!current && (await cookies()).has(hubCookieName)) {
+        return NextResponse.json({ message: "로그인 상태를 다시 확인해 주세요." }, { status: 401 });
+      }
+      userId = current?.session.authUserId ?? null;
+    } else if (isSupabaseConfigured()) {
       try {
         const { createClient } = await import("@/lib/supabase/server");
         const supabase = await createClient();

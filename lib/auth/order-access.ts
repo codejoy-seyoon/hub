@@ -1,0 +1,17 @@
+import 'server-only';
+import { getHubSession } from './hub-session-server';
+import { isSupabaseConfigured } from '../orderStore';
+
+export async function myHubOrders() {
+  const current = await getHubSession();
+  if (!current) return { state: 'signed-out' } as const;
+  if (process.env.HUB_DEPLOYMENT_STAGE === 'test') return { state: 'trial' } as const;
+  if (!isSupabaseConfigured()) return { state:'unavailable' } as const;
+  const { supabaseAdmin } = await import('../supabase/admin');
+  const { data, error } = await supabaseAdmin.from('orders')
+    .select('order_no,domain,status,total_amount,created_at')
+    .eq('user_id', current.session.authUserId)
+    .order('created_at', {ascending:false});
+  if(error || !data)return {state:'unavailable'} as const;
+  return {state:'ok',orders:data} as const;
+}

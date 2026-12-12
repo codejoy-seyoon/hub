@@ -19,7 +19,7 @@ export class PayAuthError extends Error {
 export class PayClient {
   private base: string;
   constructor(base: string, private transport: typeof fetch = fetch) {
-    if (!['https://pay.bnikorea.com/api/1.1/wf', 'https://pay.bnikorea.com/version-test/api/1.1/wf'].includes(base)) {
+    if (!['https://pay.bnikorea.com/api/1.1/wf', 'https://pay.bnikorea.com/version-test/api/1.1/wf', 'https://pay.bnikorea.com/version-43r02/api/1.1/wf'].includes(base)) {
       throw new PayAuthError('connection_unavailable');
     }
     this.base = base;
@@ -56,8 +56,11 @@ export class PayClient {
     const credentials=payLoginSchema.parse(input);
     const result=tokenSchema.safeParse(await this.call('hub_login',credentials));
     if (!result.success) throw new PayAuthError('invalid_response');
-    const identity=await this.identity(result.data.token);
-    if (identity.pay_user_id !== result.data.user_id) throw new PayAuthError('identity_mismatch',401);
-    return { ...result.data, identity };
+    return this.verifyCredentials(result.data);
+  }
+  async verifyCredentials(result: z.infer<typeof tokenSchema>) {
+    const identity=await this.identity(result.token);
+    if (identity.pay_user_id !== result.user_id) throw new PayAuthError('identity_mismatch',401);
+    return { ...result, identity };
   }
 }
