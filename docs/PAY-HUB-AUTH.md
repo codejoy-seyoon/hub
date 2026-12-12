@@ -2,6 +2,8 @@
 
 2026-12-12 기준. 기존 Pay(Bubble)가 비밀번호 검증을 담당하고 Supabase가 Hub 알림함과 계정 연결을 저장한다.
 
+**현재 상태 — 17:32 KST:** 사용자 승인 후 Hotfix `03qzu`를 **17:30 KST에 Live 배포 완료**했다. Bubble 성공 화면과 운영 API 거부 검사 4개가 통과했다. 사용자의 마지막 지시가 “핫픽스 배포까지만”이므로 **Hub 로그인은 비활성으로 유지**한다. 다음은 테스트 Hub 활성화와 실제 Pay 계정 로그인 검증이다. 배포·API 존재·성공 로그인을 같은 완료로 취급하지 않는다.
+
 ## 연결 범위
 
 1. Hub의 로그인 폼이 이메일·비밀번호를 같은 출처의 서버로 전송한다.
@@ -17,23 +19,23 @@
 
 코드와 함께 검토하는 선언 사양은 `integrations/bubble/hub-auth.workflows.json`이다. Bubble에서 실제 입력한 내용을 기록한 사양이며 Bubble로 바로 가져오는 앱 내보내기 파일이 아니다.
 
-배포 후보는 **Live에서 생성한 Hotfix `03qzu`**다. Main의 두 초안만 개별 복사하여 추가했다. Main에는 미발행 볼타 작업이 남아 있으므로 Main 전체 배포·자동 Sync/병합을 하지 않는다. BNI Pay BPO-59의 운영 원칙과 2026-12-12 사용자 재확인에 따른다. Live의 기존 백엔드 워크플로 55개에서 Hotfix는 57개가 되었다.
+**Live에서 생성한 Hotfix `03qzu`를 배포했다.** Main의 두 초안만 개별 복사하여 추가했다. Main에는 미발행 볼타 작업이 남아 있으므로 Main 전체 배포·자동 Sync/병합을 하지 않는다. BNI Pay BPO-59의 운영 원칙과 2026-12-12 사용자 재확인에 따른다. Live의 기존 백엔드 워크플로 55개에서 배포 후 57개가 되었다. Hotfix는 Bubble 배포 절차에 따라 자동 정리되고 편집기는 Live로 이동했다.
 
 - `hub_login`: 필수 text `email`, `password`; `Log the user in`, Email=email, Password=password, Stay logged in=no. 다른 주문·문자·회원 레코드 수정 액션 없음.
 - `hub_identity`: 매개변수 없음. Only when Current User is logged in. Structured JSON으로 `pay_user_id`=Current User unique id, `name`=Current User name 반환. 전체 User 객체·연락처·비밀번호 필드는 반환하지 않음.
 - 외부 호출 허용 및 운영 발행 전에는 Hub 연결을 활성화하지 않는다. 테스트/운영 URL을 섞지 않는다.
 
-**현재 실제 상태:** 사용자가 두 워크플로의 `Expose as a public API workflow`를 켰다. `hub_login`은 `None required`, `hub_identity`는 `User & admin`이며 두 곳 모두 privacy rules 무시는 꺼져 있다. 편집기와 실제 Hotfix API 호출로 확인했다. 아직 운영에는 미발행이다. Hotfix 실행 시험에는 개발 DB가 사용되므로 실제 운영 회원 로그인 시험을 대신하지 못한다.
+**실제 설정:** 사용자가 두 워크플로의 `Expose as a public API workflow`를 켰다. `hub_login`은 `None required`, `hub_identity`는 `User & admin`이며 두 곳 모두 privacy rules 무시는 꺼져 있다. 편집기와 Hotfix API 호출로 확인한 뒤 승인된 범위로 Live에 반영했다. Hotfix 실행 시험에는 개발 DB가 사용되므로 운영 발행 뒤 운영 주소에서도 별도로 거부 검사를 수행했다.
 
 2026-12-12 17:13 KST Hotfix `/version-03qzu/api/1.1/wf` 호출 결과: 필수 입력 없는 로그인 400, 존재할 수 없는 시험 이메일의 잘못된 로그인 400, 토큰 없는 본인 조회 401, 잘못된 토큰의 본인 조회 401. 성공 로그인은 아직 시험하지 않았다. 기존 Hub의 Pay 클라이언트는 운영 URL을 향하도록 준비했으며 이 Hotfix URL을 자동으로 사용하지 않는다.
 
-재현 명령: `node scripts/pay-endpoints.check.mjs https://pay.bnikorea.com/version-03qzu/api/1.1/wf`. 실제 회원 자격 증명을 받지 않는 오류·비인증 검사이며 성공 로그인 검사를 대체하지 않는다.
+운영 배포 뒤 검사 명령: `node scripts/pay-endpoints.check.mjs https://pay.bnikorea.com/api/1.1/wf`. 필수 입력 누락 400, 잘못된 로그인 400, 토큰 없음 401, 무효 토큰 401로 **4개 통과**했다. 실제 회원 자격 증명을 받지 않는 오류·비인증 검사이며 성공 로그인을 증명하지 않는다. 배포 후 정리된 `/version-03qzu/` 주소를 다음 실행에 재사용하지 않는다.
 
 ### 배포 검사에서 추가된 최소 수정
 
 백엔드 검사가 꺼져 있어 이를 켜자 기존 `set status text`(workflow `bTRjT1`, event `bTRjV1`)가 오류 1건으로 나타나 배포가 차단됐다. `statusText`가 required인데 7개 Return data 모두 Only when 조건이 있었다. Live에서도 같은 필수 선언과 7개 조건부 액션을 직접 확인했다. Live 읽기 전용 화면은 0 issues였으므로 양쪽 검사 표시가 같다고 기록하지 않는다.
 
-Hotfix에서 `statusText` 반환값 선언만 **optional**로 변경했다. 기존 7개 반환 조건·문구·액션, 입력 `formLinkpay`는 수정하지 않았다. 조건에 맞지 않는 상황에 임의의 결제 상태를 추가하지 않는다. 백엔드 검사를 켠 상태에서 **0 issues / No issues found**를 재확인했고 배포 검토 대화상자가 정상 열렸다. 이 수정은 운영 발행 전이며 최종 배포 승인 범위에 포함해야 한다. 결제·문자 실제 실행 시험은 하지 않았다.
+Hotfix에서 `statusText` 반환값 선언만 **optional**로 변경했다. 기존 7개 반환 조건·문구·액션, 입력 `formLinkpay`는 수정하지 않았다. 조건에 맞지 않는 상황에 임의의 결제 상태를 추가하지 않는다. 백엔드 검사를 켠 상태에서 **0 issues / No issues found**를 재확인했고 배포 검토 대화상자가 정상 열렸다. 이 수정 1건을 명시한 최종 승인을 받아 신규 API 2개와 함께 Live에 반영했다. 결제·문자 실제 실행 시험은 하지 않았다.
 
 근거: [Bubble Custom events의 Return data 오류 해결 설명](https://manual.bubble.io/help-guides/logic/workflows/events/frontend-events/custom-events). Git 사양의 `existingWorkflowFixes`에 변경 전후를 기록했다.
 
@@ -41,7 +43,7 @@ Hotfix에서 `statusText` 반환값 선언만 **optional**로 변경했다. 기�
 
 테스트 주소: https://bni-hub-test.hq-a48.workers.dev
 
-2026-12-12 이 주소에 배포 및 원격 브라우저 검사를 완료했다. 서버 설정 `HUB_SESSION_KEY`, `HUB_SUPABASE_SECRET_KEY`, `HUB_PAY_API_BASE` 3개는 해당 테스트 Worker의 암호화된 secret으로 등록했다. 키 값은 파일·Git·노트에 보관하지 않았다. `HUB_PAY_AUTH_ENABLED`는 아직 설정하지 않아 로그인 기능은 꺼져 있다.
+2026-12-12 이 주소에 배포 및 원격 브라우저 검사를 완료했다. 서버 설정 `HUB_SESSION_KEY`, `HUB_SUPABASE_SECRET_KEY`, `HUB_PAY_API_BASE` 3개는 해당 테스트 Worker의 암호화된 secret으로 등록했다. 키 값은 파일·Git·노트에 보관하지 않았다. `HUB_PAY_AUTH_ENABLED`는 아직 설정하지 않아 로그인 기능은 꺼져 있다. Hotfix 배포 뒤에도 같은 출처 로그인 요청이 503 `connection_unavailable`임을 확인했다. 활성화 보류는 사용자의 작업 종료 범위에 따른다.
 
 ```sh
 node scripts/hub-cloudflare.mjs build
@@ -66,8 +68,8 @@ node scripts/hub-cloudflare.mjs deploy
 
 1. 완료: Hotfix `03qzu`에서 사용자가 API 공개·인증 설정 적용, 편집기 확인 완료.
 2. 완료: 필수 입력·잘못된 자격 증명·비인증/무효 토큰 거부 검사. 별도 유효한 개발 계정의 성공 로그인 시험은 미완료이며, 운영 계정 시험으로 혼동하지 않는다.
-3. 백엔드 검사 결과와 두 신규 워크플로·기존 반환값 optional 선언 1건을 확인하고 **운영 발행 승인을 받은 후** Hotfix만 배포한다. Main은 배포하지 않는다.
-4. 운영 endpoint의 비인증 거부를 확인한 뒤 테스트 Worker에 `HUB_PAY_AUTH_ENABLED=1`을 설정한다.
+3. 완료: 백엔드 검사 0건, 신규 API 2개·기존 optional 선언 수정 1건을 사용자 승인 후 Hotfix만 Live 배포. Main 배포·Sync 없음.
+4. 완료: 운영 endpoint 거부 검사 4개. **다음 작업으로 보류:** 테스트 Worker에 `HUB_PAY_AUTH_ENABLED=1` 설정. 최신 지시는 Hotfix 배포까지만이므로 이번 작업에서는 켜지 않는다.
 5. 사용자가 실제 Pay 계정으로 로그인→본인 알림→로그아웃을 확인한다. 비밀번호를 대화에 요청하거나 기록하지 않는다.
 6. 검증 후 별도 승인 범위에서 정식 Hub 도메인을 연결한다.
 

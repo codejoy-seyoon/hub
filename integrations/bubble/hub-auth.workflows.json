@@ -1,7 +1,10 @@
 {
   "app": "biz-membership",
   "description": "개발 편집기 워크플로 검토 사양. Bubble 앱 import 파일이 아님.",
-  "publication": "hotfix-draft",
+  "publication": "live",
+  "publishedAt": "2026-12-12T17:30:00+09:00",
+  "publicationTimePrecision": "minute",
+  "deployedFrom": "hotfix",
   "branch": "03qzu",
   "base": "Live",
   "mainMustNotBeDeployed": true,
@@ -12,7 +15,7 @@
       "eventId": "bTRjV1",
       "change": "statusText return value: required -> optional",
       "reason": "기존 7개 Return data 모두 조건부여서 필수 반환값 선언이 백엔드 검사를 막음. 반환 조건·문구·액션은 수정하지 않음.",
-      "published": false
+      "published": true
     }
   ],
   "workflows": [
