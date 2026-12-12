@@ -1,15 +1,9 @@
 import Link from "next/link";
-import { TRAININGS, trainingImg } from "@/lib/data/trainings";
+import { TRAININGS, trainingImg, trainingPast } from "@/lib/data/trainings";
 import { won } from "@/lib/format";
 import { TrainingShell } from "@/components/training/TrainingShell";
 
 export const metadata = { title: "강좌 목록 | BNI KOREA TRAINING" };
-
-const STATUS_STYLE: Record<string, string> = {
-  모집중: "bg-emerald-50 text-emerald-700",
-  진행중: "bg-blue-50 text-blue-700",
-  마감임박: "bg-bni-red-soft text-bni-red",
-};
 
 export default function TrainingPage() {
   const list = [...TRAININGS].sort((a, b) => a.day - b.day);
@@ -39,9 +33,7 @@ export default function TrainingPage() {
             </div>
             <div className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_STYLE[t.status] ?? "bg-bni-soft text-bni-body"}`}>
-                  {t.status}
-                </span>
+                <span className="rounded-full bg-bni-soft px-2.5 py-0.5 text-xs font-bold text-bni-body">{trainingPast(t.date)?'지난 강좌':t.status}</span>
                 <span className="text-xs text-bni-body">{t.date} · {t.time}</span>
               </div>
               <h3 className="font-bold group-hover:text-bni-red">{t.title}</h3>

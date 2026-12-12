@@ -35,6 +35,12 @@ export const TRAININGS: Training[] = (raw as RawTraining[]).map((t) => ({
 
 const BY_ID = new Map(TRAININGS.map((t) => [t.id, t]));
 
+/** 날짜만 저장된 강좌는 한국 시간으로 다음 날부터 지난 강좌로 표시한다. */
+export function trainingPast(date:string) {
+  const today=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10);
+  return date<today;
+}
+
 export function getTraining(id: string): Training | undefined {
   return BY_ID.get(id);
 }

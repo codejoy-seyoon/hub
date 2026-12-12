@@ -97,6 +97,10 @@ try{
     }
     if(path==='/training/programs')assert.ok(view.includes('교육 일정 보기')&&view.includes('교육 소식')&&!view.includes('트레이닝 메뉴 열기'));
   }
+  const calendar=await check('/training/schedule',200);
+  assert.ok(calendar.includes('6월 2일 강좌 2개')&&calendar.includes('달력 보기')&&!calendar.includes('뉴스레터 발송'),'교육 달력에는 강좌만 노출');
+  const course=await check('/training/t1',200);
+  assert.ok(course.includes('마포 챕터 미팅')&&course.includes('모의회원')&&course.includes('data-hub-nav="true"'),'강좌 상세의 공통 메뉴 유지');
   const filtered=await check('/orders?service=training',200);
   assert.ok(filtered.includes('3,000원')&&!filtered.includes('5,000원'),'트레이닝 주문 필터');
   await check('/api/notifications',200);

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTraining, trainingImg } from "@/lib/data/trainings";
+import { getTraining, trainingImg, trainingPast } from "@/lib/data/trainings";
 import { won } from "@/lib/format";
 import { HubShell } from "@/components/HubShell";
 
@@ -12,6 +12,7 @@ export default async function TrainingDetailPage({
   const { id } = await params;
   const t = getTraining(id);
   if (!t) notFound();
+  const past=trainingPast(t.date);
 
   return (
     <HubShell>
@@ -34,15 +35,15 @@ export default async function TrainingDetailPage({
             <Field k="강사" v={t.who} />
             <Field k="일시" v={`${t.date} ${t.time}`} />
             <Field k="정원" v={`${t.capacity}명`} />
-            <Field k="모집상태" v={t.status} />
+            <Field k="모집상태" v={past?"지난 강좌":t.status} />
             <Field k="수강료" v={won(t.price)} />
           </dl>
 
           <Link
-            href={`/training/checkout?trainingId=${t.id}`}
+            href={past?"/training/programs":`/training/checkout?trainingId=${t.id}`}
             className="mt-7 inline-flex h-13 w-full items-center justify-center rounded-xl bg-bni-ink py-3.5 font-bold text-white transition hover:opacity-90"
           >
-            수강 신청하기
+            {past?"강좌 목록으로 돌아가기":"수강 신청하기"}
           </Link>
         </div>
       </div>
