@@ -49,4 +49,32 @@
 .news-page .cmt { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid #f0f1f2; }
 .news-page .cmt__av { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 14px; }
 .news-page .modalbg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
-.news-page .modalbox { background: #fff; border-radius: 18px; width: min(560px, 100%); max-height: 92vh; overflow-y: auto; padding: 26px; }
+.news-page .modalbox{background:white;border-radius:18px;width:min(756px,94vw);padding:0;overflow:hidden;max-height:94dvh;box-shadow:0 24px 78px #17233238}
+.news-page .modalbox form{display:flex;flex-direction:column;gap:0;max-height:94dvh}
+.compose-title,.compose-footer,.compose-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.compose-title,.compose-footer{padding:16px 24px;flex:none}
+.compose-title{justify-content:space-between;border-bottom:1px solid #e5eaf0}
+.compose-title span{font-size:13px;color:#657388;overflow-wrap:anywhere}
+.compose-title strong{color:#17243a;margin-left:5px}
+.compose-fields{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:16px;overflow:auto;overscroll-behavior:contain;padding:20px 24px;min-height:0}
+.compose-subject{display:grid;grid-template-columns:146px minmax(0,1fr);gap:10px}
+.compose-options{justify-content:space-between;font-size:13px;color:#516175}
+.compose-options label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.compose-options input{width:16px;height:16px;accent-color:#bf1530}
+.compose-footer{justify-content:flex-end;border-top:1px solid #e5eaf0}
+.compose-footer p{flex:1 1 200px;color:#b9152e;line-height:1.5;font-size:13px}
+.news-page .compose-fields [aria-pressed=true]{color:white}
+.news-page .compose-fields input[inputmode=url]{border:1px solid #cfdaed;border-radius:7px;background:white;padding:6px}
+.news-page .board .ttl small{margin-top:4px;font-size:12px;font-weight:450;color:#607084}
+.news-image{display:block;height:auto;max-width:100%;margin:18px auto;border-radius:10px}
+.news-file{display:flex;align-items:center;justify-content:space-between;background:#f4f7fb;color:#264561;gap:16px;border-radius:12px;padding:14px 16px;margin-top:12px;font-size:14px;white-space:normal}
+.news-file b{color:#155693;flex:none;font-size:13px}
+@media(max-width:560px){
+  .news-page .modalbox h2{font-size:19px}
+  .compose-title,.compose-footer,.compose-fields{padding:14px}
+  .compose-fields{gap:12px}
+  .compose-subject{grid-template-columns:minmax(0,1fr)}
+  .compose-subject .inp{font-size:16px}
+  .compose-footer p{flex-basis:100%}
+  .news-file{flex-wrap:wrap;gap:8px}
+}

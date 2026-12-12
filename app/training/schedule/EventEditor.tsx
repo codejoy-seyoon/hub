@@ -130,10 +130,11 @@ export function EventEditor({draft,onDraft,date,chapter,binding,existing,count=0
             }}/></div>
         </div>
         <div className={s.pair}><label>수강료 (원){amount('price',9)}</label><label>정원 (명){amount('capacity',5)}</label></div>
-        <label>신청 마감 일시 (선택 · 한국 시간)
-          <input type="datetime-local" value={value.deadline??''} onChange={e=>change({deadline:e.target.value||undefined})}/>
+        <div className={s.start}>
+          <label htmlFor="registration-deadline">신청 마감 일시 (선택 · 한국 시간)</label>
+          <input id="registration-deadline" type="datetime-local" value={value.deadline??''} onChange={e=>change({deadline:e.target.value||undefined})}/>
           {value.deadline&&<button type="button" className={s.clearDate} onClick={()=>change({deadline:undefined})}>마감 일시 지우기</button>}
-        </label>
+        </div>
         <div className={s.preview}><small>달력 미리보기 · {deadlinePassed(value)?'신청 기한 종료 · 마감 일시를 변경해 주세요.':value.capacity===null?'정원을 입력하면 신청을 열 수 있습니다.':value.capacity===0||count!==null&&value.capacity<=count?'신청 마감 · 정원을 늘리면 다시 열립니다.':count===null?'인원 확인 중':(value.capacity-count)+'명 신청 가능 · 정원 0은 마감'}</small><strong title={calendarLabel(value,count)}>{calendarLabel(value,count)}</strong></div>
         {detail&&<>
           <div className={s.pair}>

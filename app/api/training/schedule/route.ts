@@ -1,6 +1,8 @@
 import { getTraining } from '@/lib/data/trainings';
-import { commands,recordSchema,draftCommands,draftSchema,attachments,fileIssue,imageMime,maxBytes,type Attachment,type Draft } from '@/lib/training/calendar';
+import { commands,recordSchema,draftCommands,draftSchema,type Draft } from '@/lib/training/calendar';
 import { calendarStaff,scheduleStore,publicSchedule } from '@/lib/training/server';
+
+import {readPayload,saveAttachments} from '@/lib/training/uploads';
 
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie'};
 const fail=(error:string,status:number)=>Response.json({error},{status,headers});
@@ -15,30 +17,6 @@ async function authorize(req:Request,store:Store){
   if(staff.status!==200)return fail('일정 관리 권한을 확인할 수 없습니다. 다시 로그인해 주세요.',staff.status);
   if(req.headers.get('x-calendar-account')!==staff.binding)return fail('로그인 계정이 변경됐습니다. 새로고침해 주세요.',409);
   return staff;
-}
-
-async function readPayload(request:Request){
-  const length=Number(request.headers.get('content-length'));
-  const mime=request.headers.get('content-type')?.split(';')[0];
-  if(!length||length>maxBytes+262144)return fail('한 번에 총 20MB까지 첨부할 수 있습니다.',413);
-  let raw:string;
-  const uploads:{file:File;image:boolean}[]=[];
-  if(mime==='multipart/form-data'){
-    const form=await request.formData().catch(()=>null);
-    const json=form?.get('payload');
-    if(!form||typeof json!=='string')return bad();
-    raw=json;
-    for(const [key,file] of form){
-      if(key==='payload')continue;
-      if(typeof file==='string'||!['image','file'].includes(key))return bad();
-      const issue=fileIssue(file.name,file.size,key==='image');
-      if(issue)return fail(issue,400);
-      uploads.push({file,image:key==='image'});
-    }
-  }else if(mime==='application/json'&&length<=262144)raw=await request.text();
-  else return fail('요청 형식을 확인해 주세요.',415);
-  if(raw.length>240000)return bad();
-  try{return {payload:JSON.parse(raw),uploads};}catch{return bad();}
 }
 
 async function save(request:Request) {
@@ -90,23 +68,9 @@ async function save(request:Request) {
       const files=content.attachments??[];
       if(files.some(item=>!retained.some(old=>JSON.stringify(old)===JSON.stringify(item))))return bad();
       if(uploads.length){
-        if(uploads.length+files.length>5||[...files,...uploads.map(u=>u.file)].reduce((n,f)=>n+f.size,0)>maxBytes)
-          return fail('첨부는 총 5개, 합계 20MB까지 가능합니다.',413);
-        const bucket=await store.db.storage.getBucket(store.bucket);
-        if(bucket.error||bucket.data?.public!==false)return fail('비공개 첨부 저장소를 확인해 주세요.',503);
-        const added:Attachment[]=[];
-        for(const {file,image} of uploads){
-          const type=image?imageMime(new Uint8Array(await file.slice(0,12).arrayBuffer())):null;
-          if(image&&!type)return fail('올바른 JPG, PNG, GIF, WEBP 이미지인지 확인해 주세요.',400);
-          added.push({id:crypto.randomUUID(),name:file.name,size:file.size,image:type});
-        }
-        if(!attachments.safeParse([...files,...added]).success)return bad();
-        for(const [i,file] of added.entries()){
-          const result=await store.db.storage.from(store.bucket).upload('files/'+file.id,await uploads[i].file.arrayBuffer(),
-            {contentType:'application/octet-stream',upsert:false});
-          if(result.error)return fail('첨부파일을 저장하지 못했습니다. 다시 시도해 주세요.',503);
-        }
-        content.attachments=[...files,...added];
+        const saved=await saveAttachments(store,uploads,files);
+        if(saved instanceof Response)return saved;
+        content.attachments=saved;
       }
     }
     const now=new Date().toISOString();

@@ -10,7 +10,8 @@ import s from './guide.module.css';
 
 const paragraph=(text='')=>({type:'paragraph',content:text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map(part=>
   part.startsWith('**')&&part.endsWith('**')?{type:'text',text:part.slice(2,-2),marks:[{type:'bold'}]}:{type:'text',text:part})});
-export default function GuideEditor({value,change}:{value:EventFields;change:(v:Partial<EventFields>)=>void}){
+type EditorValue=Pick<EventFields,'rich'|'description'>;
+export default function GuideEditor({value,change,news=false}:{value:EditorValue;change:(v:Partial<EditorValue>)=>void;news?:boolean}){
   const [url,setUrl]=useState<string|null>(null);
   const [problem,setProblem]=useState('');
   const editor=useEditor({
@@ -19,7 +20,7 @@ export default function GuideEditor({value,change}:{value:EventFields;change:(v:
       link:{openOnClick:false,defaultProtocol:'https',protocols:['https','http'],isAllowedUri:href=>!!href&&relatedLink.safeParse(href).success}}),
       TextStyle,Color,TextAlign.configure({types:['paragraph']}),TableKit],
     content:value.rich?JSON.parse(value.rich):{type:'doc',content:value.description.split('\n').map(paragraph)},
-    editorProps:{attributes:{class:s.prose,role:'textbox','aria-label':'교육 안내','aria-multiline':'true'}},
+    editorProps:{attributes:{class:s.prose,role:'textbox','aria-label':news?'내용':'교육 안내','aria-multiline':'true'}},
     onUpdate:({editor:e})=>change({rich:JSON.stringify(e.getJSON()),description:e.getText({blockSeparator:'\n'})}),
   });
   if(!editor)return <p>편집기를 여는 중…</p>;
@@ -46,8 +47,8 @@ export default function GuideEditor({value,change}:{value:EventFields;change:(v:
     setUrl(null);
   }
   return <div className={s.editor}>
-    <div className={s.heading}><b>교육 안내</b><button type="button" onClick={insertGuide}>안내 양식 넣기</button></div>
-    <div role="group" aria-label="교육 안내 서식" className={s.bar}>
+    {!news&&<div className={s.heading}><b>교육 안내</b><button type="button" onClick={insertGuide}>안내 양식 넣기</button></div>}
+    <div role="group" aria-label={news?'교육 소식 서식':'교육 안내 서식'} className={s.bar}>
       {tool('굵게',<b>B</b>,()=>chain().toggleBold().run(),editor.isActive('bold'))}
       {tool('기울임',<i>I</i>,()=>chain().toggleItalic().run(),editor.isActive('italic'))}
       {tool('밑줄',<u>U</u>,()=>chain().toggleUnderline().run(),editor.isActive('underline'))}

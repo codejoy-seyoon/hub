@@ -11,7 +11,7 @@ export default async function NewsPage() {
       <div className="news-page">
         {/* Board */}
         <section className="wrap" style={{maxWidth:1152, padding: "26px 20px 70px" }} aria-label="교육 소식">
-          <NewsBoard {...board} />
+          <NewsBoard key={board.binding} {...board} />
         </section>
       </div>
     </>

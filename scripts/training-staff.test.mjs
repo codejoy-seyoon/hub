@@ -106,6 +106,23 @@ test('한국 시간 마감 직전과 정각, 정원 증가와 기한 연장',()=
   assert.equal(registrationState({...timed,deadline:undefined},29,now),'open');
   assert.equal(eventFields.safeParse({...timed,deadline:'2027-02-30T01:00'}).success,false);
 });
+test('교육 소식 첨부와 본문은 같은 사람만 볼 수 있고 글쓴이 계정 번호는 숨긴다',()=>{
+  const author={id:'a',name:'작성자',staff:false},member={...author,id:'b'},admin={...member,staff:true};
+  const file={id:crypto.randomUUID(),name:'교육.pdf',size:200,image:null};
+  const row={id:crypto.randomUUID(),owner_id:'a',author:author.name,category:'자유',secret:true,created_at:new Date().toISOString(),
+    content:{title:'제목',body:'내용',attachments:[file],likes:[],comments:[],hidden:false}};
+  assert.equal(present(row,null,''),null);
+  assert.equal(present(row,member,''),null);
+  const post=present(row,author,'');
+  assert.equal(post.attachments[0].id,file.id);
+  assert.equal(post.author,author.name);
+  assert.equal('owner_id' in post,false);
+  row.content.hidden=true;
+  assert.equal(present(row,author,''),null);
+  assert.ok(present(row,admin,''));
+  row.content=null;
+  assert.equal(present(row,admin,''),null);
+});
 test('모의 승인 직전 한 자리 선점과 정원 증가·실패 처리',async()=>{
   const db=new PGlite();
   try{

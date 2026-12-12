@@ -3,9 +3,7 @@ import {calendarStaff,scheduleStore} from '@/lib/training/server';
 import {draftSchema,recordSchema,eventId} from '@/lib/training/calendar';
 import {z} from 'zod';
 
-const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff',
-  'Content-Security-Policy':"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy':'same-origin'};
-const fail=(status=404)=>new Response(status===403?'멤버 로그인 후 내려받을 수 있습니다.':'파일을 열 수 없습니다.',{status,headers});
+import {fileFailure as fail,serveAttachment} from '@/lib/training/uploads';
 
 export async function GET(request:Request){
   const store=scheduleStore();
@@ -29,11 +27,6 @@ export async function GET(request:Request){
     if(!draft&&!attached.image&&!(await getLibraryAccess()).allowed){
       if((await calendarStaff(store)).status!==200)return fail(403);
     }
-    const bucket=await store.db.storage.getBucket(store.bucket);
-    if(bucket.error||bucket.data?.public!==false)return fail(503);
-    const blob=await store.db.storage.from(store.bucket).download('files/'+attached.id);
-    if(blob.error||!blob.data)return fail();
-    return new Response(blob.data,{headers:{...headers,'Content-Type':attached.image||'application/octet-stream',
-      'Content-Disposition':attached.image?'inline':"attachment; filename*=UTF-8''"+encodeURIComponent(attached.name).replace(/'/g,'%27')}});
+    return await serveAttachment(store,attached);
   }catch{return fail(503);}
 }

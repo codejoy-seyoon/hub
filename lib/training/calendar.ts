@@ -67,7 +67,7 @@ function cleanNode(n:RichNode,depth=0):RichNode{
   }
   return node;
 }
-const richText=z.string().max(60000,'안내문의 길이를 줄여 주세요.').transform((s,ctx)=>{
+export const richText=z.string().max(60000,'안내문의 길이를 줄여 주세요.').transform((s,ctx)=>{
   try{return JSON.stringify(cleanNode(JSON.parse(s)));}
   catch{ctx.addIssue({code:'custom',message:'교육 안내의 서식과 링크를 확인해 주세요.'});return z.NEVER;}
 });

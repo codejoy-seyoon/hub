@@ -27,9 +27,9 @@ function Preview({file}:{file:File}){
   useEffect(()=>{const url=URL.createObjectURL(file);setSrc(url);return ()=>URL.revokeObjectURL(url);},[file]);
   return src?<img src={src} alt={file.name}/>:null;
 }
-export function UploadPanel({kept,files,remove,update,error,record,draft}:{
+export function UploadPanel({kept,files,remove,update,error,record,draft,news=false}:{
   kept:Attachment[];files:Upload[];remove:(id:string)=>void;update:(list:Upload[])=>void;error:(message:string)=>void;
-  record?:string;draft?:boolean;
+  record?:string;draft?:boolean;news?:boolean;
 }){
   const photo=useRef<HTMLInputElement>(null);
   const doc=useRef<HTMLInputElement>(null);
@@ -53,14 +53,14 @@ export function UploadPanel({kept,files,remove,update,error,record,draft}:{
     </div>
     <input hidden type="file" ref={photo} accept=".png,.jpg,.jpeg,.webp,.gif" multiple onChange={e=>add(e.currentTarget,true)}/>
     <input hidden type="file" ref={doc} accept={documentTypes.map(ext=>'.'+ext).join(',')} multiple onChange={e=>add(e.currentTarget,false)}/>
-    <small>등록하면 이미지는 모두에게 보이고, 파일은 로그인한 멤버만 내려받을 수 있습니다.</small>
+    <small>{news?'이미지는 글을 볼 수 있는 사람에게만 보입니다. 파일은 그중 로그인한 멤버만 내려받을 수 있습니다.':'등록하면 이미지는 모두에게 보이고, 파일은 로그인한 멤버만 내려받을 수 있습니다.'}</small>
     {kept.map(f=><div key={f.id} className={s.file}>
       {record&&f.image&&<img src={attachmentUrl(record,f.id,draft)} alt={f.name}/>}
       <span>{f.image?'공개 이미지':'멤버 파일'} · {f.name}</span>
       <button type="button" aria-label={f.name+' 첨부 취소'} onClick={()=>remove(f.id)}>삭제</button>
     </div>)}
     {files.map(({file,image},i)=><div key={file.name+i} className={s.file}>
-      {image&&<Preview file={file}/>}<span>{image?'공개 이미지':'멤버 파일'} · {file.name}</span>
+      {image&&<Preview file={file}/>}<span>{image?(news?'이미지':'공개 이미지'):'멤버 파일'} · {file.name}</span>
       <button type="button" aria-label={file.name+' 첨부 취소'} onClick={()=>update(files.filter((_,j)=>j!==i))}>삭제</button>
     </div>)}
   </div>;

@@ -177,7 +177,17 @@ try{
   const post=(body,status)=>check('/api/training/news',status,{method:'POST',body:JSON.stringify(body),headers:{'content-type':'application/json','x-news-account':newsBinding}});
   const memberPost={action:'create',cat:'자유',title:'연습 게시물',body:'내용',secret:false,pinned:false};
   await post({...memberPost,cat:'공지'},403);
-  await post(memberPost,201);
+  await post({...memberPost,author:'다른 이름'},400);
+  await post({...memberPost,owner_id:'다른 계정'},400);
+  await post({...memberPost,attachments:[]},400);
+  await post({...memberPost,body:''},400);
+  await post({...memberPost,rich:JSON.stringify({type:'html'})},400);
+  const rich=JSON.stringify({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'내용',marks:[{type:'bold'}]}]}]});
+  const resultPost=JSON.parse(await post({...memberPost,rich},201));
+  assert.equal(resultPost.author,'모의회원');
+  assert.equal(postRow.owner_id,payUserId);
+  assert.ok(!('owner_id' in resultPost));
+  assert.equal(resultPost.rich,rich);
   assert.ok((await check('/training/news',200)).includes('연습 게시물'));
   const moderate=action=>({action,id:postRow.id});
   await post(moderate('hide'),403);
@@ -197,6 +207,9 @@ try{
   await post(moderate('show'),200);
   await post(moderate('delete'),200);
   await post({...memberPost,cat:'공지'},201);
+  assert.equal(postRow.author,'모의회원','직원도 본인의 계정 이름으로 게시');
+  await post({action:'comment',id:postRow.id,text:'테스트 댓글'},200);
+  assert.equal(postRow.content.comments.at(-1).author,'모의회원');
   const draftHeaders={'content-type':'application/json','x-calendar-account':binding};
   const privatePath=api+'?draft=1';
   await check(privatePath,201,{method:'POST',headers:draftHeaders,body:JSON.stringify({id,content:{...draft,title:'비공개 초안'}})});

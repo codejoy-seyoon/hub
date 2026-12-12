@@ -1,14 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import {useRef,useState,useEffect} from 'react';
+import {NewsComposer} from './NewsComposer';
+import {GuideView} from '../schedule/GuideView';
+import type {Upload} from '../schedule/EditorTools';
+import {useState,useEffect} from 'react';
 import type {NewsAction,NewsPost} from '@/lib/training/news';
 
 const labels={all:'전체',공지:'공지',이벤트:'이벤트',자유:'자유게시판','Q&A':'질문과 답변',hidden:'감춘 글'};
 const fmt=(date:string)=>date.replaceAll('-','.');
-type Props={admin:boolean;binding:string|null;posts:NewsPost[];error:boolean};
+type Props={author?:string;admin:boolean;binding:string|null;posts:NewsPost[];error:boolean};
 
-export function NewsBoard({admin,binding,posts:initial,error}:Props){
+export function NewsBoard({author,admin,binding,posts:initial,error}:Props){
   const [posts,setPosts]=useState(initial);
   const [filter,setFilter]=useState('all');
   const [query,setQuery]=useState('');
@@ -16,18 +19,24 @@ export function NewsBoard({admin,binding,posts:initial,error}:Props){
   const [message,setMessage]=useState(error?'교육 소식을 불러오지 못했습니다. 다시 열어 주세요.':'');
   const [selected,select]=useState('');
   const [comment,setComment]=useState('');
-  const form=useRef<HTMLDialogElement>(null);
-  const [cat,setCat]=useState<NewsPost['cat']>(admin?'공지':'자유');
+  const [writing,setWriting]=useState(false);
   const opened=posts.find(p=>p.id===selected);
-  const categories=(['공지','이벤트','자유','Q&A'] as const).filter(c=>admin||c==='자유'||c==='Q&A');
   const list=posts.filter(p=>(filter==='hidden'?p.hidden:!p.hidden&&(filter==='all'||p.cat===filter))&&
     (p.title+' '+p.body).toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(()=>{setPosts(initial);},[initial]);
-  async function submit(input:NewsAction){
+  async function submit(input:NewsAction,uploads:Upload[]=[]){
     if(busy||!binding)return false;
     setBusy(true);setMessage('');
     try{
-      const response=await fetch('/api/training/news',{method:'POST',headers:{'Content-Type':'application/json','X-News-Account':binding},body:JSON.stringify(input)});
+      const headers=new Headers({'X-News-Account':binding});
+      let body:string|FormData=JSON.stringify(input);
+      if(uploads.length){
+        const form=new FormData();
+        form.set('payload',body);
+        for(const {file,image} of uploads)form.append(image?'image':'file',file);
+        body=form;
+      }else headers.set('Content-Type','application/json');
+      const response=await fetch('/api/training/news',{method:'POST',headers,body});
       const data=await response.json();
       if(!response.ok){setMessage(data.error||'저장하지 못했습니다.');return false;}
       setPosts(all=>{
@@ -35,7 +44,7 @@ export function NewsBoard({admin,binding,posts:initial,error}:Props){
         if(data)next.push(data);
         return next.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||b.date.localeCompare(a.date));
       });
-      if(input.action==='create'){select(data.id);setFilter('all');setQuery('');}
+      if(input.action==='create'){setWriting(false);select(data.id);setFilter('all');setQuery('');setComment('');window.scrollTo({top:0});}
       if(['delete','hide','show'].includes(input.action)){
         select('');setFilter('all');setMessage(input.action==='delete'?'글을 삭제했습니다.':input.action==='hide'?'감춘 글에서 다시 공개할 수 있습니다.':'다시 공개했습니다.');
       }
@@ -62,7 +71,14 @@ export function NewsBoard({admin,binding,posts:initial,error}:Props){
       {status}
       <p className="news-cat">{labels[p.cat]} {p.hidden?'· 감춘 글':p.secret?'· 비밀글':''}</p>
       <h2>{p.title}</h2><p className="news-meta">{p.author}　·　{fmt(p.date)}　·　조회 {p.views}</p>
-      <div className="news-content">{p.body}</div>
+      <div className="news-content">{p.rich?<GuideView rich={p.rich}/>:p.body}
+        {p.attachments?.map(file=>{
+          const url='/api/training/news/file?post='+id+'&file='+file.id;
+          if(file.image)return <img className="news-image" key={file.id} src={url} alt={file.name}/>;
+          return binding?<a className="news-file" key={file.id} href={url} download={file.name}>{file.name}<b>내려받기 ↓</b></a>:
+            <Link className="news-file" key={file.id} href="/member?to=news">{file.name}<b>로그인 후 내려받기</b></Link>;
+        })}
+      </div>
       {binding?<><button disabled={busy} className="btn-line" aria-pressed={p.liked} onClick={()=>submit({action:'like',id})}>{p.liked?'♥':'♡'} 좋아요 {p.likes}</button>
         <h3>댓글 {p.comments.length}</h3>
         {p.comments.map(c=><div className="cmt" key={c.id}>
@@ -83,38 +99,19 @@ export function NewsBoard({admin,binding,posts:initial,error}:Props){
         return <button key={k} className={'tab '+(k===filter?'on':'')} aria-pressed={k===filter} onClick={()=>setFilter(k)}>{name}{k==='hidden'?' '+posts.filter(p=>p.hidden).length:''}</button>;
       })}</div>
       <input className="inp" type="search" placeholder="제목·내용 검색" aria-label="제목·내용 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
-      {binding?<button className="btn-red" onClick={()=>{setMessage('');setCat(admin?'공지':'자유');form.current?.showModal();}}>글쓰기</button>:
+      {binding?<button className="btn-red" onClick={()=>{setMessage('');setWriting(true);}}>글쓰기</button>:
         <Link className="btn-red" href="/member?to=news">멤버 로그인</Link>}
     </div>
-    {status}
+    {!writing&&status}
     <table className="board">
-      <thead><tr><th>구분</th><th>제목</th><th className="hidden sm:table-cell">작성자</th><th className="hidden sm:table-cell">날짜</th><th className="hidden sm:table-cell">조회</th></tr></thead>
+      <thead><tr><th>구분</th><th>제목</th><th className="hidden sm:table-cell">글쓴이</th><th className="hidden sm:table-cell">날짜</th><th className="hidden sm:table-cell">조회</th></tr></thead>
       <tbody>{list.map(p=><tr key={p.id} className={'row '+(p.pinned?'pin':'')} onClick={()=>open(p)}>
-        <td>{p.cat}</td><td className="ttl"><button>{p.hidden?'[감춤] ':p.pinned?'[고정] ':''}{p.secret?'[비밀] ':''}{p.title}{p.comments.length?' ['+p.comments.length+']':''}</button></td>
+        <td>{p.cat}</td><td className="ttl"><button>{p.hidden?'[감춤] ':p.pinned?'[고정] ':''}{p.secret?'[비밀] ':''}{p.title}{p.comments.length?' ['+p.comments.length+']':''}</button><small className="sm:hidden block">{p.author} · {fmt(p.date)}</small></td>
         <td className="hidden sm:table-cell">{p.author}</td><td className="hidden sm:table-cell">{fmt(p.date)}</td><td className="hidden sm:table-cell">{p.views}</td>
       </tr>)}</tbody>
     </table>
     {!list.length&&!error&&<p className="news-empty">{query?'검색 결과가 없습니다.':filter==='hidden'?'감춘 글이 없습니다.':'아직 등록된 글이 없습니다.'}</p>}
-    {binding&&<dialog className="modalbox" ref={form} aria-label="교육 소식 글쓰기" onCancel={e=>{if(busy)e.preventDefault();}}>
-      <form onSubmit={async e=>{
-        e.preventDefault();const el=e.currentTarget;
-        const fields=new FormData(el);
-        if(await submit({action:'create',cat,title:String(fields.get('title')),body:String(fields.get('body')),
-          pinned:admin&&fields.has('pinned'),secret:fields.has('secret')})){form.current?.close();el.reset();}
-      }}>
-        <h2>교육 소식 글쓰기</h2>
-        <select aria-label="글 구분" className="inp" value={cat} onChange={e=>setCat(e.target.value as NewsPost['cat'])}>
-          {categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}
-        </select>
-        <input name="title" className="inp" placeholder="제목" aria-label="제목" maxLength={160} required/>
-        <textarea className="inp" rows={8} name="body" aria-label="내용" placeholder="내용을 입력하세요." required maxLength={20000}/>
-        {cat==='공지'||cat==='이벤트'?<p>로그인하지 않은 방문자도 읽을 수 있습니다.</p>:
-          <label><input type="checkbox" name="secret"/> 비밀글 · 작성자와 직원만 열람</label>}
-        {admin&&<label><input type="checkbox" name="pinned"/> 상단 고정</label>}
-        {status}
-        <div className="news-tools"><button className="btn-line" disabled={busy} type="button" onClick={()=>{form.current?.close();setMessage('');}}>취소</button>
-          <button className="btn-red" disabled={busy}>{busy?'저장 중…':'등록'}</button></div>
-      </form>
-    </dialog>}
+    {binding&&writing&&<NewsComposer admin={admin} author={author??'멤버'} submit={submit} busy={busy}
+      message={message} error={setMessage} close={()=>{setMessage('');setWriting(false);}}/>}
   </>;
 }
