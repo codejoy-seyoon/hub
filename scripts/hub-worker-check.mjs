@@ -99,6 +99,9 @@ try{
   }
   const calendar=await check('/training/schedule',200);
   assert.ok(calendar.includes('6월 2일 강좌 2개')&&calendar.includes('달력 보기')&&!calendar.includes('뉴스레터 발송'),'교육 달력에는 강좌만 노출');
+  for(const expected of ['트레이닝 주문 내역','트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','class="dow-row"','class="ev c-red"','class="mobile-count ']){
+    assert.ok(calendar.includes(expected),'교육 달력의 기존 일정 표시와 개편된 상단 유지 '+expected);
+  }
   const course=await check('/training/t1',200);
   assert.ok(course.includes('마포 챕터 미팅')&&course.includes('모의회원')&&course.includes('data-hub-nav="true"'),'강좌 상세의 공통 메뉴 유지');
   const filtered=await check('/orders?service=training',200);
