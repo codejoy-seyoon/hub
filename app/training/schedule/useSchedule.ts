@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {mergeEvents,type CalendarData,type ScheduleRecord} from '@/lib/training/calendar';
 
-export function useSchedule(initial:CalendarData){
+export function useSchedule(initial:CalendarData,refreshEnabled=true){
   const [data,setData]=useState(initial);
   const revision=useRef(0);
   async function reload(signal?:AbortSignal){
@@ -18,13 +18,14 @@ export function useSchedule(initial:CalendarData){
       }
     }
   useEffect(()=>{
+    if(!refreshEnabled)return;
     const controller=new AbortController();
     const refresh=()=>void reload(controller.signal);
     const timer=window.setInterval(refresh,15000);
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
     return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
-  },[]);
+  },[refreshEnabled]);
   function apply(row:ScheduleRecord){
     revision.current++;
     setData(prev=>({...prev,items:mergeEvents(prev.items,[row])}));

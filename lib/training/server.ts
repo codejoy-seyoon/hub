@@ -83,8 +83,7 @@ const base=TRAININGS.map(t=>{
     start,end,course:courseNames[group]??'기본',price:t.price,capacity:t.capacity};
 });
 
-export async function publicSchedule():Promise<CalendarData>{
-  const store=scheduleStore();
+export async function publicSchedule(store=scheduleStore()):Promise<CalendarData>{
   if(!store)return {items:base,counts:null};
   try {
     const items=mergeEvents(base,await readRecords(store));
@@ -95,7 +94,7 @@ export async function publicSchedule():Promise<CalendarData>{
 
 export async function readCalendar(){
   const store=scheduleStore();
-  const [initial,staff]=await Promise.all([publicSchedule(),store?calendarStaff(store).catch(()=>null):null]);
+  const [initial,staff]=await Promise.all([publicSchedule(store),store?calendarStaff(store).catch(()=>null):null]);
   const binding=!initial.unavailable&&staff?.status===200?staff.binding:undefined;
   return {initial,binding};
 }

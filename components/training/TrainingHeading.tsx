@@ -5,7 +5,7 @@ import {usePathname} from 'next/navigation';
 import s from './heading.module.css';
 
 const sections=[
-  ['/training','트레이닝 홈'],['/training/programs','강좌 목록'],['/training/news','교육 소식'],
+  ['/training','트레이닝 홈'],['/training/programs','교육 과정'],['/training/news','교육 소식'],
   ['/training/schedule','교육 일정'],
 ] as const;
 

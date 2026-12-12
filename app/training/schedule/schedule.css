@@ -93,15 +93,6 @@
 .cal-page .categories input{appearance:none;width:17px;height:17px;border-radius:4px;background:none;border:2px solid var(--marker);cursor:pointer}
 .cal-page .categories input:checked{background:var(--marker)}
 .cal-page .categories input:checked::after{content:"";display:block;width:6px;height:10px;transform:translate(4px,0px) rotate(45deg);border:solid white;border-width:0 2px 2px 0}
-:is(.cal-page,.schedule-detail) .c-red{--marker:#ad215e;--pale:#f9d6e5}
-:is(.cal-page,.schedule-detail) .c-green{--marker:#68c74e;--pale:#dbf3cd}
-:is(.cal-page,.schedule-detail) .c-yellow{--marker:#f8cb41;--pale:#fff1bd}
-:is(.cal-page,.schedule-detail) .c-orange{--marker:#ff9f3b;--pale:#ffe5c7}
-:is(.cal-page,.schedule-detail) .c-sky{--marker:#00b5f1;--pale:#c9f1ff}
-:is(.cal-page,.schedule-detail) .c-purple{--marker:#cc83de;--pale:#f2dcf8}
-:is(.cal-page,.schedule-detail) .c-pink{--marker:#f828c8;--pale:#ffd8f6}
-:is(.cal-page,.schedule-detail) .c-blue{--marker:#5556f5;--pale:#dddeff}
-:is(.cal-page,.schedule-detail) .c-neutral{--marker:#7b8493;--pale:#e6ebf2}
 .cal-page .cal{
   grid-area:2/2;position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;
   border:1px solid var(--edge);background:white;border-radius:26px

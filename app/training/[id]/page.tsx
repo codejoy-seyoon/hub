@@ -1,16 +1,19 @@
 import Link from "next/link";
 import {publicSchedule} from "@/lib/training/server";
+import {programListUrl} from "@/lib/training/calendar";
 import { notFound,redirect } from "next/navigation";
 import { getTraining, trainingImg, trainingPast } from "@/lib/data/trainings";
 import { won } from "@/lib/format";
 import { HubShell } from "@/components/HubShell";
 
 export default async function TrainingDetailPage({
-  params,
+  params,searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{course?:string}>;
 }) {
   const { id } = await params;
+  const {course}=await searchParams;
   if(process.env.BNI_HUB_APP==='1'){
     const schedule=await publicSchedule();
     const event=schedule.items.find(t=>t.id===id);
@@ -47,10 +50,10 @@ export default async function TrainingDetailPage({
           </dl>
 
           <Link
-            href={past?"/training/programs":`/training/checkout?trainingId=${t.id}`}
+            href={past?programListUrl(course):`/training/checkout?trainingId=${t.id}`}
             className="mt-7 inline-flex h-13 w-full items-center justify-center rounded-xl bg-bni-ink py-3.5 font-bold text-white transition hover:opacity-90"
           >
-            {past?"강좌 목록으로 돌아가기":"수강 신청하기"}
+            {past?"교육 과정으로 돌아가기":"수강 신청하기"}
           </Link>
         </div>
       </div>

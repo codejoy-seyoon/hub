@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 export const courseNames = ['필수','기본','심화','리더','워크샵','포럼','특강','이달의 트레이닝'] as const;
+export function programListUrl(course?:string|null){
+  const selected=courseNames.find(name=>name===course);
+  return '/training/programs'+(selected?'?course='+encodeURIComponent(selected):'');
+}
 export const categories = courseNames.map((name,i) => ({
   name, color:['c-red','c-green','c-yellow','c-orange','c-sky','c-purple','c-pink','c-blue'][i],
 }));

@@ -6,7 +6,7 @@ import styles from "./TrainingShell.module.css";
 const navigation = [
   { href: "/training", label: "트레이닝 홈" },
   { href: "/training/schedule", label: "교육 일정" },
-  { href: "/training/programs", label: "강좌 목록" },
+  { href: "/training/programs", label: "교육 과정" },
   { href: "/training/news", label: "교육 소식" },
 ];
 

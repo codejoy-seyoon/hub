@@ -140,7 +140,7 @@ try{
     }
     if(path.startsWith('/training')){
       const tabs=header.match(/<nav\b[^>]*data-training-tabs[^>]*>[\s\S]*?<\/nav>/)?.[0]??'';
-      for(const label of ['트레이닝 홈','강좌 목록','교육 소식','교육 일정'])assert.ok(tabs.includes('>'+label+'</a>'),path+' 상단 '+label);
+      for(const label of ['트레이닝 홈','교육 과정','교육 소식','교육 일정'])assert.ok(tabs.includes('>'+label+'</a>'),path+' 상단 '+label);
       assert.ok(tabs.split('<a ').some(link=>link.includes('aria-current="page"')&&link.includes('href="'+path+'"')),path+' 현재 항목');
       assert.ok(!view.includes('트레이닝 주문 내역')&&!view.includes('>트레이닝</h1>')&&!view.includes('트레이닝 메뉴 열기'),path+' 중복 제목 및 버튼 제거');
     }else assert.ok(!header.includes('data-training-tabs'),path+' 공통 상단 유지');
@@ -153,7 +153,7 @@ try{
   assert.ok(trainers.includes('모의회원')&&trainers.includes('data-training-tabs')&&trainers.includes('<h1>담당 트레이너</h1>'),'담당 트레이너 소개와 공통 메뉴');
   const profile=trainers.match(/<article\b[^>]*>[\s\S]*?<\/article>/g)?.find(item=>item.includes('박서연'))??'';
   assert.ok(profile.includes('트레이너')&&profile.includes('href="/training/t2"')&&profile.includes('href="/training/t7"')&&!profile.includes('href="/training/t1"'),'한 담당자의 강좌만 모아서 상세로 연결');
-  for(const expected of ['트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','미니 달력','이전 달','다음 달','강좌 검색','목록으로 보기','class="dow-row"','class="ev c-red"','class="mobile-count ']){
+  for(const expected of ['트레이닝 내용','교육 과정','교육 소식','달력 표시 단위','미니 달력','이전 달','다음 달','강좌 검색','목록으로 보기','class="dow-row"','class="ev c-red"','class="mobile-count ']){
     assert.ok(calendar.includes(expected),'교육 달력의 기존 일정 표시와 개편된 상단 유지 '+expected);
   }
   const filters=calendar.match(/<fieldset[^>]*>\s*<legend>교육 과정<\/legend>([\s\S]*?)<\/fieldset>/)?.[1]??'';
@@ -166,6 +166,18 @@ try{
   const mapo=await check('/training/schedule?region=mapo',200);
   assert.ok(mapo.includes('마포 챕터 미팅')&&!mapo.includes('서초 오리엔테이션'),'마포 캘린더는 해당 지역 강좌만 표시');
   const course=await check('/training/t1',200);
+  const programs=async name=>{
+    const html=await check('/training/programs'+(name?'?course='+encodeURIComponent(name):''),200);
+    return html.match(/<main id="training-main"[^>]*>([\s\S]*?)<\/main>/)?.[1]??'';
+  };
+  const catalog=await programs();
+  const controls=catalog.match(/aria-label="교육 과정 선택">([\s\S]*?)<\/div>/)?.[1]??'';
+  assert.deepEqual([...controls.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(m=>m[1].replace(/<[^>]+>/g,'').trim()),
+    ['전체','필수','기본','심화','리더','워크샵','포럼','특강','이달의 트레이닝'],'달력과 같은 교육 과정 순서');
+  assert.equal((catalog.match(/<h3>/g)??[]).length,15,'전체 교육을 한 번씩 표시');
+  const required=await programs('필수');
+  assert.ok(required.includes('신규 멤버 교육')&&!required.includes('마포 챕터 미팅'),'선택한 과정만 표시');
+  assert.ok((await programs('이달의 트레이닝')).includes('등록된 교육이 없습니다'),'빈 과정 안내');
   assert.ok(course.includes('마포 챕터 미팅')&&course.includes('모의회원')&&course.includes('data-hub-nav="true"'),'강좌 상세의 공통 메뉴 유지');
   const api='/api/training/schedule';
   const id='7a1141af-f193-4ee8-80c5-e788e8c43581';
@@ -273,6 +285,7 @@ try{
   await check(privatePath,201,{method:'POST',headers:draftHeaders,body:JSON.stringify({id,content:{...draft,title:'비공개 초안'}})});
   assert.ok((await check(privatePath,200,{headers:draftHeaders})).includes('비공개 초안'));
   assert.ok(!(await check(api,200)).includes('비공개 초안'));
+  assert.ok(!(await programs()).includes('비공개 초안'),'과정에 임시저장 노출 금지');
   await write('POST',{id,content:draft},409,'wrong');
   await write('POST',{id,content:{...draft,count:9}},400);
   await write('POST',{id,content:{...draft,url:'www.hub-bnikorea.com'},source:{id,revision:1}},201);
@@ -280,7 +293,9 @@ try{
   assert.equal(draftRow.content,null);
   await write('POST',{id,content:draft},409);
   assert.ok((await check('/training/schedule/'+id,200)).includes('직원 강좌'));
-  await write('PATCH',{id,revision:1,content:{...draft,title:'변경된 일정'}},200);
+  assert.ok((await programs('기본')).includes('직원 강좌'),'직원이 게시한 일정도 과정에 포함');
+  await write('PATCH',{id,revision:1,content:{...draft,title:'변경된 일정',course:'리더'}},200);
+  assert.ok(!(await programs('기본')).includes('변경된 일정')&&(await programs('리더')).includes('변경된 일정'),'편집한 과정으로 이동');
   await write('DELETE',{id,revision:1},409);
   staffActive=false;
   await write('DELETE',{id,revision:2},403);
@@ -288,6 +303,7 @@ try{
   staffActive=true;
   await write('DELETE',{id,revision:2},200);
   assert.ok(!(await check(api,200)).includes('변경된 일정'));
+  assert.ok(!(await programs()).includes('변경된 일정'),'삭제한 교육 제외');
   staffActive=false;
   const filtered=await check('/orders?service=training',200);
   assert.ok(filtered.includes('3,000원')&&!filtered.includes('5,000원'),'트레이닝 주문 필터');

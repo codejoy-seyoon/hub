@@ -22,7 +22,7 @@ export function ScheduleDetail({id,initial,binding,back,download}:{id:string;dow
     if(row.content){apply(row);setUpdated('수정 사항을 저장했습니다.');router.refresh();}
     else {router.replace(back);router.refresh();}
   }
-  const returnLink=<Link className={s.back} href={back}>← 교육 일정</Link>;
+  const returnLink=<Link className={s.back} href={back}>← {back.startsWith('/training/programs')?'교육 과정':'교육 일정'}</Link>;
   if(!item)return <main className={s.page}>{returnLink}<h1>일정을 찾을 수 없습니다.</h1></main>;
   const range=item.date===item.endDate?fullLabel(item.date)+' · '+eventTime(item):
     fullLabel(item.date)+(item.allDay?'':' '+item.start)+' – '+fullLabel(item.endDate)+(item.allDay?' · 종일':' '+item.end);
