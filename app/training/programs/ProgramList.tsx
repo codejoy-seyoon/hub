@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import heading from '@/components/training/heading.module.css';
 import {getTraining,trainingImg,trainingPast} from '@/lib/data/trainings';
 import {
   attachmentUrl,attendees,categories,eventTime,programListUrl,registrationState,
@@ -49,6 +50,18 @@ export default function ProgramList({initial,live}:{initial:CalendarData;live:bo
   const {data,reload}=useSchedule(initial,live);
   const filter=useSearchParams().get('course');
   const selected=categories.find(c=>c.name===filter)?.name;
+  const tabs=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const row=tabs.current;
+    const active=row?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    if(!row||!active)return;
+    const center=()=>{
+      row.scrollLeft=active.offsetLeft+(active.offsetWidth-row.clientWidth)/2;
+    };
+    const observer=new ResizeObserver(center);
+    observer.observe(row);
+    return ()=>observer.disconnect();
+  },[selected]);
   const groups=categories.filter(c=>!selected||c.name===selected).map(c=>{
     const items=data.items.filter(item=>item.course===c.name)
       .sort((a,b)=>Number(trainingPast(a.endDate))-Number(trainingPast(b.endDate)));
@@ -59,12 +72,10 @@ export default function ProgramList({initial,live}:{initial:CalendarData;live:bo
     if(course!==selected)window.history.replaceState(null,'',programListUrl(course));
   }
   return <div className={s.catalog}>
-    <div className={s.filters} role="group" aria-label="교육 과정 선택">
+    <div className={heading.courseTabs} ref={tabs} role="group" aria-label="교육 과정 선택">
       <button type="button" aria-pressed={!selected} onClick={()=>selectCourse()}>전체</button>
-      {categories.map(c=><button type="button" key={c.name} className={c.color}
-        aria-pressed={selected===c.name} onClick={()=>selectCourse(c.name)}>
-        <span className={s.dot} aria-hidden="true"/>{c.name}
-      </button>)}
+      {categories.map(c=><button type="button" key={c.name}
+        aria-pressed={selected===c.name} onClick={()=>selectCourse(c.name)}>{c.name}</button>)}
     </div>
     <p className="sr-only" aria-live="polite">{selected??'전체'} 교육 {total}개</p>
     {data.unavailable&&<p className={s.notice} role="status">교육 일정을 불러오지 못했습니다. <button onClick={()=>void reload()}>다시 시도</button></p>}

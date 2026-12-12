@@ -10,7 +10,7 @@ export default async function TrainingPage() {
   const store=scheduleStore();
   const initial=await publicSchedule(store);
   return <TrainingShell>
-    <main id="training-main" className="mx-auto max-w-6xl px-5 pt-6 pb-12">
+    <main id="training-main" className="mx-auto max-w-6xl px-5 pb-12">
       <h1 className="sr-only">교육 과정</h1>
       <ProgramList initial={initial} live={!!store} />
     </main>
