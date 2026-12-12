@@ -175,7 +175,12 @@ try{
   assert.deepEqual([...controls.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(m=>m[1].replace(/<[^>]+>/g,'').trim()),
     ['전체','필수','기본','심화','리더','워크샵','포럼','특강','이달의 트레이닝'],'달력과 같은 교육 과정 순서');
   assert.equal((catalog.match(/<h3>/g)??[]).length,15,'전체 교육을 한 번씩 표시');
+  assert.equal((catalog.match(/data-tile="feature"/g)??[]).length,1,'첫 화면에 큰 이달의 트레이닝 한 칸');
+  assert.equal((catalog.match(/data-tile="wide"/g)??[]).length,2,'특강은 가로로 넓게');
+  assert.equal((catalog.match(/과정만 보기"/g)??[]).length,15,'사진마다 과정 선택 링크');
+  assert.ok(catalog.includes('새 일정 준비 중')&&catalog.includes('href="/training/schedule"'),'지정 강의가 없으면 달력 안내');
   const required=await programs('필수');
+  assert.ok(!required.includes('data-tile="feature"')&& !required.includes('data-tile="wide"'),'개별 과정 탭은 기본 크기 유지');
   assert.ok(required.includes('신규 멤버 교육')&&!required.includes('마포 챕터 미팅'),'선택한 과정만 표시');
   assert.ok((await programs('이달의 트레이닝')).includes('등록된 교육이 없습니다'),'빈 과정 안내');
   assert.ok(course.includes('마포 챕터 미팅')&&course.includes('모의회원')&&course.includes('data-hub-nav="true"'),'강좌 상세의 공통 메뉴 유지');
@@ -304,9 +309,14 @@ try{
   await write('DELETE',{id,revision:2},403);
   await write('PATCH',{id,revision:2,content:draft},403);
   staffActive=true;
-  await write('DELETE',{id,revision:2},200);
+  await write('PATCH',{id,revision:2,content:{...draft,title:'이달의 강의 검증',course:'이달의 트레이닝',date:'2099-01-08',endDate:'2099-01-08'}},200);
+  const promoted=await programs();
+  assert.match(promoted,/<article[^>]*data-tile="feature"[^>]*>.*?이달의 강의 검증.*?<\/article>/s);
+  assert.ok(!promoted.includes('새 일정 준비 중')&&(promoted.match(/이달의 강의 검증/g)??[]).length===1,'이달의 강의는 한 번만 게시');
+  await write('DELETE',{id,revision:3},200);
   assert.ok(!(await check(api,200)).includes('변경된 일정'));
-  assert.ok(!(await programs()).includes('변경된 일정'),'삭제한 교육 제외');
+  const removed=await programs();
+  assert.ok(!removed.includes('이달의 강의 검증')&&removed.includes('새 일정 준비 중'),'삭제한 교육 제외 및 안내 복구');
   staffActive=false;
   const filtered=await check('/orders?service=training',200);
   assert.ok(filtered.includes('3,000원')&&!filtered.includes('5,000원'),'트레이닝 주문 필터');

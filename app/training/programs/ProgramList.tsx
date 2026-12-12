@@ -14,49 +14,72 @@ import s from './programs.module.css';
 
 const states={past:'지난 교육',pending:'신청 준비 중',full:'신청 마감',open:'신청 가능'};
 const options=[{key:'',name:'전체'},...categories.map(({name})=>({key:name,name}))];
+const monthly='이달의 트레이닝';
+const trainingPoster=trainingImg('photo-1543269865-cbf427effbad',1500);
 
-function ProgramCard({item,count,course}:{item:CalendarEvent;count:number|null;course?:string}){
+function OpenArrow(){
+  return <span className={s.arrow} aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 12h18M13 4l8 8-8 8"/>
+    </svg>
+  </span>;
+}
+
+function MonthlyPreview(){
+  return <Link href="/training/schedule" prefetch={false} className={s.preview} data-tile="feature">
+    <div className={s.cover} style={{backgroundImage:'url("'+trainingPoster+'")'}}/>
+    <div className={s.info}>
+      <h2>{monthly}</h2>
+      <p>새 일정 준비 중</p>
+      <span>교육 일정 보기 <OpenArrow/></span>
+    </div>
+  </Link>;
+}
+
+function ProgramCard({item,count,course,featured=false}:{item:CalendarEvent;count:number|null;course?:string;featured?:boolean}){
   const [failed,setFailed]=useState('');
+  const wide=!course&&(item.course==='특강'||item.course===monthly);
   const photo=item.attachments?.find(file=>file.image);
-  const image=photo?attachmentUrl(item.id,photo.id):trainingImg(getTraining(item.id)?.img??'');
+  const image=photo?attachmentUrl(item.id,photo.id):trainingImg(getTraining(item.id)?.img??'',wide?1200:600);
+  const src=failed===trainingPoster?'':image&&failed!==image?image:featured?trainingPoster:'';
+  const color=categories.find(c=>c.name===item.course)?.color??'c-neutral';
   const state=trainingPast(item.endDate)?'past':registrationState(item,count);
   const query=course?'course='+encodeURIComponent(course):'';
   const href=item.revision>0?'/training/schedule/'+item.id+'?from=programs'+(query?'&'+query:''):
     '/training/'+item.id+(query?'?'+query:'');
   const dates=item.date+(item.endDate===item.date?'':' – '+item.endDate);
-  return <Link href={href} prefetch={false} className={s.card}>
+  return <article className={s.card+' '+color} data-tile={featured?'feature':wide?'wide':'regular'}>
     <div className={s.cover}>
-      {image&&failed!==image?
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" loading="lazy" onError={()=>setFailed(image)} />:
-        <div className={s.placeholder} aria-hidden="true">
-          <span>{item.course}</span>
-          <strong>{Number(item.date.slice(5,7))}월 {Number(item.date.slice(8))}일</strong>
-        </div>}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src&&<img src={src} alt="" loading={featured?'eager':'lazy'} onError={()=>setFailed(src)} />}
+    </div>
+    <div className={s.labels}>
+      {course?<span className={s.category}>{item.course}</span>:
+        <Link href={programListUrl(item.course)} prefetch={false} className={s.category} aria-label={item.course+' 과정만 보기'}>{item.course}</Link>}
       <span className={s.state} data-state={state}>{states[state]}</span>
     </div>
     <div className={s.info}>
       <p className={s.date}>{dates} · {eventTime(item)}</p>
-      <h3>{item.title}</h3>
+      <h3><Link href={href} prefetch={false}>{item.title}</Link></h3>
       <p className={s.who}>{[item.chapter,item.who].filter(Boolean).join(' · ')}</p>
       <div className={s.foot}>
         <strong>{item.price===null?'수강료 미정':item.price===0?'무료':item.price.toLocaleString('ko-KR')+'원'}</strong>
         {state!=='past'&&count!==null&&item.capacity!==null&&<span>신청 {count} / {item.capacity}명</span>}
+        {!course&&<OpenArrow/>}
       </div>
     </div>
-  </Link>;
+  </article>;
 }
 
 export default function ProgramList({initial,live}:{initial:CalendarData;live:boolean}){
   const {data,reload}=useSchedule(initial,live);
   const filter=useSearchParams().get('course');
   const selected=categories.find(c=>c.name===filter)?.name;
-  const groups=categories.filter(c=>!selected||c.name===selected).map(c=>{
-    const items=data.items.filter(item=>item.course===c.name)
-      .sort((a,b)=>Number(trainingPast(a.endDate))-Number(trainingPast(b.endDate)));
-    return {...c,items};
-  }).filter(c=>c.items.length);
-  const total=groups.reduce((sum,group)=>sum+group.items.length,0);
+  // 달력의 날짜 순서를 유지하고 지난 일정은 뒤로 보낸다.
+  const items=data.items.filter(item=>!selected||item.course===selected)
+    .sort((a,b)=>Number(trainingPast(a.endDate))-Number(trainingPast(b.endDate)));
+  const featured=!selected&&items.find(item=>item.course===monthly&&!trainingPast(item.endDate));
+  const total=items.length;
   function selectCourse(course?:string){
     if(course!==selected)window.history.replaceState(null,'',programListUrl(course));
   }
@@ -69,11 +92,10 @@ export default function ProgramList({initial,live}:{initial:CalendarData;live:bo
       <p>등록된 교육이 없습니다.</p>
       {selected&&<button onClick={()=>selectCourse()}>전체 교육 보기</button>}
     </div>}
-    {groups.map(group=><section key={group.name} className={group.color} aria-label={group.name}>
-      <h2 className={s.sectionTitle}><span className={s.dot} aria-hidden="true"/>{group.name}<small>{group.items.length}</small></h2>
-      <div className={s.cards}>
-        {group.items.map(item=><ProgramCard key={item.id} item={item} count={attendees(data,item.id)} course={selected}/>)}
-      </div>
-    </section>)}
+    {total>0&&<section className={selected?s.cards:s.gallery} aria-label={selected??'전체 교육'}>
+      {featured?<ProgramCard key={featured.id} item={featured} count={attendees(data,featured.id)} featured/>:
+        !selected&&!data.unavailable&&<MonthlyPreview/>}
+      {items.map(item=>item!==featured&&<ProgramCard key={item.id} item={item} count={attendees(data,item.id)} course={selected}/>)}
+    </section>}
   </div>;
 }
