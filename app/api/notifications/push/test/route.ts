@@ -26,5 +26,5 @@ export async function POST(req:Request){
     state:result==='retry'||result==='disabled'?'review':result,updated_at:new Date().toISOString(),
   }).eq('id',data.job).eq('state','working').eq('tries',data.attempt??1).select('id').single();
   if(saved.error)return reply(503,'review');
-  return reply(200,result);
+  return Response.json({result,notificationId:data.notification},{headers:privateHeaders});
 }

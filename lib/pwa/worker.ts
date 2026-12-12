@@ -35,9 +35,27 @@ self.addEventListener('push', event => {
   let item;
   try { item = event.data.json(); } catch { return; }
   if (!item || !/^[0-9a-f-]{36}$/i.test(item.id) || typeof item.title !== 'string' || typeof item.body !== 'string') return;
-  event.waitUntil(self.registration.showNotification(item.title, {
-    body: item.body, icon: '/pwa/icon-192.png', tag: 'hub-' + item.id, data: {id:item.id},
-  }));
+  event.waitUntil((async () => {
+    let requested = false;
+    try {
+      await self.registration.showNotification(item.title, {
+        body: item.body, icon: '/pwa/icon-192.png', tag: 'hub-' + item.id, data: {id:item.id},
+      });
+      requested = true;
+    } finally {
+      // 열린 알림센터에서만 대조한다. 본문과 회원 정보는 보내거나 기록하지 않는다.
+      if (self.location.hostname === 'bni-hub-test.hq-a48.workers.dev') {
+        try {
+          for (const client of await self.clients.matchAll({type:'window'})) {
+            const url = new URL(client.url);
+            if (url.origin === self.location.origin && url.pathname === '/notifications') {
+              client.postMessage({type:'HUB_PUSH_RECEIPT', id:item.id, requested});
+            }
+          }
+        } catch { /* 수신 상태를 전하지 못해도 알림 표시 결과는 유지한다. */ }
+      }
+    }
+  })());
 });
 self.addEventListener('notificationclick', event => {
   if (!activeHost) return;

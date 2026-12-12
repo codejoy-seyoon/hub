@@ -17,6 +17,20 @@ export default function NotificationTools(){
   const [busy,setBusy]=useState(false);
   const [authorizing,setAuthorizing]=useState(false);
   const [note,setNote]=useState('');
+  const [testId,setTestId]=useState('');
+  const [receipt,setReceipt]=useState<{id:string;requested:boolean}|null>(null);
+  useEffect(()=>{
+    if(!('serviceWorker' in navigator))return;
+    const receive=(event:MessageEvent)=>{
+      const data=event.data;
+      if(event.source===navigator.serviceWorker.controller&&data?.type==='HUB_PUSH_RECEIPT'&&
+        typeof data.id==='string'&&typeof data.requested==='boolean'){
+        setReceipt({id:data.id,requested:data.requested});
+      }
+    };
+    navigator.serviceWorker.addEventListener('message',receive);
+    return ()=>navigator.serviceWorker.removeEventListener('message',receive);
+  },[]);
   const [supported,setSupported]=useState(false);
   useEffect(()=>{
     let alive=true;
@@ -38,17 +52,21 @@ export default function NotificationTools(){
     return ()=>{alive=false;};
   },[]);
   async function trial(){
+    if(busy)return;
+    setReceipt(null);setTestId('');
     setBusy(true);
     try{
       const response=await fetch(devices+'/test',{method:'POST',headers:{'x-hub-test':'self'}});
       const result=await response.json();
       setSettings(prev=>prev?{...prev,trial:false}:null);
+      if(result.notificationId)setTestId(result.notificationId);
       setNote(result.result==='accepted'?'푸시 서비스에서 테스트 1건을 접수했습니다. 기기 알림을 확인해 주세요.':result.result==='done'?'이미 테스트를 진행했습니다.':'푸시 접수가 확인되지 않았습니다. 알림함에 글이 표시되더라도 기기 수신 여부는 별도로 확인해 주세요.');
     }catch{setNote('테스트 결과를 확인하지 못했습니다. 발송 내역을 확인해 주세요.');}
     finally{setBusy(false);}
   }
   async function toggle(){
     if(busy||!settings)return;
+    setTestId('');
     setBusy(true);setNote('');
     try{
       if(active||settings.endpointHash){
@@ -97,8 +115,12 @@ export default function NotificationTools(){
     :settings.trial&&active?'아래 버튼으로 이 기기에만 테스트 알림을 보낼 수 있습니다.'
     :settings.trial?'먼저 알림을 켜고 브라우저에서 허용하면 테스트 버튼이 나타납니다.'
     :!settings.canSend?'직원용 발송은 미리보기로만 동작합니다.':'이 기기에서 결제·예약과 공지 알림을 받습니다.';
+  const feedback=testId&&receipt?.id===testId
+    ?receipt.requested?'이 브라우저가 테스트 알림을 받고 기기에 표시를 요청했습니다. 팝업이 보이지 않으면 기기의 알림 설정을 확인해 주세요.'
+      :'이 브라우저가 테스트 알림을 받았지만 표시 요청에 실패했습니다.'
+    :note||hint;
   return <section className={s.tools} aria-label="푸시 알림 설정">
-    <div className={s.line}><div><strong>이 기기의 푸시 알림 · {state}</strong><p role="status">{note||hint}</p></div>
+    <div className={s.line}><div><strong>이 기기의 푸시 알림 · {state}</strong><p role="status">{feedback}</p></div>
       <button type="button" disabled={busy||(!settings.endpointHash&&(!supported||!settings.publicKey))}
         aria-pressed={active} onClick={()=>void toggle()}>{authorizing?'허용 대기 중':busy?'처리 중':settings.endpointHash?(active?'알림 끄기':'등록 해제'):'알림 켜기'}</button>
     </div>

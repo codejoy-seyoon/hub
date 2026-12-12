@@ -35,7 +35,7 @@ test('설치 아이콘의 실제 크기와 시작 주소가 manifest와 일치�
   assert.equal(apple.width, 180);
 });
 
-async function worker(host = 'hub.bnikorea.com') {
+async function worker(host = 'hub.bnikorea.com', windows=[], fail=false) {
   const module = { exports: {} };
   const compiled = ts.transpileModule(await readFile('lib/pwa/worker.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   vm.runInNewContext(compiled, { module, exports: module.exports, require: () => config });
@@ -56,8 +56,8 @@ async function worker(host = 'hub.bnikorea.com') {
   };
   vm.runInNewContext(module.exports.hubWorkerSource, {
     self: { location: new URL(origin), addEventListener: (name, fn) => { handlers[name] = fn; },
-      registration:{showNotification:async(title,options)=>calls.push({title,options})},
-      clients: { claim: async () => { claimed++; },openWindow:async url=>calls.push({url}) }, skipWaiting: () => { skipped++; } },
+      registration:{showNotification:async(title,options)=>{if(fail)throw new Error('blocked');calls.push({title,options});}},
+      clients: { matchAll:async()=>windows,claim: async () => { claimed++; },openWindow:async url=>calls.push({url}) }, skipWaiting: () => { skipped++; } },
     caches, URL, Response, Request: class extends Request { constructor(url, init) { super(new URL(url, origin), init); } },
     fetch: async (request, init) => { calls.push({ request, init }); if (offline) throw new Error('offline'); return new Response('실시간 서버 내용'); },
   });
@@ -69,6 +69,19 @@ async function worker(host = 'hub.bnikorea.com') {
   }
   return { handlers, stores, calls, lifecycle, fetchPath, setOffline: value => { offline = value; }, counters: () => ({ claimed, skipped }) };
 }
+
+test('테스트 알림센터에만 표시 요청 결과를 전달하고 원문은 제외한다',async()=>{
+  const host='bni-hub-test.hq-a48.workers.dev',id='00000000-0000-4000-8000-000000000133';
+  for(const fail of [false,true]){
+    const reports=[];
+    const w=await worker(host,[host+'/notifications',host+'/orders','example.org/notifications']
+      .map(url=>({url:'https://'+url,postMessage:data=>reports.push({...data})})),fail);
+    let result;
+    w.handlers.push({data:{json:()=>({id,title:'제목',body:'비공개'})},waitUntil:p=>{result=p;}});
+    if(fail)await assert.rejects(result,/blocked/);else await result;
+    assert.deepEqual(reports,[{type:'HUB_PUSH_RECEIPT',id,requested:!fail}]);
+  }
+});
 
 test('푸시 알림을 표시하고 눌렀을 때 서버의 본인 확인 경로만 연다',async()=>{
   const id='00000000-0000-4000-8000-000000000131';

@@ -37,10 +37,16 @@ async function handle(req:Request){
       trial=allowed&&used.data?.length===0;
       const prior=used.data?.[0];
       if(allowed&&data?.id&&existing&&prior?.author===user&&prior.signature===digest(existing)){
-        const pending=await store.db.from('hub_delivery_jobs_test').select('id,hub_notifications!inner(event_id)')
-          .eq('device_id',data.id).eq('channel','push').eq('tries',1).eq('state','retry')
+        const previous=await store.db.from('hub_delivery_jobs_test').select('state,tries,hub_notifications!inner(event_id)')
+          .eq('device_id',data.id).eq('channel','push')
           .eq('hub_notifications.event_id','test:push:131').maybeSingle();
-        retry=!!pending.data;
+        retry=previous.data?.state==='retry'&&previous.data.tries===1;
+        if(previous.data?.state==='accepted'){
+          const grant=await store.db.from('hub_campaigns_test').select('id').eq('author',user)
+            .eq('segment','device-test').eq('signature',prior.signature).eq('recipients',0)
+            .gte('created_at',new Date(Date.now()-15*60_000).toISOString()).maybeSingle();
+          trial=!!grant.data;
+        }
       }
     }
     return reply({trial:trial||retry,retry,
