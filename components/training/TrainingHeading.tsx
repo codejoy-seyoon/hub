@@ -12,9 +12,9 @@ const sections=[
 export function TrainingTabs(){
   const path=usePathname();
   if(path!=='/training'&&!path.startsWith('/training/'))return null;
-  const active=sections.find(([href])=>path===href)?.[0]??'/training/programs';
+  const active=path==='/training/trainers'?'/training/schedule':sections.find(([href])=>path===href)?.[0]??'/training/programs';
   return <nav className={s.tabs} data-training-tabs aria-label="트레이닝 내용">
-    {sections.map(([href,label])=><Link href={href} key={href} aria-current={active===href?'page':undefined}>{label}</Link>)}
+    {sections.map(([href,label])=><Link href={href} key={href} aria-current={path===href?'page':active===href?'location':undefined}>{label}</Link>)}
   </nav>;
 }
 

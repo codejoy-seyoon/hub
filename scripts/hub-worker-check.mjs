@@ -113,7 +113,12 @@ try{
   }
   const calendar=await check('/training/schedule',200);
   assert.ok(calendar.includes('6월 2일 강좌 2개')&&calendar.includes('달력 보기')&&!calendar.includes('뉴스레터 발송'),'교육 달력에는 강좌만 노출');
-  assert.match(calendar,/aria-label="교육 소식 확인"[^>]*>[\s\S]*?<\/a>\s*<button[^>]*aria-label="강좌 검색"/,'교육 소식 확인이 검색 바로 앞에 위치');
+  assert.match(calendar,/<a\b(?=[^>]*href="\/training\/trainers")[^>]*aria-label="담당 트레이너"[^>]*>[\s\S]*?<\/a>\s*<button[^>]*aria-label="강좌 검색"/,'담당 트레이너가 검색 바로 앞에 위치');
+  assert.ok(!calendar.includes('교육 소식 확인')&&calendar.includes('href="/training/news"'),'교육 소식은 상단 메뉴에서만 연결');
+  const trainers=await check('/training/trainers',200);
+  assert.ok(trainers.includes('모의회원')&&trainers.includes('data-training-tabs')&&trainers.includes('<h1>담당 트레이너</h1>'),'담당 트레이너 소개와 공통 메뉴');
+  const profile=trainers.match(/<article\b[^>]*>[\s\S]*?<\/article>/g)?.find(item=>item.includes('박서연'))??'';
+  assert.ok(profile.includes('트레이너')&&profile.includes('href="/training/t2"')&&profile.includes('href="/training/t7"')&&!profile.includes('href="/training/t1"'),'한 담당자의 강좌만 모아서 상세로 연결');
   for(const expected of ['트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','미니 달력','이전 달','다음 달','강좌 검색','목록으로 보기','class="dow-row"','class="ev c-red"','class="mobile-count ']){
     assert.ok(calendar.includes(expected),'교육 달력의 기존 일정 표시와 개편된 상단 유지 '+expected);
   }

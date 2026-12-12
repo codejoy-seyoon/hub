@@ -21,7 +21,7 @@ const categoryOf=(t:Training)=>categories.find(group=>group.ids.includes(t.id));
 const tone=(t:Training)=>categoryOf(t)?.color??'c-neutral';
 const labels = {month:'월',week:'주',day:'일'};
 const glyphs = {
-  news:'M5 5H20V20H5A2 2 0 0 1 3 18V9H5M6 5V18M10 9H16M10 13H16M10 17H14',
+  trainer:'M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4ZM11 10A2 2 0 1 1 7 10A2 2 0 1 1 11 10ZM6 16C6 12.8 12 12.8 12 16M15 10H18M15 14H17',
   arrow:'M5 12h14m-6-6 6 6-6 6',
   sidebar:'M4 4H20V20H4ZM10 4V20',
   calendar:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M8 14H10M14 14H16M8 17H10',
@@ -185,8 +185,8 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
           <span className="short-period">{view==='week'?days[0].slice(5).replace('-','/')+'–'+days[6].slice(5).replace('-','/'):
             view==='day'?dayLabel(selected):monthLabel(selected)}</span>
         </h2>
-        <Link className="news-link" href="/training/news" aria-label="교육 소식 확인" title="교육 소식 확인">
-          <Icon name="news"/><span>교육 소식 확인</span>
+        <Link className="trainer-link" href="/training/trainers" aria-label="담당 트레이너" title="담당 트레이너">
+          <Icon name="trainer"/><span>담당 트레이너</span>
         </Link>
         <button className="search-btn" aria-label="강좌 검색" onClick={()=>setSearch(true)}><Icon name="search"/></button>
         <div className="view-wrap">
