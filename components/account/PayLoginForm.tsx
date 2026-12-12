@@ -18,7 +18,8 @@ export default function PayLoginForm({ destination = 'notifications' }: {destina
       }
       form.reset();
       try{localStorage.setItem('hub-session-change',String(Date.now()));}catch{}
-      window.location.assign(afterLogin(destination));
+      // 앱이 마지막 화면을 복원할 때 이미 끝난 로그인 양식으로 돌아가지 않는다.
+      window.location.replace(afterLogin(destination));
     }catch{setError('연결을 확인한 뒤 다시 시도해 주세요.');}finally{setBusy(false);}
   }}>
     <label>BNI Pay 이메일<input name="email" type="email" autoComplete="username" required maxLength={254} /></label>

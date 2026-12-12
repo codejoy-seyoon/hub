@@ -11,6 +11,7 @@ const payUserId='fixture-member';
 const user={...payAuthIdentity(payUserId),app_metadata:{pay_user_id:payUserId},user_metadata:{},aud:'authenticated'};
 const seen=new Set();
 let active=true;
+let identityFailure=0;
 // 모든 외부 요청은 이 함수 안에서 끝난다. 회원·Pay·Supabase와 통신하지 않는다.
 let masterActive=false,staffActive=false,eventRow=null,postRow=null,draftRow=null;
 const signingKey=createECDH('prime256v1'),receiverKey=createECDH('prime256v1');
@@ -47,6 +48,7 @@ async function simulate(request){
     return Response.json({id:url.searchParams.get('id').slice(3)});
   }
   if(url.hostname==='pay.bnikorea.com'){
+    if(path==='/api/1.1/wf/hub_identity'&&identityFailure)return new Response(null,{status:identityFailure});
     if(path==='/api/1.1/wf/hub_login')return Response.json({status:'success',response:{
       token:'local-token-only-12345678',user_id:payUserId,expires:3600}});
     if(path==='/api/1.1/wf/hub_identity'&&request.headers.get('authorization')==='Bearer local-token-only-12345678')
@@ -126,13 +128,20 @@ const worker=new Miniflare(convertV4MiniflareOptions({workers:[{
   bindings:env,ratelimits:{HUB_LOGIN_LIMIT:{namespace_id:config.ratelimits[0].namespace_id,simple:config.ratelimits[0].simple}},outboundService:simulate,
 }]}));
 const jar=new Map();
+const persistent=new Set();
 async function check(path,status,options={}){
   const response=await worker.dispatchFetch('http://localhost'+path,{
     redirect:'manual',...options,headers:{cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),...options.headers},
   });
   const body=await response.text();
+  if(path==='/api/auth/session'){
+    assert.equal(body,'');
+    assert.match(response.headers.get('cache-control')??'',/no-store/);
+  }
   for(const cookie of response.headers.getSetCookie()){
     const pair=cookie.split(';')[0],split=pair.indexOf('='),key=pair.slice(0,split),value=pair.slice(split+1);
+    if(value&&/; Max-Age=[1-9]/i.test(cookie)&&/; Secure/i.test(cookie)&&/; HttpOnly/i.test(cookie))persistent.add(key);
+    else persistent.delete(key);
     if(value)jar.set(key,value);else jar.delete(key);
   }
   assert.equal(response.status,status,path+' 응답 '+response.status+' / 예상 '+status);
@@ -154,6 +163,18 @@ try{
   await check('/api/auth/pay/login',200,{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({email:'fixture@example.invalid',password:'local-test-only'})});
   assert.ok(jar.has('__Host-bni-pay-session'));
+  for(const key of jar.keys())if(!persistent.has(key))jar.delete(key);
+  assert.ok(jar.has('__Host-bni-pay-session')&&[...jar.keys()].some(k=>k.startsWith('bni-hub-auth')));
+  await check('/api/auth/session',204);
+  identityFailure=503;
+  await check('/api/auth/session',503);
+  await check('/api/notifications',503);
+  identityFailure=401;
+  await check('/api/auth/session',401);
+  await check('/api/notifications',401);
+  identityFailure=0;
+  await check('/api/auth/session',204);
+  console.log('앱 재실행 로그인과 일시 오류 복구, 인증 거부 구분 통과');
   const home=await check('/',200);
   assert.ok(home.includes('모의회원')&&home.includes('별도 로그인')&&!home.includes(' · 개발용'),'Hub 로그인과 Pay 별도 로그인 안내');
   for(const path of ['/','/store','/event','/account/settings','/notifications','/training','/training/programs','/training/schedule',
@@ -371,6 +392,7 @@ try{
   await check('/api/auth/logout',200,{method:'POST'});
   await write('POST',{id,content:draft},401);
   assert.ok(!jar.has('__Host-bni-pay-session'));
+  await check('/api/auth/session',401);
   await check('/api/library',401);
   console.log('운영 설정 모의 실행 통과 · 외부 연결 차단 · 로그인, 자료실, 자격 회수, 로그아웃, 결제 차단');
 } finally {await worker.dispose();}

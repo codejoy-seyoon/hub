@@ -1,5 +1,5 @@
 import 'server-only';
-import { getHubSession } from '@/lib/auth/hub-session-server';
+import { inspectHubSession } from '@/lib/auth/hub-session-server';
 import { decodeCursor, encodeCursor, notificationHref, sources, type HubNotification } from './model';
 
 export class InboxError extends Error {
@@ -7,7 +7,8 @@ export class InboxError extends Error {
 }
 export async function inboxClient() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) throw new InboxError(503,'connection_unavailable');
-  const current=await getHubSession();
+  const {current,state}=await inspectHubSession();
+  if(state==='unavailable')throw new InboxError(503,'connection_unavailable');
   if(!current)throw new InboxError(401,'login_required');
   return {db:current.db,payUserId:current.session.payUserId};
 }

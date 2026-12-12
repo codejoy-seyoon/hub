@@ -25,25 +25,34 @@ export async function hubDatabase() {
     cookies:{getAll:()=>jar.getAll(),setAll(values:{name:string;value:string;options:CookieOptions}[]){try{values.forEach(({name,value,options})=>jar.set(name,value,{...options,...hubCookieOptions}));}catch{/* Server components cannot write; API/proxy refreshes. */}}},
   });
 }
-export const getHubSession=cache(async()=>{
-  if(process.env.BNI_HUB_APP!=='1')return null;
+// 인증 실패와 일시적인 연결 장애를 구분한다. 둘 다 보호된 정보를 반환하지 않는다.
+const signedOut={state:'signed-out',current:null} as const;
+const unavailable={state:'unavailable',current:null} as const;
+export const inspectHubSession=cache(async()=>{
+  if(process.env.BNI_HUB_APP!=='1')return signedOut;
   // 인증 키는 Worker에서만 제공된다. 빌드 시에도 쿠키를 먼저 요청해야
   // 회원별 화면이 비로그인 공용 HTML로 미리 생성되지 않는다.
   const jar=await cookies();
-  if(!payAuthReady()||jar.has(trialCookie))return null;
+  if(jar.has(trialCookie)||!jar.has(hubCookieName))return signedOut;
+  if(!payAuthReady())return unavailable;
   const session=openPaySession(jar.get(hubCookieName)?.value,process.env.HUB_SESSION_KEY!);
-  if(!session || (process.env.HUB_PAY_OAUTH_MODE==='live' && !session.viaPay))return null;
+  if(!session || (process.env.HUB_PAY_OAUTH_MODE==='live' && !session.viaPay))return signedOut;
   try {
     const db=await hubDatabase();
     const {data,error}=await db.auth.getUser();
-    if(error||data.user?.id!==session.authUserId||data.user.app_metadata?.pay_user_id!==session.payUserId)return null;
+    if(error)return error.name==='AuthSessionMissingError'||[400,401,403].includes(error.status??0)?signedOut:unavailable;
+    if(data.user?.id!==session.authUserId||data.user.app_metadata?.pay_user_id!==session.payUserId)return signedOut;
     const linked=await db.from('hub_accounts').select('pay_user_id').eq('auth_user_id',session.authUserId).is('revoked_at',null).maybeSingle();
-    if(linked.error||linked.data?.pay_user_id!==session.payUserId)return null;
+    if(linked.error)return unavailable;
+    if(linked.data?.pay_user_id!==session.payUserId)return signedOut;
     const identity=await payAuthorityClient().identity(session.token);
-    if(identity.pay_user_id!==session.payUserId)return null;
-    return {db,session,profile:{name:identity.name,photoUrl:identity.photo_url??null}};
-  }catch{return null;}
+    if(identity.pay_user_id!==session.payUserId)return signedOut;
+    return {state:'active' as const,current:{db,session,profile:{name:identity.name,photoUrl:identity.photo_url??null}}};
+  }catch(error){
+    return error instanceof PayAuthError&&[401,403].includes(error.status)?signedOut:unavailable;
+  }
 });
+export const getHubSession=async()=>(await inspectHubSession()).current;
 
 /** Only call after a successful native Bubble login AND authenticated identity read. */
 export async function establishHubSession(verified:Awaited<ReturnType<PayClient['login']>>,viaPay=false) {

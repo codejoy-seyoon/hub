@@ -5,6 +5,27 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import sharp from 'sharp';
 import * as config from '../lib/pwa/config.ts';
+import {checkAppSession} from '../lib/auth/app-resume.ts';
+
+test('앱 재실행 시 늦게 복원되는 쿠키와 일시 오류를 재확인하고 로그아웃을 존중한다',async()=>{
+  await Promise.all([
+    [[401,204],'active'],[[503,204],'active'],[[401,401],'signed-out'],[[503,503],'unavailable'],
+    [[403],'signed-out'],[[429],'unavailable'],[[200,200],'unavailable'],[[204],'active'],
+  ].map(async([statuses,expected])=>{
+    let calls=0;
+    const result=await checkAppSession(new AbortController().signal,async(url,init)=>{
+      assert.equal(url,'/api/auth/session');
+      assert.equal(init.cache,'no-store');
+      assert.equal(init.credentials,'same-origin');
+      return new Response(null,{status:statuses[calls++]});
+    });
+    assert.equal(result,expected);
+    assert.equal(calls,statuses.length);
+  }));
+  const request=new AbortController();
+  const result=await checkAppSession(request.signal,async()=>{request.abort();return new Response(null,{status:204});});
+  assert.equal(result,'cancelled');
+});
 
 test('Hub 모드에서만 활성화하고 다른 서비스·다른 호스트에서는 차단한다', () => {
   const before = { mode: process.env.BNI_HUB_APP, store: process.env.NEXT_PUBLIC_STORE_BASE };

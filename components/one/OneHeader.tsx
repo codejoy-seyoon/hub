@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { checkAppSession } from '@/lib/auth/app-resume';
 import type { HubMemberProfile } from '@/lib/auth/hub-policy';
 import { hubNavigation } from '@/lib/one/navigation';
 import { loginFrom, servicePath } from '@/lib/auth/hub-destinations';
@@ -16,6 +17,9 @@ function Bell(){
 
 export default function OneHeader({ member = null, trial = false, separatePay = false, showInstall = false, onLogout }: { member?: HubMemberProfile | null; trial?: boolean; separatePay?:boolean; showInstall?: boolean; onLogout?: () => Promise<void> | void }) {
   const pathname=usePathname() || '/';
+  const router=useRouter();
+  const [resume,setResume]=useState<'idle'|'checking'|'unavailable'>('idle');
+  const [recheck,setRecheck]=useState(0);
   const [open, setOpen] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState('');
@@ -28,6 +32,35 @@ export default function OneHeader({ member = null, trial = false, separatePay = 
 
   // Avoid losing a click between server HTML and client hydration on a cold load.
   useEffect(() => { setInteractive(true); }, []);
+
+  useEffect(()=>{
+    if(member||trial||onLogout||!showInstall||
+      (!matchMedia('(display-mode: standalone)').matches&&!(navigator as Navigator&{standalone?:boolean}).standalone))return;
+    if(pathname==='/member'&&new URLSearchParams(location.search).has('auth'))return;
+    let controller:AbortController|undefined;
+    const verify=async()=>{
+      if(document.hidden){controller?.abort();return;}
+      controller?.abort();
+      const run=new AbortController();
+      controller=run;
+      setResume('checking');
+      const state=await checkAppSession(run.signal);
+      if(run.signal.aborted||state==='cancelled')return;
+      setResume(state==='unavailable'?'unavailable':'idle');
+      if(state==='active'){
+        window.dispatchEvent(new Event('hub-session-restored'));
+        router.refresh();
+      }
+    };
+    void verify();
+    document.addEventListener('visibilitychange',verify);
+    window.addEventListener('online',verify);
+    return ()=>{
+      controller?.abort();
+      document.removeEventListener('visibilitychange',verify);
+      window.removeEventListener('online',verify);
+    };
+  },[member,trial,onLogout,showInstall,pathname,router,recheck]);
 
   useEffect(() => {
     setOpen(false);
@@ -114,7 +147,9 @@ export default function OneHeader({ member = null, trial = false, separatePay = 
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>}
         </span>
         <span className={s.greeting}>{memberName && <strong title={memberName}>{memberName}</strong>}<span>대표님{trial?' · 개발용':''}</span></span>
-      </a> : <a className={s.login} href={loginFrom(pathname)}>멤버 로그인</a>}
+      </a> : resume==='checking'?<span className={s.login} role="status">로그인 확인 중</span>
+        : resume==='unavailable'?<button type="button" className={s.login} onClick={()=>setRecheck(v=>v+1)}>연결 재시도</button>
+        : <a className={s.login} href={loginFrom(pathname)}>멤버 로그인</a>}
       <a className={s.actionIcon} href="/notifications" aria-label={count?'알림, 읽지 않은 알림 '+count+'개':'알림'} title="알림" aria-current={pathname==='/notifications'?'page':undefined}>
         <Bell />{count>0&&<span className={s.counter} aria-hidden="true">{count>9?'9+':count}</span>}
       </a>

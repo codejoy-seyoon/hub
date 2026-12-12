@@ -60,7 +60,8 @@ export default function NotificationCenter({preview=false}:{preview?:boolean}) {
     const refresh=()=>{if(!document.hidden)void load();};
     const interval=setInterval(refresh,60000);
     window.addEventListener('focus',refresh);window.addEventListener('online',refresh);
-    return()=>{clearInterval(interval);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);};
+    window.addEventListener('hub-session-restored',refresh);
+    return()=>{clearInterval(interval);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);window.removeEventListener('hub-session-restored',refresh);};
   },[load,preview]);
   async function read(item?:HubNotification) {
     if(saving||!data)return;
@@ -89,7 +90,7 @@ export default function NotificationCenter({preview=false}:{preview?:boolean}) {
     {pwa.enabled&&!pwa.installed&&<section className={s.installBanner}><span className={s.bell}><Bell/></span><div><strong>BNI Hub를 더 가까이</strong><p>홈 화면에서 바로 열어 보세요.</p></div><InstallButton className={s.install}>설치하기 <span aria-hidden="true">↓</span></InstallButton></section>}
     <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="알림 표시"><button type="button" aria-pressed={!onlyUnread} onClick={()=>setOnlyUnread(false)}>전체</button><button type="button" aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(true)}>읽지 않음</button></div><button className={s.readAll} type="button" disabled={!data?.unreadCount||saving||loading} onClick={()=>void read()}>모두 읽음</button></div>
     <div className={s.filter}><label htmlFor="notification-service">서비스</label><select id="notification-service" value={source} onChange={e=>setSource(e.target.value)}><option value="">전체 서비스</option>{sources.map(k=><option key={k} value={k}>{sourceLabels[k]}</option>)}</select></div>
-    {error&&<section className={s.error} role="status"><Bell/><h2>{login?'로그인하고 내 소식을 확인하세요.':unlinked?'계정 연결을 확인하고 있어요.':error==='save_failed'?'읽음 상태를 저장하지 못했어요.':'알림을 불러오지 못했어요.'}</h2><p>{login?'BNI Pay 계정으로 이용할 수 있어요.':unlinked?'BNI Pay 회원정보 연결이 완료되면 알림이 표시됩니다.':'잠시 후 다시 시도해 주세요. 기존 알림은 그대로 보관됩니다.'}</p>{login||unlinked?<a className={s.primary} href="/member">BNI Pay 로그인</a>:<button className={s.primary} type="button" onClick={()=>void load()}>다시 불러오기</button>}</section>}
+    {error&&<section className={s.error} role="status"><Bell/><h2>{login?'로그인하고 내 소식을 확인하세요.':unlinked?'계정 연결을 확인하고 있어요.':error==='save_failed'?'읽음 상태를 저장하지 못했어요.':'알림을 불러오지 못했어요.'}</h2><p>{login?'BNI Pay 계정으로 이용할 수 있어요.':unlinked?'BNI Pay 회원정보 연결이 완료되면 알림이 표시됩니다.':'잠시 후 다시 시도해 주세요. 기존 알림은 그대로 보관됩니다.'}</p>{login||unlinked?<a className={s.primary} href="/member?to=notifications">BNI Pay 로그인</a>:<button className={s.primary} type="button" onClick={()=>void load()}>다시 불러오기</button>}</section>}
     {!error&&!loading&&data?.items.length===0&&<section className={s.empty}><Bell/><h2>{onlyUnread?'새로운 알림을 모두 확인했어요.':'아직 도착한 알림이 없어요.'}</h2><p>{source?'선택한 서비스의 소식이 여기에 모입니다.':'새로운 소식이 도착하면 이곳에 모아드릴게요.'}</p></section>}
     <ul className={s.list} aria-label="알림 목록" aria-busy={loading}>{data?.items.map(item=><li key={item.id}><button type="button" className={`${s.item} ${!item.read_at?s.unread:''}`} onClick={()=>{setSelected(item);void read(item);}}><span className={s.itemIcon}><Bell/></span><span className={s.itemContent}><span className={s.itemMeta}><span>{sourceLabels[item.source]}</span><time dateTime={item.occurred_at}>{formatDate(item.occurred_at)}</time></span><strong>{item.title}{!item.read_at&&<i aria-label="읽지 않음"/>}</strong><span className={s.summary}>{item.body}</span></span><span className={s.chevron} aria-hidden="true">›</span></button></li>)}</ul>
     {loading&&<p className={s.loading} role="status">알림을 불러오는 중…</p>}
