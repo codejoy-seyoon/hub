@@ -96,6 +96,16 @@ try{
       assert.ok(!view.includes('타인주문')&&!view.includes('other-2'),'타인의 주문을 응답에서 제외');
     }
     const header=view.match(/<header\b[^>]*data-hub-nav="true"[\s\S]*?<\/header>/)?.[0]??'';
+    if(path==='/training'){
+      const main=view.match(/<main id="training-main"[^>]*>([\s\S]*?)<\/main>/)?.[1]??'';
+      assert.match(main,/<video\b[\s\S]*?href="\/training\/schedule"[^>]*>교육 일정 보기<\/a>/,'전체 탭의 영상과 교육 일정 연결');
+      for(const [dest,label] of [['/training/schedule','교육 일정'],['/training/programs','강좌 목록'],['/training/news','교육 소식'],['/orders','신청·주문 조회']]){
+        assert.ok(main.split('<a ').some(chunk=>chunk.includes('href="'+dest+'"')&&chunk.split('</a>')[0].includes('>'+label+'</h3>')),label+' 바로가기');
+      }
+      for(const text of ['배움의 시작부터 실천까지','Changing the Way','BNI 핵심 프로그램'])assert.ok(main.includes(text),'기존 홈 본문 '+text);
+      assert.ok(!main.includes('3단계로 시작하세요')&&!main.includes('강좌 살펴보기'),'하단 3단계 섹션 제외');
+      assert.ok(!view.includes('aria-label="트레이닝 메뉴"'),'기존 전용 네비바 제외');
+    }
     if(path.startsWith('/training')){
       const tabs=header.match(/<nav\b[^>]*data-training-tabs[^>]*>[\s\S]*?<\/nav>/)?.[0]??'';
       for(const label of ['전체','강좌 목록','교육 소식','교육 일정'])assert.ok(tabs.includes('>'+label+'</a>'),path+' 상단 '+label);

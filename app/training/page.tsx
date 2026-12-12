@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Hero } from "@/components/Hero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { TrainingShell } from "@/components/training/TrainingShell";
+import styles from "./home.module.css";
 
 export const metadata = {
   title: "BNI KOREA TRAINING | 배움을 실천으로",
@@ -8,6 +10,32 @@ export const metadata = {
 };
 
 /* ===== 데이터 (legacy/index.html) ===== */
+const SERVICES = [
+  {
+    href: "/training/schedule",
+    emoji: "🗓️",
+    title: "교육 일정",
+    desc: "캘린더에서 교육과 챕터별 일정을 확인하세요.",
+  },
+  {
+    href: "/training/programs",
+    emoji: "🎓",
+    title: "강좌 목록",
+    desc: "나에게 필요한 트레이닝 프로그램과 내용을 살펴보세요.",
+  },
+  {
+    href: "/training/news",
+    emoji: "📣",
+    title: "교육 소식",
+    desc: "교육과 트레이닝에 관한 소식과 안내를 확인하세요.",
+  },
+  {
+    href: "/orders",
+    emoji: "📋",
+    title: "신청·주문 조회",
+    desc: "신청한 내역과 결제 상태를 확인하세요.",
+  },
+];
 
 const PROGRAMS = [
   {
@@ -36,27 +64,63 @@ const PROGRAMS = [
   },
 ];
 
-const STEPS = [
-  { n: "1", t: "교육 찾기", d: "일정과 프로그램을 살펴보고 필요한 배움을 찾습니다." },
-  { n: "2", t: "참여 준비하기", d: "교육별 대상과 신청 방법, 준비 사항을 확인합니다." },
-  { n: "3", t: "배움을 실천하기", d: "배운 내용을 챕터와 비즈니스 활동에서 실천합니다." },
-];
-
 export default function TrainingHome() {
   return (
     <TrainingShell>
-      <main id="training-main">
-      <div className="mx-auto max-w-6xl px-5 pt-7 pb-12">
-        <div className="relative overflow-hidden rounded-2xl bg-slate-900 text-white">
-          <img className="absolute inset-0 h-full w-full object-cover object-center" src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1300&q=80" alt="" />
-          <div className="relative bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-slate-950/10 px-7 py-10 sm:px-12 sm:py-14">
-            <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">챕터에서 바로 쓰는<br />비즈니스 교육</h2>
-            <p className="mt-4 max-w-sm text-sm leading-6 text-white/90 sm:text-base">첫 미팅 준비부터 협업 팀 구성까지,<br/>지금 필요한 강좌를 찾아보세요.</p>
-            <Link className="mt-6 inline-flex items-center gap-4 rounded-full bg-white px-5 py-3 text-sm font-bold !text-slate-900" href="/training/programs">강좌 살펴보기 <span aria-hidden="true">→</span></Link>
+      <main id="training-main" className={styles.home}>
+      <h1 className="sr-only">BNI 코리아 트레이닝</h1>
+      <Hero training ctaHref="/training/schedule" ctaLabel="교육 일정 보기" />
+
+      {/* ===== 통합 서비스 ===== */}
+      <section className="wrap py-20" id="services">
+        <SectionHeading
+          eyebrow="Training"
+          title="배움의 시작부터 실천까지"
+          sub="교육 일정과 강좌, 필요한 안내를 한곳에서 확인하세요."
+        />
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICES.map((s) => (
+            <Link
+              key={s.href}
+              href={s.href}
+              className="card block p-8 transition hover:-translate-y-1"
+            >
+              <div aria-hidden="true" className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-red-soft text-3xl">
+                {s.emoji}
+              </div>
+              <h3 className="text-xl font-extrabold">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-body">{s.desc}</p>
+              <p className="mt-5 text-sm font-bold text-red">바로가기</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== Intro ===== */}
+      <section className="wrap pb-16">
+        <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
+          <h2 className="text-3xl font-extrabold leading-snug md:text-[40px]">
+            <span className="text-red">Changing the Way</span>
+            <br />
+            the World Does Business
+          </h2>
+          <div>
+            <p className="text-lg leading-relaxed text-body">
+              BNI 트레이닝은 멤버의 배움을 실제 활동으로 연결합니다.
+              네트워킹과 레퍼럴의 원리를 배우고, 챕터와 비즈니스에서 실천하며
+              함께 성장해 보세요.
+            </p>
+            <div className="relative mt-8 overflow-hidden rounded-2xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="h-56 w-full object-cover"
+                src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=900&h=500&q=80"
+                alt=""
+              />
+            </div>
           </div>
         </div>
-      </div>
-
+      </section>
 
       {/* ===== Programs ===== */}
       <section className="wrap py-20">
@@ -84,35 +148,6 @@ export default function TrainingHome() {
               </div>
             </article>
           ))}
-        </div>
-      </section>
-
-      {/* ===== 3 Steps ===== */}
-      <section className="bg-ink text-white">
-        <div className="wrap py-20 text-center">
-          <h2 className="text-3xl font-extrabold md:text-4xl">
-            3단계로 시작하세요
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-white/70">
-            지금 필요한 배움을 찾고, 다음 활동에서 실천해 보세요.
-          </p>
-          <div className="mt-14 grid gap-8 text-left md:grid-cols-3">
-            {STEPS.map((s) => (
-              <div
-                key={s.n}
-                className="rounded-2xl border border-white/10 bg-white/5 p-8"
-              >
-                <p className="text-5xl font-black text-red">{s.n}</p>
-                <h3 className="mt-3 text-xl font-bold">{s.t}</h3>
-                <p className="mt-2 text-white/70">{s.d}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-14">
-            <Link className="btn btn-red" href="/training/programs">
-              강좌 살펴보기
-            </Link>
-          </div>
         </div>
       </section>
       </main>

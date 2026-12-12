@@ -1,0 +1,25 @@
+.home {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.home h2 {
+  text-wrap: balance;
+}
+
+/* 영상 오른쪽 아래의 버튼 자리를 피해 가장 긴 회전 문구까지 한 줄로 표시한다. */
+.home :global(.bni-hero__inner) {
+  container-type: inline-size;
+}
+.home :global(.bni-hero__headline) {
+  left: min(34px, 3cqw);
+  font-size: min(75px, 5.35cqw);
+}
+@media (max-width: 640px) {
+  .home :global(.bni-hero__headline) {
+    left: min(18px, 5cqw);
+    font-size: min(32px, 7.25cqw);
+  }
+  .home :global(.bni-hero__cta-btn) {
+    height: 44px;
+  }
+}
