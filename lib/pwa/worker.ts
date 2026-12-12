@@ -49,7 +49,11 @@ self.addEventListener('fetch', event => {
       try { return await fetch(request, {cache: 'no-store'}); }
       catch {
         const fallback = await (await caches.open(CACHE)).match(OFFLINE);
-        return fallback || new Response('인터넷 연결을 확인하고 다시 열어 주세요.', {
+        // Cloudflare Assets redirects *.html to its extensionless URL. A cached
+        // redirected Response cannot answer a navigation with redirect=manual.
+        // Re-wrap the body to remove that response URL/redirect metadata.
+        if (fallback) return new Response(fallback.body, {status: fallback.status, headers: fallback.headers});
+        return new Response('인터넷 연결을 확인하고 다시 열어 주세요.', {
           status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'}
         });
       }

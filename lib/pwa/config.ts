@@ -1,5 +1,5 @@
-export const HUB_PWA_VERSION = '2026-12-12.2';
-export const HUB_PWA_HOSTS = ['hub.bnikorea.com', 'localhost', '127.0.0.1', '[::1]'];
+export const HUB_PWA_VERSION = '2026-12-12.4';
+export const HUB_PWA_HOSTS = ['hub.bnikorea.com', 'bni-hub-test.hq-a48.workers.dev', 'localhost', '127.0.0.1', '[::1]'];
 
 // This repository also builds Store and Event. PWA is an explicit Hub opt-in.
 export function isHubPwaEnabled() {

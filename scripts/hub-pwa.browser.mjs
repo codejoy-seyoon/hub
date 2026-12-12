@@ -69,4 +69,9 @@ try {
   await Promise.all([page.waitForEvent('load'), apply.click()]);
   await page.getByRole('button', { name: '전체 메뉴 열기' }).waitFor();
   console.log('통과: manifest·설치 가능성·등록·모바일·설치 취소·12개 서비스 안내·개인 캐시 제외·오프라인·복구·업데이트 적용·운영 미리보기 차단');
+} catch(error) {
+  console.error('PWA 검사 실패 위치',page.url());
+  console.error('메뉴 상태',await page.locator('#one-header-navigation').evaluateAll(nodes=>nodes.map(node=>({hidden:node.hidden,text:node.innerText}))).catch(()=>[]));
+  await page.screenshot({path:'test-results/pwa/failure.png',fullPage:true}).catch(()=>{});
+  throw error;
 } finally { await context.close(); }

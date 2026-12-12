@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Hub HTTPS 검증 전용. 운영 Store/Event 및 사용자 지정 도메인은 연결하지 않는다.
+  "name": "bni-hub-test",
+  "account_id": "a48a48d0d7bd246d4ad0ddfcba935356",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [],
+  "vars": {
+    "BNI_HUB_APP": "1",
+    "NEXT_PUBLIC_STORE_BASE": "/store",
+    "HUB_DEPLOYMENT_STAGE": "test"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bni-hub-test" }],
+  "ratelimits": [{ "name": "HUB_LOGIN_LIMIT", "namespace_id": "2026121201", "simple": { "limit": 6, "period": 60 } }],
+  "observability": { "enabled": true }
+}

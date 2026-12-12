@@ -1,5 +1,5 @@
 import 'server-only';
-import { createClient } from '@/lib/supabase/server';
+import { getHubSession } from '@/lib/auth/hub-session-server';
 import { decodeCursor, encodeCursor, notificationHref, sources, type HubNotification } from './model';
 
 export class InboxError extends Error {
@@ -7,14 +7,9 @@ export class InboxError extends Error {
 }
 export async function inboxClient() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) throw new InboxError(503,'connection_unavailable');
-  const db = await createClient();
-  // Supabase validates the access token; browser user IDs are never accepted.
-  const {data,error} = await db.auth.getUser();
-  if (error || !data.user) throw new InboxError(401,'login_required');
-  const account = await db.from('hub_accounts').select('pay_user_id').eq('auth_user_id',data.user.id).is('revoked_at',null).maybeSingle();
-  if (account.error) throw new InboxError(503,'connection_unavailable');
-  if (!account.data) throw new InboxError(403,'account_not_linked');
-  return {db,payUserId:account.data.pay_user_id as string};
+  const current=await getHubSession();
+  if(!current)throw new InboxError(401,'login_required');
+  return {db:current.db,payUserId:current.session.payUserId};
 }
 export async function getInbox(params:URLSearchParams) {
   const {db,payUserId} = await inboxClient();

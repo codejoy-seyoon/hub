@@ -10,6 +10,7 @@ const navigation = hubNavigation.map(item => ({ ...item, href: item.href === '/l
 
 export default function OneHeader({ member = null, showInstall = false, onLogout }: { member?: HubMemberProfile | null; showInstall?: boolean; onLogout?: () => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
+  const [interactive, setInteractive] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
@@ -17,6 +18,9 @@ export default function OneHeader({ member = null, showInstall = false, onLogout
   const memberName = member?.name.trim();
   const actions = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  // Avoid losing a click between server HTML and client hydration on a cold load.
+  useEffect(() => { setInteractive(true); }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -35,14 +39,16 @@ export default function OneHeader({ member = null, showInstall = false, onLogout
   }, [open]);
 
   async function logout() {
-    // A display profile is not a session. Do not claim a Pay logout or clear
-    // unrelated Store cookies until the real shared session adapter is wired.
-    if (!onLogout) {
-      setLogoutMessage('로그아웃 기능을 준비 중입니다.');
-      return;
-    }
     setLoggingOut(true); setLogoutMessage('');
-    try { await onLogout(); setOpen(false); toggle.current?.focus(); }
+    try {
+      if(onLogout)await onLogout();
+      else {
+        const response=await fetch('/api/auth/logout',{method:'POST',cache:'no-store'});
+        if(!response.ok)throw new Error('logout_failed');
+        window.location.assign('/');
+      }
+      setOpen(false); toggle.current?.focus();
+    }
     catch { setLogoutMessage('로그아웃하지 못했어요. 다시 시도해 주세요.'); }
     finally { setLoggingOut(false); }
   }
@@ -85,6 +91,7 @@ export default function OneHeader({ member = null, showInstall = false, onLogout
         type="button" ref={toggle} className={s.toggle}
         aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
         aria-expanded={open} aria-controls="one-header-navigation"
+        disabled={!interactive}
         onClick={() => { setLogoutMessage(''); setOpen(value => !value); }}
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">

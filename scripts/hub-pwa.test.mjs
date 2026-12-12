@@ -87,6 +87,19 @@ test('오프라인 안내가 결제·API·외부 사이트 응답을 대신하�
   assert.equal(await w.fetchPath('/', { method: 'POST' }), undefined);
 });
 
+test('Cloudflare의 확장자 제거 리다이렉트 응답은 새 오프라인 문서로 반환한다',async()=>{
+  const w=await worker('bni-hub-test.hq-a48.workers.dev');await w.lifecycle('install');w.setOffline(true);
+  const entry=[...w.stores.values()][0];
+  const original=new Response('공통 오프라인 안내',{headers:{'Content-Type':'text/html'}});
+  const cloned=original.clone.bind(original);
+  original.clone=()=>{const result=cloned();Object.defineProperty(result,'redirected',{value:true});return result;};
+  entry.set('/pwa/offline.html',original);
+  const response=await w.fetchPath('/library');
+  assert.equal(response.redirected,false);
+  assert.equal(response.headers.get('content-type'),'text/html');
+  assert.equal(await response.text(),'공통 오프라인 안내');
+});
+
 test('업데이트는 사용자 선택을 기다리며 자기 이름의 이전 캐시만 정리한다', async () => {
   const w = await worker();
   w.stores.set('other-app-cache', new Map()); w.stores.set('bni-hub-pwa-old', new Map());

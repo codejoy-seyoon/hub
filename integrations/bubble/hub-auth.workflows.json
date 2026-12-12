@@ -1,0 +1,31 @@
+{
+  "app": "biz-membership",
+  "description": "개발 편집기 워크플로 검토 사양. Bubble 앱 import 파일이 아님.",
+  "publication": "hotfix-draft",
+  "branch": "03qzu",
+  "base": "Live",
+  "mainMustNotBeDeployed": true,
+  "workflows": [
+    {
+      "name": "hub_login",
+      "workflowId": "bTTQV",
+      "eventId": "bTTQb",
+      "mainDraft": { "workflowId": "bTTPx", "eventId": "bTTPz" },
+      "parameters": [{ "key": "email", "type": "text", "required": true }, { "key": "password", "type": "text", "required": true }],
+      "exposed": false,
+      "ignorePrivacyRules": false,
+      "actions": [{ "type": "Log the user in", "email": "email", "password": "password", "stayLoggedIn": false }]
+    },
+    {
+      "name": "hub_identity",
+      "workflowId": "bTTQd",
+      "eventId": "bTTQj",
+      "mainDraft": { "workflowId": "bTTQJ", "eventId": "bTTQL" },
+      "parameters": [],
+      "exposed": false,
+      "ignorePrivacyRules": false,
+      "onlyWhen": "Current User is logged in",
+      "actions": [{ "type": "Return data from API", "format": "Structured JSON", "fields": { "pay_user_id": "Current User's unique id", "name": "Current User's name" } }]
+    }
+  ]
+}

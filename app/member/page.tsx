@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import OneHeader from '@/components/one/HubHeader';
 import s from './member.module.css';
+import PayLoginForm from '@/components/account/PayLoginForm';
+import { payAuthReady } from '@/lib/auth/hub-session-server';
 
 export const metadata: Metadata = {
   title: '회원가입·로그인 안내 | BNI Hub',
@@ -27,7 +29,7 @@ export default function MemberGuidePage() {
           <p className={s.kicker}>이미 BNI Pay 계정이 있다면</p>
           <h2 id="member-login-title">멤버 로그인</h2>
           <p className={s.description}>가입할 때 사용한 이메일과 비밀번호로<br />BNI Pay에 로그인해 주세요.</p>
-          <a href="https://pay.bnikorea.com/login" className={`${s.action} ${s.primary}`}>BNI Pay 로그인 <span aria-hidden="true">↗</span></a>
+          {payAuthReady() ? <PayLoginForm /> : <a href="https://pay.bnikorea.com/login" className={`${s.action} ${s.primary}`}>BNI Pay 로그인 <span aria-hidden="true">↗</span></a>}
           <p className={s.hint}>기존 계정이 있다면 다시 가입하지 않아도 됩니다.</p>
         </section>
         <section className={s.option} aria-labelledby="member-signup-title">
