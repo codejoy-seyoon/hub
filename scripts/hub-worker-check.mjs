@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {randomBytes} from 'node:crypto';
+import {blankEvent} from '../lib/training/calendar.ts';
+import {randomBytes,createHmac} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {readTarget} from './hub-targets.mjs';
 import {payAuthIdentity} from '../lib/auth/pay-session.ts';
@@ -11,7 +12,8 @@ const user={...payAuthIdentity(payUserId),app_metadata:{pay_user_id:payUserId},u
 const seen=new Set();
 let active=true;
 // 모든 외부 요청은 이 함수 안에서 끝난다. 회원·Pay·Supabase와 통신하지 않는다.
-function simulate(request){
+let staffActive=false,eventRow=null;
+async function simulate(request){
   const url=new URL(request.url);
   const path=url.pathname;
   seen.add(path);
@@ -29,6 +31,23 @@ function simulate(request){
       return Response.json([{order_no:'order-1',user_id:user.id,domain:'training',status:'paid',currency:'KRW',paid_amount:3000,
         created_at:'2026-12-10T03:00:00Z',order_items:[{product_name:'모의 교육',quantity:1}]},
         {order_no:'other-2',user_id:'other',title:'타인주문'}]);
+    if(path==='/rest/v1/hub_training_staff'&&url.searchParams.get('pay_user_id')==='eq.'+payUserId)
+      return Response.json(staffActive?[{pay_user_id:payUserId,revoked_at:null}]:[]);
+    if(path==='/rest/v1/hub_training_events'){
+      if(request.method==='GET')return Response.json(eventRow?[eventRow]:[]);
+      const body=await request.json();
+      if(body.updated_by!==payUserId)return new Response(null,{status:403});
+      if(request.method==='POST'&&eventRow)return Response.json({code:'23505'},{status:409});
+      if(request.method==='PATCH'&&(url.searchParams.get('revision')!=='eq.'+eventRow.revision||
+        url.searchParams.get('id')!=='eq.'+eventRow.id||eventRow.content===null))return Response.json([]);
+      eventRow={id:body.id??eventRow.id,revision:body.revision,content:body.content};
+      return Response.json([eventRow]);
+    }
+    if(path==='/rest/v1/enrollments'&&url.searchParams.get('status')==='eq.enrolled'&&request.headers.get('accept-profile')==='store'){
+      const paid={domain:'training',status:'paid'};
+      return Response.json([{id:'1',training_id:'t1',order_id:'one',orders:paid},{id:'2',training_id:'t1',order_id:'one',orders:paid},
+        {id:'3',training_id:'t1',order_id:'two',orders:{domain:'training',status:'canceled'}},{id:'4',training_id:'t2',order_id:null}]);
+    }
     if(path==='/rest/v1/pay_user')return Response.json([{bubble_id:payUserId}]);
     if(path==='/rest/v1/hub_accounts')return Response.json([{pay_user_id:payUserId,revoked_at:null}]);
     if(path==='/auth/v1/admin/users/'+user.id||path==='/auth/v1/user')return Response.json(user);
@@ -133,6 +152,33 @@ try{
   assert.ok(mapo.includes('마포 챕터 미팅')&&!mapo.includes('서초 오리엔테이션'),'마포 캘린더는 해당 지역 강좌만 표시');
   const course=await check('/training/t1',200);
   assert.ok(course.includes('마포 챕터 미팅')&&course.includes('모의회원')&&course.includes('data-hub-nav="true"'),'강좌 상세의 공통 메뉴 유지');
+  const api='/api/training/schedule';
+  const id='7a1141af-f193-4ee8-80c5-e788e8c43581';
+  const draft={...blankEvent('2027-01-08'),title:'직원 강좌',who:'담당 강사',capacity:30,price:33000};
+  const binding=createHmac('sha256',env.HUB_SESSION_KEY).update(JSON.stringify(['training','hub_training_staff',payUserId,user.id])).digest('hex');
+  const write=(method,body,expected,value=binding)=>check(api,expected,{method,body:JSON.stringify(body),
+    headers:{'content-type':'application/json','x-calendar-account':value}});
+  assert.ok(!calendar.includes('＋ 일정 등록'),'일반 회원 작성 버튼 제외');
+  await write('POST',{id,content:draft},403);
+  const snapshot=JSON.parse(await check(api,200));
+  assert.deepEqual(snapshot.counts,{t1:1,t2:1},'강좌별 실제 신청만 중복 없이 집계');
+  assert.ok(!JSON.stringify(snapshot).includes(payUserId));
+  staffActive=true;
+  assert.ok((await check('/training/schedule',200)).includes('＋ 일정 등록'));
+  await write('POST',{id,content:draft},409,'wrong');
+  await write('POST',{id,content:{...draft,count:9}},400);
+  await write('POST',{id,content:draft},201);
+  await write('POST',{id,content:draft},409);
+  assert.ok((await check('/training/schedule/'+id,200)).includes('직원 강좌'));
+  await write('PATCH',{id,revision:1,content:{...draft,title:'변경된 일정'}},200);
+  await write('DELETE',{id,revision:1},409);
+  staffActive=false;
+  await write('DELETE',{id,revision:2},403);
+  await write('PATCH',{id,revision:2,content:draft},403);
+  staffActive=true;
+  await write('DELETE',{id,revision:2},200);
+  assert.ok(!(await check(api,200)).includes('변경된 일정'));
+  staffActive=false;
   const filtered=await check('/orders?service=training',200);
   assert.ok(filtered.includes('3,000원')&&!filtered.includes('5,000원'),'트레이닝 주문 필터');
   await check('/api/notifications',200);
@@ -143,6 +189,7 @@ try{
   active=false;
   await check('/api/library',403);
   await check('/api/auth/logout',200,{method:'POST'});
+  await write('POST',{id,content:draft},401);
   assert.ok(!jar.has('__Host-bni-pay-session'));
   await check('/api/library',401);
   console.log('운영 설정 모의 실행 통과 · 외부 연결 차단 · 로그인, 자료실, 자격 회수, 로그아웃, 결제 차단');
