@@ -109,6 +109,9 @@ try{
   for(const expected of ['트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','미니 달력','이전 달','다음 달','강좌 검색','목록으로 보기','class="dow-row"','class="ev c-red"','class="mobile-count ']){
     assert.ok(calendar.includes(expected),'교육 달력의 기존 일정 표시와 개편된 상단 유지 '+expected);
   }
+  const filters=calendar.match(/<fieldset[^>]*>\s*<legend>교육 과정<\/legend>([\s\S]*?)<\/fieldset>/)?.[1]??'';
+  assert.deepEqual([...filters.matchAll(/<label[^>]*>(.*?)<\/label>/gs)].map(m=>m[1].replace(/<[^>]+>/g,'').trim()),
+    ['온보딩','기본 과정','심화 과정','LTT 과정','DnA 과정','온라인 과정','오프라인 과정'],'교육 과정 필터 순서');
   assert.ok(calendar.includes('aria-label="지역별 트레이닝 캘린더"'));
   for(const region of ['마포','영등포','서초','수원1']){
     assert.ok(calendar.includes('aria-label="'+region+' 트레이닝 캘린더"'),region+' 바로가기');

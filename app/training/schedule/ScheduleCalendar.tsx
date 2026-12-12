@@ -7,9 +7,18 @@ import { TRAININGS, trainingPast, type Training } from "@/lib/data/trainings";
 import { advance, calendarDays, dayLabel, dayName, dayOf, fullLabel, monthLabel, periodLabel, todayInKorea, weekday, type View } from "./dates";
 
 const courses = [...TRAININGS].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
-const chapters = [...new Set(courses.map(t=>t.chapter))];
-const colors = ['c-red','c-green','c-purple','c-blue','c-orange','c-mint'];
-const tone = (t:Training) => colors[chapters.indexOf(t.chapter)%colors.length];
+// 6월 예시 강좌의 필터 시연용 분류. 실제 일정 연동 시 강좌에 등록된 과정으로 교체한다.
+const categories = [
+  {name:'온보딩',color:'c-red',ids:['t3','t10']},
+  {name:'기본 과정',color:'c-green',ids:['t6','t14']},
+  {name:'심화 과정',color:'c-purple',ids:['t8','t9']},
+  {name:'LTT 과정',color:'c-blue',ids:['t5']},
+  {name:'DnA 과정',color:'c-orange',ids:['t13']},
+  {name:'온라인 과정',color:'c-mint',ids:['t2','t7','t15']},
+  {name:'오프라인 과정',color:'c-pink',ids:['t1','t4','t11','t12']},
+];
+const categoryOf=(t:Training)=>categories.find(group=>group.ids.includes(t.id));
+const tone=(t:Training)=>categoryOf(t)?.color??'c-neutral';
 const labels = {month:'월',week:'주',day:'일'};
 const glyphs = {
   news:'M5 5H20V20H5A2 2 0 0 1 3 18V9H5M6 5V18M10 9H16M10 13H16M10 17H14',
@@ -89,15 +98,19 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
   const [list,setList]=useState(false);
   const [search,setSearch]=useState(false);
   const [query,setQuery]=useState('');
-  const [hidden,setHidden]=useState<string[]>(()=>initialChapter?chapters.filter(c=>c!==initialChapter):[]);
+  const [hidden,setHidden]=useState<string[]>([]);
   const [folded,setFolded]=useState(false);
   const [popup,setPopup]=useState<{date:string;items:Training[];index:number}|null>(null);
   const drawer=useRef<HTMLDialogElement>(null);
   const days=calendarDays(selected,view);
-  const available=courses.filter(t=>!hidden.includes(t.chapter));
+  const available=courses.filter(t=>{
+    if(initialChapter&&t.chapter!==initialChapter)return false;
+    const group=categoryOf(t);
+    return group?!hidden.includes(group.name):!hidden.length;
+  });
   const byDate=(d:string)=>available.filter(t=>t.date===d);
   const term=query.trim().toLowerCase();
-  const visible=available.filter(t=>search? [t.title,t.who,t.chapter,t.date].join(' ').toLowerCase().includes(term)
+  const visible=available.filter(t=>search? [t.title,t.who,t.chapter,t.date,categoryOf(t)?.name].join(' ').toLowerCase().includes(term)
     :view==='month'?t.date.slice(0,7)===selected.slice(0,7):days.includes(t.date));
   const firstDate=available[0]?.date;
   const showList=search||list||view==='day';
@@ -126,11 +139,11 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
       </section>
       <div className="zone">대한민국 시간 <span>서울</span></div>
       <fieldset className="categories">
-        <legend>교육 일정</legend>
-        {chapters.map((chapter,i)=><label key={chapter}>
-          <input type="checkbox" className={colors[i%colors.length]} checked={!hidden.includes(chapter)}
-            onChange={()=>setHidden(prev=>prev.includes(chapter)?prev.filter(c=>c!==chapter):[...prev,chapter])}/>
-          {chapter}
+        <legend>교육 과정</legend>
+        {categories.map(({name,color})=><label key={name}>
+          <input type="checkbox" className={color} checked={!hidden.includes(name)}
+            onChange={()=>setHidden(prev=>prev.includes(name)?prev.filter(c=>c!==name):[...prev,name])}/>
+          {name}
         </label>)}
       </fieldset>
       <nav className="region-links" aria-label="지역별 트레이닝 캘린더">
@@ -138,7 +151,7 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
         <div>
           {regionCalendars.map(({key,name,chapter,href})=>
             <a key={key} href={href} aria-label={name+' 트레이닝 캘린더'}
-              aria-current={chapter===initialChapter&&hidden.length===chapters.length-1&&!hidden.includes(chapter)?'page':undefined}>
+              aria-current={chapter===initialChapter?'page':undefined}>
               <Icon name="calendar"/>{name} 트레이닝<Icon name="arrow"/>
             </a>
           )}
@@ -148,7 +161,7 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
   }
   const empty=<div className="empty">
     <p>{search?'검색 결과가 없습니다.':'표시할 교육 일정이 없습니다.'}</p>
-    {hidden.length>0&&<button onClick={()=>setHidden([])}>전체 주관 보기</button>}
+    {hidden.length>0&&<button onClick={()=>setHidden([])}>전체 과정 보기</button>}
     {!search&&firstDate&&<button onClick={()=>{jump(firstDate);setView('month');}}>{monthLabel(firstDate)} 강좌 보기</button>}
   </div>;
   return <div className="calendar-frame" data-folded={folded}>
@@ -188,8 +201,8 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
         </div>
       </>}
     </div>
-    <aside className="sidebar desktop-only" aria-label="달력과 주관 필터">{!folded&&calendarSide()}</aside>
-    <dialog className="side-drawer" ref={drawer} aria-label="날짜와 주관 선택" onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close();}}>
+    <aside className="sidebar desktop-only" aria-label="달력과 교육 과정 필터">{!folded&&calendarSide()}</aside>
+    <dialog className="side-drawer" ref={drawer} aria-label="날짜와 교육 과정 선택" onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close();}}>
       <button className="drawer-close" aria-label="필터 닫기" onClick={()=>drawer.current?.close()}><Icon name="close"/></button>
       {calendarSide()}
     </dialog>
@@ -216,7 +229,7 @@ export function ScheduleCalendar({initialChapter}:{initialChapter?:string}){
                 {!!items.length&&<span className={'mobile-count '+tone(items[0])}>{items.length}건</span>}
               </button>
               <div className="entries">
-                {items.map((course,i)=><button key={course.id} className={'ev '+tone(course)} title={course.title+' · '+course.time}
+                {items.map((course,i)=><button key={course.id} className={'ev '+tone(course)} title={[course.title,course.time,categoryOf(course)?.name].filter(Boolean).join(' · ')}
                   onClick={()=>open(date,i)}><span className="ev-time">{course.time.slice(0,5)} </span>{course.title}</button>)}
               </div>
             </div>;
