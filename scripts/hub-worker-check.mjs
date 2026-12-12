@@ -98,7 +98,7 @@ try{
     const header=view.match(/<header\b[^>]*data-hub-nav="true"[\s\S]*?<\/header>/)?.[0]??'';
     if(path==='/training'){
       const main=view.match(/<main id="training-main"[^>]*>([\s\S]*?)<\/main>/)?.[1]??'';
-      assert.match(main,/<video\b[\s\S]*?href="\/training\/schedule"[^>]*>교육 일정 보기<\/a>/,'전체 탭의 영상과 교육 일정 연결');
+      assert.match(main,/<video\b[\s\S]*?href="\/training\/schedule"[^>]*>교육 일정 보기<\/a>/,'트레이닝 홈의 영상과 교육 일정 연결');
       assert.ok(!main.includes('id="services"')&&!main.includes('배움의 시작부터 실천까지')&&!main.includes('신청·주문 조회'),'메뉴와 겹치는 네 카드 제외');
       for(const text of ['Changing the Way','BNI 핵심 프로그램'])assert.ok(main.includes(text),'기존 홈 본문 '+text);
       assert.ok(!main.includes('3단계로 시작하세요')&&!main.includes('강좌 살펴보기'),'하단 3단계 섹션 제외');
@@ -106,7 +106,7 @@ try{
     }
     if(path.startsWith('/training')){
       const tabs=header.match(/<nav\b[^>]*data-training-tabs[^>]*>[\s\S]*?<\/nav>/)?.[0]??'';
-      for(const label of ['전체','강좌 목록','교육 소식','교육 일정'])assert.ok(tabs.includes('>'+label+'</a>'),path+' 상단 '+label);
+      for(const label of ['트레이닝 홈','강좌 목록','교육 소식','교육 일정'])assert.ok(tabs.includes('>'+label+'</a>'),path+' 상단 '+label);
       assert.ok(tabs.split('<a ').some(link=>link.includes('aria-current="page"')&&link.includes('href="'+path+'"')),path+' 현재 항목');
       assert.ok(!view.includes('트레이닝 주문 내역')&&!view.includes('>트레이닝</h1>')&&!view.includes('트레이닝 메뉴 열기'),path+' 중복 제목 및 버튼 제거');
     }else assert.ok(!header.includes('data-training-tabs'),path+' 공통 상단 유지');
