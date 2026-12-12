@@ -27,12 +27,15 @@ export class PayClient {
   private async call(endpoint: string, body: object, token?: string) {
     let response: Response;
     try {
-      response = await this.transport(`${this.base}/${endpoint}`, {
-        method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000),
+      // Workers의 fetch는 독립 함수로 호출하고 인증 요청의 리다이렉트는 따르지 않는다.
+      const { transport } = this;
+      response = await transport(`${this.base}/${endpoint}`, {
+        method: 'POST', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(12000),
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify(body),
       });
     } catch { throw new PayAuthError('connection_unavailable'); }
+    if (response.redirected || (response.status >= 300 && response.status < 400)) throw new PayAuthError('connection_unavailable');
     if ([400,401,403].includes(response.status)) throw new PayAuthError('invalid_credentials',401);
     if (response.status===429) throw new PayAuthError('too_many_attempts',429);
     if (!response.ok) throw new PayAuthError('connection_unavailable');

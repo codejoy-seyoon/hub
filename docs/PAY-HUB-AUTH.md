@@ -2,7 +2,7 @@
 
 2026-12-12 기준. 기존 Pay(Bubble)가 비밀번호 검증을 담당하고 Supabase가 Hub 알림함과 계정 연결을 저장한다.
 
-**현재 상태 — 17:32 KST:** 사용자 승인 후 Hotfix `03qzu`를 **17:30 KST에 Live 배포 완료**했다. Bubble 성공 화면과 운영 API 거부 검사 4개가 통과했다. 사용자의 마지막 지시가 “핫픽스 배포까지만”이므로 **Hub 로그인은 비활성으로 유지**한다. 다음은 테스트 Hub 활성화와 실제 Pay 계정 로그인 검증이다. 배포·API 존재·성공 로그인을 같은 완료로 취급하지 않는다.
+**2026-12-12 22:07 KST** · [테스트 Hub의 Pay 로그인](https://bni-hub-test.hq-a48.workers.dev/member)을 열었다. 17:30에 Live에 배포한 Pay Hotfix `03qzu`를 그대로 사용한다. 잘못된 입력과 비로그인 접근이 거부되는 것을 확인했다. 실제 회원의 로그인 성공과 본인 알림·로그아웃 확인은 남아 있다.
 
 ## 연결 범위
 
@@ -43,7 +43,11 @@ Hotfix에서 `statusText` 반환값 선언만 **optional**로 변경했다. 기�
 
 테스트 주소: https://bni-hub-test.hq-a48.workers.dev
 
-2026-12-12 이 주소에 배포 및 원격 브라우저 검사를 완료했다. 서버 설정 `HUB_SESSION_KEY`, `HUB_SUPABASE_SECRET_KEY`, `HUB_PAY_API_BASE` 3개는 해당 테스트 Worker의 암호화된 secret으로 등록했다. 키 값은 파일·Git·노트에 보관하지 않았다. `HUB_PAY_AUTH_ENABLED`는 아직 설정하지 않아 로그인 기능은 꺼져 있다. Hotfix 배포 뒤에도 같은 출처 로그인 요청이 503 `connection_unavailable`임을 확인했다. 활성화 보류는 사용자의 작업 종료 범위에 따른다.
+2026-12-12 22:02 KST에 `bni-hub-test`에서만 `HUB_PAY_AUTH_ENABLED=1`을 설정했다. 기존 암호화 키·Supabase 서버 키·Pay 주소는 유지했다. 실제 Pay와 Supabase에 연결되므로 첫 로그인에 성공하면 Auth 계정과 `hub_accounts` 연결이 생길 수 있다.
+
+활성화 직후 시험 로그인에서 503이 발생했다. 로컬 Workers 실행 환경에서 객체에 저장한 `fetch`의 호출 방식과 `redirect: 'error'`가 각각 예외를 일으키는 것을 재현했다. 독립 함수로 호출하고 `manual`로 3xx 응답을 거부한다. 로그인과 본인 확인 모두 다른 주소로 정보를 전달하지 않는다.
+
+22:07 KST에 수정본 `c4f1803e-96a8-416c-ac83-957e47a03d2f`가 테스트 트래픽 100%에 적용됐다. 단위·스키마 검사 24개와 OpenNext 빌드가 통과했다. Workers 모의 응답으로 정상 로그인·본인 확인, 잘못된 계정, 리다이렉트 차단을 확인했다. 배포 주소에서 로그인 폼 200, 빈 입력 400, 시험 계정 401 `invalid_credentials` 및 쿠키 미발급, 비로그인 알림 401, 테스트 주문 차단 403을 확인했다.
 
 ```sh
 node scripts/hub-cloudflare.mjs build
@@ -55,7 +59,7 @@ node scripts/hub-cloudflare.mjs deploy
 
 서버 설정(키 값은 Git·작업노트·로그에 기록하지 않는다):
 
-- `HUB_PAY_AUTH_ENABLED=1`: 검증 완료 후에만 활성화.
+- `HUB_PAY_AUTH_ENABLED=1`은 테스트 Worker에만 적용했다.
 - `HUB_PAY_API_BASE=https://pay.bnikorea.com/version-test/api/1.1/wf` 또는 운영 `/api/1.1/wf`. 두 값만 허용.
 - `HUB_SESSION_KEY`: 32바이트 무작위 암호화 키(base64url).
 - `HUB_SUPABASE_SECRET_KEY`: 해당 Supabase 프로젝트 서버 전용 키. 기존 Store 전용 JWT를 재사용하지 않는다.
@@ -69,8 +73,8 @@ node scripts/hub-cloudflare.mjs deploy
 1. 완료: Hotfix `03qzu`에서 사용자가 API 공개·인증 설정 적용, 편집기 확인 완료.
 2. 완료: 필수 입력·잘못된 자격 증명·비인증/무효 토큰 거부 검사. 별도 유효한 개발 계정의 성공 로그인 시험은 미완료이며, 운영 계정 시험으로 혼동하지 않는다.
 3. 완료: 백엔드 검사 0건, 신규 API 2개·기존 optional 선언 수정 1건을 사용자 승인 후 Hotfix만 Live 배포. Main 배포·Sync 없음.
-4. 완료: 운영 endpoint 거부 검사 4개. **다음 작업으로 보류:** 테스트 Worker에 `HUB_PAY_AUTH_ENABLED=1` 설정. 최신 지시는 Hotfix 배포까지만이므로 이번 작업에서는 켜지 않는다.
-5. 사용자가 실제 Pay 계정으로 로그인→본인 알림→로그아웃을 확인한다. 비밀번호를 대화에 요청하거나 기록하지 않는다.
+4. 운영 API 거부 검사 4개, 테스트 Worker 로그인 활성화, 호환 수정 및 원격 거부 검사를 마쳤다.
+5. 사용자가 직접 로그인하면 `/notifications`로 이동한다. 본인 이름·알림함·새로고침 후 세션 유지·로그아웃 후 접근 차단을 확인한다. 비밀번호를 대화에 요청하거나 기록하지 않는다.
 6. 검증 후 별도 승인 범위에서 정식 Hub 도메인을 연결한다.
 
 검증 결과: 관련 단위·스키마 검사 23개 통과, OpenNext 빌드 통과, HTTPS 원격 브라우저의 설치 가능성·모바일·오프라인·재연결·업데이트·개인 캐시 제외·미리보기 차단 통과. 실제 휴대폰 설치와 실제 회원 로그인은 아직 시험하지 않았다.
