@@ -28,8 +28,8 @@ test('기기 주소 검증, 암호화된 웹 푸시, 만료와 재시도 처리'
   assert.equal(packet.headers['content-encoding'],'aes128gcm');
   assert.ok(packet.headers.authorization.startsWith('vapid t='));
   assert.ok(!Buffer.from(packet.body).includes('비공개'));
-  assert.equal(packet.redirect,'error');
-  for(const [code,result] of [[410,'expired'],[404,'expired'],[401,'rejected'],[503,'retry'],[429,'retry']]){
+  assert.equal(packet.redirect,'manual');
+  for(const [code,result] of [[307,'rejected'],[410,'expired'],[404,'expired'],[401,'rejected'],[503,'retry'],[429,'retry']]){
     assert.equal(await webPush(target,vapid,id,'제목','내용',async()=>new Response(null,{status:code})),result);
   }
   assert.equal(nextState('retry',4),'review');
@@ -39,6 +39,7 @@ test('솔라피는 모의 수신처만 사용하고 응답이 불확실하면 �
   assert.equal(mobileNumber('+82 10-0000-0000'),'01000000000');
   let count=0;
   const fake=async(_url,req)=>{
+    assert.equal(req.redirect,'manual');
     assert.match(req.headers.Authorization,/^HMAC-SHA256 /);
     assert.equal(JSON.parse(req.body).messages[0].to,'01000000000');
     count++;
@@ -71,6 +72,7 @@ test('테스트와 비활성 환경은 실발송 불가, 관리자 확인은 작
 test('예약 작업은 한 번 수집한 뒤 나머지 대기열만 반복 처리',async()=>{
   const calls=[];
   await cron.scheduled(null,{HUB_DISPATCH_TOKEN:'x'.repeat(40),HUB:{fetch:async(url,req)=>{
+    assert.equal(req.redirect,'manual');
     calls.push(req.headers['x-hub-collect']);return Response.json({more:calls.length<3,review:0});
   }}});
   assert.deepEqual(calls,['1','0','0']);
@@ -146,15 +148,28 @@ test('알림 저장·수집·발송 대기열·권한을 가상 회원과 주문
     const match=digest('a@example.invalid');
     await assert.rejects(trial('a','browser1',match),/invalid target/);
     await assert.rejects(trial('a','browser2',digest('wrong')),/invalid target/);
-    assert.ok((await trial('a','browser2',match)).job);
+    const original=await trial('a','browser2',match);
+    assert.ok(original.job);
     assert.equal(await trial('a','browser2',match),null);
+    await rows("update hub_delivery_jobs_test set state='review' where id=$1",[original.job]);
+    assert.equal(await trial('a','browser2',match),null);
+    await rows("update hub_delivery_jobs_test set state='retry' where id=$1",[original.job]);
+    await register('_test','a','second','new-endpoint');
+    assert.equal(await trial('a','second',match),null);
+    const retry=await trial('a','browser2',match);
+    assert.equal(retry.attempt,2);
+    assert.equal(retry.notification,original.notification);
+    assert.equal(retry.job,original.job);
+    assert.equal(await trial('a','browser2',match),null);
+    await rows("update hub_delivery_jobs_test set state='retry' where id=$1",[original.job]);
+    assert.equal(await trial('a','browser2',match),null);
+    assert.equal(await one("select count(*)::int from hub_notifications where event_id='test:push:131'"),1);
     assert.equal((await rows('select * from hub_campaign_history_test()')).length,2);
     assert.equal((await campaign('a','person','A@example.invalid',randomUUID())).recipients,1);
     await db.exec("create temporary table members as select gen_random_uuid() as uid, 'pay-'||i as name from generate_series(1,2998) i;"+
       "insert into pay_user(bubble_id) select name from members;insert into auth.users select uid from members;"+
       "insert into hub_accounts(auth_user_id,pay_user_id) select uid,name from members;"+
-      "insert into hub_push_devices_test(pay_user_id,browser_hash,endpoint_hash,subscription) select name,name,name,'{}' from members;"+
-      "insert into hub_push_devices_test(pay_user_id,browser_hash,endpoint_hash,subscription) values ('a','extra','extra','{}');");
+      "insert into hub_push_devices_test(pay_user_id,browser_hash,endpoint_hash,subscription) select name,name,name,'{}' from members;");
     const bulk=randomUUID(),scope=await campaign('a','all','',bulk);
     assert.deepEqual([scope.recipients,scope.reachable,scope.devices],[3000,3000,3001]);
     for(let i=0;i<2;i++)await campaign('a','all','',bulk,scope.digest);

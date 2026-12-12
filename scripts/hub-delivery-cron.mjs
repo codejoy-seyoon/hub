@@ -4,7 +4,7 @@ export default {
     let review=0;
     for(let i=0;i<40;i++){
       const response=await env.HUB.fetch('https://hub.bnikorea.com/api/notifications/dispatch',{
-        method:'POST',redirect:'error',
+        method:'POST',redirect:'manual',
         headers:{authorization:'Bearer '+env.HUB_DISPATCH_TOKEN,'x-hub-collect':i===0?'1':'0'},
       });
       if(!response.ok)throw new Error('발송 처리 실패 '+response.status);

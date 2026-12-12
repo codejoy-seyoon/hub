@@ -25,17 +25,25 @@ async function handle(req:Request){
   }
   if(req.method==='GET'){
     const staff=await calendarStaff(store);
-    const {data,error}=await store.db.from('hub_push_devices'+cfg.suffix).select('endpoint_hash')
+    const {data,error}=await store.db.from('hub_push_devices'+cfg.suffix).select('id,endpoint_hash')
       .eq('pay_user_id',user).eq('browser_hash',existing?digest(existing):'').maybeSingle();
-    let trial=false;
+    let trial=false,retry=false;
     if(cfg.test&&cfg.ready&&!error&&staff.status===200&&staff.master&&process.env.HUB_TEST_PUSH_RECIPIENT){
       const [member,used]=await Promise.all([
         store.db.from('pay_user').select('email').eq('bubble_id',user).single(),
-        store.db.from('hub_campaigns_test').select('id').eq('segment','self-test').limit(1),
+        store.db.from('hub_campaigns_test').select('id,author,signature').eq('segment','self-test').limit(1),
       ]);
-      trial=!!member.data?.email&&digest(member.data.email.trim().toLowerCase())===process.env.HUB_TEST_PUSH_RECIPIENT&&used.data?.length===0;
+      const allowed=!!member.data?.email&&digest(member.data.email.trim().toLowerCase())===process.env.HUB_TEST_PUSH_RECIPIENT;
+      trial=allowed&&used.data?.length===0;
+      const prior=used.data?.[0];
+      if(allowed&&data?.id&&existing&&prior?.author===user&&prior.signature===digest(existing)){
+        const pending=await store.db.from('hub_delivery_jobs_test').select('id,hub_notifications!inner(event_id)')
+          .eq('device_id',data.id).eq('channel','push').eq('tries',1).eq('state','retry')
+          .eq('hub_notifications.event_id','test:push:131').maybeSingle();
+        retry=!!pending.data;
+      }
     }
-    return reply({trial,
+    return reply({trial:trial||retry,retry,
       publicKey:!error&&cfg.ready?cfg.vapid.publicKey:null,
       canSend:cfg.push,staff:staff.status===200,configured:!error,endpointHash:data?.endpoint_hash??null,
     });

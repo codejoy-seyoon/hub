@@ -30,7 +30,8 @@ export async function webPush(target:Device,vapid:VapidKeys,id:string,title:stri
       data:{id,title,body:Array.from(body).slice(0,500).join('')},
       options:{ttl:3600,topic:id.replace(/-/g,'').slice(0,32)},
     },target,vapid);
-    const response=await send(target.endpoint,{...packet,redirect:'error',signal:AbortSignal.timeout(8000)});
+    // Workers는 redirect: error를 요청 생성 시 거부한다. manual로 3xx를 따르지 않고 실패 처리한다.
+    const response=await send(target.endpoint,{...packet,redirect:'manual',signal:AbortSignal.timeout(8000)});
     if(response.ok)return 'accepted';
     if(response.status===410||response.status===404)return 'expired';
     return response.status>=500||response.status===429?'retry':'rejected';
@@ -50,7 +51,7 @@ export async function solapi(to:string,text:string,config:SmsConfig,send:Fetch=f
   const signature=createHmac('sha256',config.secret).update(date+salt).digest('hex');
   try{
     const r=await send('https://api.solapi.com/messages/v4/send-many/detail',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+      method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
       headers:{'Content-Type':'application/json',Authorization:'HMAC-SHA256 apiKey='+config.key+', date='+date+', salt='+salt+', signature='+signature},
       body:JSON.stringify({messages:[{from:config.from,to:phone,text}]}),
     });

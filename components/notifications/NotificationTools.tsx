@@ -2,7 +2,7 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import s from './tools.module.css';
 
-type Settings={publicKey:string|null;canSend:boolean;staff:boolean;configured:boolean;endpointHash:string|null;trial:boolean};
+type Settings={publicKey:string|null;canSend:boolean;staff:boolean;configured:boolean;endpointHash:string|null;trial:boolean;retry:boolean};
 const devices='/api/notifications/push';
 const hasPush=()=>window.isSecureContext&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
 function decodeKey(raw:string){
@@ -15,6 +15,7 @@ export default function NotificationTools(){
   const [settings,setSettings]=useState<Settings|null>(null);
   const [active,setActive]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [authorizing,setAuthorizing]=useState(false);
   const [note,setNote]=useState('');
   const [supported,setSupported]=useState(false);
   useEffect(()=>{
@@ -42,7 +43,7 @@ export default function NotificationTools(){
       const response=await fetch(devices+'/test',{method:'POST',headers:{'x-hub-test':'self'}});
       const result=await response.json();
       setSettings(prev=>prev?{...prev,trial:false}:null);
-      setNote(result.result==='accepted'?'테스트 알림 1건을 푸시 서비스에 접수했습니다. 기기에서 확인해 주세요.':result.result==='done'?'이미 테스트를 진행했습니다.':'테스트 발송 결과를 발송 내역에서 확인해 주세요.');
+      setNote(result.result==='accepted'?'푸시 서비스에서 테스트 1건을 접수했습니다. 기기 알림을 확인해 주세요.':result.result==='done'?'이미 테스트를 진행했습니다.':'푸시 접수가 확인되지 않았습니다. 알림함에 글이 표시되더라도 기기 수신 여부는 별도로 확인해 주세요.');
     }catch{setNote('테스트 결과를 확인하지 못했습니다. 발송 내역을 확인해 주세요.');}
     finally{setBusy(false);}
   }
@@ -62,9 +63,14 @@ export default function NotificationTools(){
         return;
       }
       if(!settings.publicKey||!hasPush())return;
-      if(await Notification.requestPermission()!=='granted'){
+      setAuthorizing(true);
+      setNote('브라우저에서 알림을 허용해 주세요. 요청 창이 보이지 않으면 주소창의 알림 아이콘을 눌러 주세요.');
+      const permission=await Notification.requestPermission();
+      setAuthorizing(false);
+      if(permission!=='granted'){
         setNote('기기 알림을 켜려면 알림 권한을 허용해 주세요.');return;
       }
+      setNote('이 기기를 계정에 등록하고 있습니다.');
       const reg=await navigator.serviceWorker.getRegistration('/');
       if(!reg?.active){setNote('앱을 준비하고 있습니다. 잠시 후 다시 눌러 주세요.');return;}
       const manager=reg.pushManager;
@@ -80,21 +86,23 @@ export default function NotificationTools(){
         throw new Error();
       }
       setSettings({...settings,endpointHash:await hash(subscription.endpoint)});
-      setActive(true);setNote(settings.canSend?'이 기기에서 알림을 받습니다.':'기기 등록을 마쳤습니다. 현재 실제 발송은 꺼져 있습니다.');
+      setActive(true);setNote(settings.canSend?'이 기기에서 알림을 받습니다.':settings.trial?'등록을 마쳤습니다. 아래 버튼으로 이 기기에 테스트 알림을 보낼 수 있습니다.':'이 기기를 등록했습니다. 직원용 발송은 미리보기로만 동작합니다.');
     }catch{setNote('알림 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.');}
-    finally{setBusy(false);}
+    finally{setAuthorizing(false);setBusy(false);}
   }
   if(!settings)return note?<p role="status">{note}</p>:null;
   const state=active?'켜짐':settings.endpointHash?'다시 연결 필요':'꺼짐';
   const hint=!supported?'이 환경은 푸시를 지원하지 않습니다. 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.'
     :!settings.publicKey?'기기 알림을 준비하고 있습니다. 새 소식은 아래 알림함에서 확인하세요.'
-    :!settings.canSend?'기기 등록만 가능합니다. 실제 발송은 꺼져 있습니다.':'이 기기에서 결제·예약과 공지 알림을 받습니다.';
+    :settings.trial&&active?'아래 버튼으로 이 기기에만 테스트 알림을 보낼 수 있습니다.'
+    :settings.trial?'먼저 알림을 켜고 브라우저에서 허용하면 테스트 버튼이 나타납니다.'
+    :!settings.canSend?'직원용 발송은 미리보기로만 동작합니다.':'이 기기에서 결제·예약과 공지 알림을 받습니다.';
   return <section className={s.tools} aria-label="푸시 알림 설정">
     <div className={s.line}><div><strong>이 기기의 푸시 알림 · {state}</strong><p role="status">{note||hint}</p></div>
       <button type="button" disabled={busy||(!settings.endpointHash&&(!supported||!settings.publicKey))}
-        aria-pressed={active} onClick={()=>void toggle()}>{busy?'처리 중':settings.endpointHash?(active?'알림 끄기':'등록 해제'):'알림 켜기'}</button>
+        aria-pressed={active} onClick={()=>void toggle()}>{authorizing?'허용 대기 중':busy?'처리 중':settings.endpointHash?(active?'알림 끄기':'등록 해제'):'알림 켜기'}</button>
     </div>
-    {active&&settings.trial&&<button className={s.test} type="button" disabled={busy} onClick={()=>void trial()}>이 기기로 테스트 알림 1건 받기</button>}
+    {active&&settings.trial&&<button className={s.test} type="button" disabled={busy} onClick={()=>void trial()}>{settings.retry?'같은 기기로 테스트 알림 1회 재시도':'이 기기로 테스트 알림 1건 받기'}</button>}
     {settings.staff&&<><Campaign canSend={settings.canSend} configured={settings.configured}/><History/></>}
   </section>;
 }
@@ -137,7 +145,7 @@ function Campaign({canSend,configured}:{canSend:boolean;configured:boolean}){
     }catch{setMessage(send?'발송 결과를 확인하지 못했습니다. 그대로 다시 누르면 중복을 방지합니다.':'대상을 불러오지 못했습니다.');}
     finally{setBusy(false);}
   }
-  return <details className={s.admin} onToggle={e=>{if(e.currentTarget.open&&configured)void load();}}><summary>직원용 알림 보내기</summary>
+  return <details className={s.admin} onToggle={e=>{if(e.currentTarget.open&&configured)void load();}}><summary>{canSend?'직원용 알림 보내기':'직원용 알림 미리보기'}</summary>
     <p>{canSend?'알림함과 수신을 허용한 기기로 전달합니다. 문자는 보내지 않습니다.':'미리보기 전용입니다. 알림함에 등록하거나 실제 푸시를 보내지 않습니다.'}</p>
     <form onSubmit={submit} onChange={()=>{setPreview(null);setMessage('');}}>
       <fieldset disabled={busy}>
@@ -145,14 +153,15 @@ function Campaign({canSend,configured}:{canSend:boolean;configured:boolean}){
           {Object.entries(groups).map(([v,name])=><option key={v} value={v}>{name}</option>)}</select></label>
         {group==='person'&&<label>{hints[group]}<input name="filter" required maxLength={150}/></label>}
         {(group==='chapter'||group==='training')&&<label>{hints[group]}<select name="filter" key={group} required defaultValue="">
-          <option value="" disabled>선택해 주세요</option>
+          <option value="" disabled>{!options?'목록을 불러오는 중':group==='chapter'&&!options.chapters.length?'Hub에 연결된 회원의 챕터가 없습니다':'선택해 주세요'}</option>
           {group==='chapter'?options?.chapters.map(c=><option key={c}>{c}</option>):options?.training.map(i=><option key={i.id} value={i.id}>{i.label}</option>)}
         </select></label>}
         <label>제목<input name="title" required maxLength={80}/></label>
         <label>내용<textarea name="body" placeholder="잠금 화면에도 보이므로 개인정보를 넣지 마세요." required maxLength={500} rows={3}/></label>
         <label>알림을 누르면 열릴 화면<select name="path">{Object.entries(pages).map(([v,name])=><option key={v} value={v}>{name}</option>)}</select></label>
         {preview&&<strong role="status">알림함 {preview.recipients.toLocaleString('ko-KR')}명 · 푸시 등록 {preview.reachable.toLocaleString('ko-KR')}명 · 기기 {preview.devices.toLocaleString('ko-KR')}대{!preview.recipients?' · 대상 없음':''}</strong>}
-        <button type="submit" disabled={!configured}>{busy?'확인 중':preview?.confirmation&&canSend?'확인한 대상에게 발송':'발송 대상 확인'}</button>
+        {preview&&!canSend&&<p role="status">대상만 확인했습니다. 알림함과 기기에 발송된 알림은 없습니다.</p>}
+        <button type="submit" disabled={!configured}>{busy?'확인 중':!canSend?'대상 수 미리보기':preview?.confirmation?'확인한 대상에게 발송':'발송 대상 확인'}</button>
       </fieldset>
       <p role="status">{configured?message:'발송 대상 조회를 준비하고 있습니다.'}</p>
     </form>

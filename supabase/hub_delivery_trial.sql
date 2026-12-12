@@ -1,4 +1,4 @@
--- 테스트 전용. 지정 계정 한 명의 현재 브라우저 한 대에 대해 단 한 번만 발송권을 획득한다.
+-- 테스트 전용. 기본 1회. 별도 승인으로 기존 작업 하나를 retry로 바꾼 경우에만 동일 기기에 한 번 재시도한다.
 begin;
 create or replace function public.hub_trial_push_test(p_actor text,p_browser text,p_email_hash text)
 returns jsonb language plpgsql set search_path='' as $$
@@ -16,12 +16,23 @@ begin
     values('00000000-0000-4000-8000-000000000131',p_actor,'self-test',p_browser,1)
     on conflict do nothing;
   get diagnostics inserted=row_count;
-  if inserted=0 then return null; end if;
+  if inserted=0 then
+    update public.hub_delivery_jobs_test j set state='working',tries=2,updated_at=now()
+      from public.hub_notifications n,public.hub_campaigns_test c
+      where n.id=j.notification_id and n.pay_user_id=p_actor and n.event_id='test:push:131' and n.source='hq'
+      and c.id='00000000-0000-4000-8000-000000000131' and c.author=p_actor and c.signature=p_browser
+      and j.channel='push' and j.device_id=target.id and j.state='retry' and j.tries=1
+      returning n.id,j.id into nid,jid;
+    if jid is null then return null; end if;
+    update public.hub_notifications set body='이 기기의 푸시 수신을 확인하기 위한 테스트입니다.'
+      where id=nid and body='이 기기에 푸시 알림이 도착했습니다.';
+    return jsonb_build_object('notification',nid,'job',jid,'subscription',target.subscription,'attempt',2);
+  end if;
   insert into public.hub_notifications(pay_user_id,source,event_id,title,body,href)
-    values(p_actor,'hq','test:push:131','BNI Hub 테스트 알림','이 기기에 푸시 알림이 도착했습니다.','/notifications') returning id into nid;
+    values(p_actor,'hq','test:push:131','BNI Hub 테스트 알림','이 기기의 푸시 수신을 확인하기 위한 테스트입니다.','/notifications') returning id into nid;
   insert into public.hub_delivery_jobs_test(notification_id,channel,device_id,state,tries)
     values(nid,'push',target.id,'working',1) returning id into jid;
-  return jsonb_build_object('notification',nid,'job',jid,'subscription',target.subscription);
+  return jsonb_build_object('notification',nid,'job',jid,'subscription',target.subscription,'attempt',1);
 end $$;
 revoke all on function public.hub_trial_push_test(text,text,text) from public,anon,authenticated;
 grant execute on function public.hub_trial_push_test(text,text,text) to service_role;

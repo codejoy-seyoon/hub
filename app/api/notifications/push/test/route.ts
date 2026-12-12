@@ -21,10 +21,10 @@ export async function POST(req:Request){
   });
   if(error)return reply(403,'restricted');
   if(!data)return reply(409,'done');
-  const result=await webPush(data.subscription,cfg.vapid,data.notification,'BNI Hub 테스트 알림','이 기기에 푸시 알림이 도착했습니다.');
+  const result=await webPush(data.subscription,cfg.vapid,data.notification,'BNI Hub 테스트 알림','이 기기의 푸시 수신을 확인하기 위한 테스트입니다.');
   const saved=await store.db.from('hub_delivery_jobs_test').update({
     state:result==='retry'||result==='disabled'?'review':result,updated_at:new Date().toISOString(),
-  }).eq('id',data.job).eq('state','working').select('id').single();
+  }).eq('id',data.job).eq('state','working').eq('tries',data.attempt??1).select('id').single();
   if(saved.error)return reply(503,'review');
   return reply(200,result);
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {blankEvent} from '../lib/training/calendar.ts';
-import {randomBytes,createHmac} from 'node:crypto';
+import {randomBytes,createHmac,createECDH,randomUUID} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {readTarget} from './hub-targets.mjs';
 import {payAuthIdentity} from '../lib/auth/pay-session.ts';
@@ -13,10 +13,39 @@ const seen=new Set();
 let active=true;
 // 모든 외부 요청은 이 함수 안에서 끝난다. 회원·Pay·Supabase와 통신하지 않는다.
 let masterActive=false,staffActive=false,eventRow=null,postRow=null,draftRow=null;
+const signingKey=createECDH('prime256v1'),receiverKey=createECDH('prime256v1');
+signingKey.generateKeys();receiverKey.generateKeys();
+const mockDelivery={push:0,sms:0,states:[]};
+const dispatchToken=randomBytes(32).toString('hex');
+const mockNotification=randomUUID();
+const mockJobs=['push','sms'].map(channel=>({job:randomUUID(),attempt:1,channel,notification:mockNotification,
+  title:'기기 시험',body:'모의 알림',device:randomUUID(),phone:'01000000000',subscription:{
+    endpoint:'https://fcm.googleapis.com/fcm/send/fixture',expirationTime:null,keys:{
+      auth:randomBytes(16).toString('base64url'),p256dh:receiverKey.getPublicKey().toString('base64url'),
+    },
+  }}));
 async function simulate(request){
   const url=new URL(request.url);
   const path=url.pathname;
   seen.add(path);
+  if(url.hostname==='fcm.googleapis.com'){
+    assert.equal(path,'/fcm/send/fixture');
+    assert.equal(request.headers.get('content-encoding'),'aes128gcm');
+    assert.equal((await request.arrayBuffer()).byteLength,4096);
+    mockDelivery.push++;
+    return new Response(null,{status:201});
+  }
+  if(url.hostname==='api.solapi.com'){
+    assert.equal(path,'/messages/v4/send-many/detail');
+    assert.equal((await request.json()).messages[0].to,'01000000000');
+    mockDelivery.sms++;
+    return Response.json({groupInfo:{groupId:'fixture'}});
+  }
+  if(path==='/rest/v1/rpc/hub_claim')return Response.json(mockJobs);
+  if(path==='/rest/v1/hub_delivery_jobs'&&request.method==='PATCH'){
+    mockDelivery.states.push((await request.json()).state);
+    return Response.json({id:url.searchParams.get('id').slice(3)});
+  }
   if(url.hostname==='pay.bnikorea.com'){
     if(path==='/api/1.1/wf/hub_login')return Response.json({status:'success',response:{
       token:'local-token-only-12345678',user_id:payUserId,expires:3600}});
@@ -78,7 +107,11 @@ async function simulate(request){
   }
   return new Response(null,{status:503});
 }
-const env={...config.vars,HUB_SESSION_KEY:randomBytes(32).toString('base64url'),HUB_SUPABASE_SECRET_KEY:'local-fake-only'};
+const env={...config.vars,HUB_SESSION_KEY:randomBytes(32).toString('base64url'),HUB_SUPABASE_SECRET_KEY:'local-fake-only',
+  HUB_DELIVERY_ENABLED:'1',HUB_DISPATCH_TOKEN:dispatchToken,HUB_PUSH_SUBJECT:'https://example.invalid',
+  HUB_PUSH_PUBLIC_KEY:signingKey.getPublicKey().toString('base64url'),
+  HUB_PUSH_PRIVATE_KEY:Buffer.from(signingKey.getPrivateKey().toString('hex').padStart(64,'0'),'hex').toString('base64url'),
+  HUB_SMS_ENABLED:'1',HUB_SMS_KEY:'fixture',HUB_SMS_SECRET:'fixture',HUB_SMS_FROM:'0200000000'};
 const worker=new Miniflare(convertV4MiniflareOptions({workers:[{
   name:'simulation',modules:true,compatibilityDate:config.compatibility_date,serviceBindings:{HUB:config.name},
   script:`export default {fetch(request,env){
@@ -106,6 +139,10 @@ async function check(path,status,options={}){
   return body;
 }
 try{
+  await check('/api/notifications/dispatch',404,{method:'POST'});
+  await check('/api/notifications/dispatch',200,{method:'POST',headers:{authorization:'Bearer '+dispatchToken}});
+  assert.deepEqual(mockDelivery,{push:1,sms:1,states:['accepted','accepted']},'Workers 런타임에서 푸시와 문자의 전송 요청 및 접수 처리 확인');
+  console.log('가상 발송처로 푸시 및 문자 접수 통과 · 실제 네트워크 연결 없음');
   for(const path of ['/member','/member?auth=trial']){
     const page=await check(path,200);
     assert.ok(page.includes('type="password"')&&page.includes('별도로 로그인')&&!page.includes('개발용 통합 로그인 시험'));
