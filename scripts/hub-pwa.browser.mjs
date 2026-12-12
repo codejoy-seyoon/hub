@@ -6,6 +6,8 @@ const base = process.env.PWA_TEST_URL || 'http://127.0.0.1:3012';
 await mkdir('test-results/pwa', { recursive: true });
 const profile = await mkdtemp('test-results/pwa/profile-');
 const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1440, height: 1000 } });
+// Exercise the retained legacy event path without triggering an OS install in tests.
+await context.addInitScript(()=>Object.defineProperty(navigator,'install',{value:undefined,configurable:true}));
 const page = await context.newPage();
 try {
   await mkdir('test-results/pwa', { recursive: true });
@@ -35,7 +37,7 @@ try {
     event.userChoice = Promise.resolve({ outcome: 'dismissed' });
     window.dispatchEvent(event);
   });
-  await page.getByRole('button', { name: 'BNI Hub 설치하기' }).click();
+  await page.getByRole('link', { name: 'BNI Hub 설치하기', exact: true }).click();
   await page.getByText('나중에 설치해도 괜찮아요.', { exact: false }).waitFor();
   await page.goto(`${base}/guide`);
   assert.equal(await page.locator('section[aria-label="전체 서비스"] > a').count(), 12);
@@ -58,6 +60,8 @@ try {
   await page.getByRole('button', { name: '전체 메뉴 열기' }).click();
   await page.getByRole('link', { name: '전체 서비스 이용 안내' }).waitFor();
   assert.equal((await context.request.get(`${base}/member/preview`)).status(), 404);
+  assert.equal((await context.request.get(`${base}/notifications/preview`)).status(), 404);
+  assert.equal((await context.request.get(`${base}/api/notifications`)).status(), 401);
   // Change only the worker URL in this isolated test profile to exercise waiting/update UI.
   await page.evaluate(() => navigator.serviceWorker.register('/sw.js?update-check=1', { scope: '/' }).then(() => true));
   const apply = page.getByRole('button', { name: '새 버전 적용', exact: true });

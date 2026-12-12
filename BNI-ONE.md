@@ -2,7 +2,7 @@
 
 ## 현재 기준 — 2026-12-12
 
-**BNI Pay → Hub(PWA) → 모든 하위 서비스**가 최종 구조다. Pay의 고유 회원 ID로 가입부터 이용·구매·문의·자료 다운로드/업로드·환불·탈퇴까지 연결한다. PWA 설치 기반은 로컬 구현·검사했고, 운영 배포와 실제 모바일 설치·푸시는 아직 완료하지 않았다.
+**BNI Pay → Hub(PWA) → 모든 하위 서비스**가 최종 구조다. Pay의 고유 회원 ID로 가입부터 이용·구매·문의·자료 다운로드/업로드·환불·탈퇴까지 연결한다. 알림 화면·조회/읽음 API를 구현하고 사용자 승인 후 기존 Supabase에 알림함과 계정 연결 표를 실제 적용했다. 실제 Pay 세션 교환·알림 생산·문자/푸시 발송·운영 Hub 배포는 아직 완료하지 않았다. 상세 인계는 `supabase/HUB-NOTIFICATIONS.md`.
 
 ### 반드시 이어서 구현할 공통 기반
 
@@ -15,7 +15,7 @@
 ### PWA 구현·실행
 
 - `node scripts/run-one.mjs dev --hostname 127.0.0.1 --port 3011`: Hub 실행기에 `BNI_HUB_APP=1`, `NEXT_PUBLIC_STORE_BASE=/store`를 설정한다.
-- `/install`: 기기별 설치 안내, 지원 브라우저의 실제 설치 요청, 설치 취소/앱 실행 상태 처리.
+- `/install`: 앱 아이콘과 큰 설치 버튼. 지원 브라우저는 `navigator.install()`을 우선 호출하고 이전 브라우저는 `beforeinstallprompt`를 사용한다. Windows 미지원 창은 실제 Edge 열기 버튼, Android는 Chrome 열기 버튼을 제공한다. iPhone/Safari의 홈 화면 추가는 웹에서 자동 실행할 수 없어 실제 아이콘 두 단계로 안내한다. 설치 취소·요청 수락·설치 완료를 구분하며 외부 브라우저 열기를 설치 성공으로 표시하지 않는다.
 - `/guide`: Pay 가입·멤버십을 출발점으로 12개 서비스 안내. 현재 외부 서비스는 새 창 연결이며 완전한 단일 도메인·SSO를 의미하지 않는다. 내부 하위 화면에는 공통 Hub/이용 안내 링크를 제공한다.
 - `/manifest.webmanifest`, `/sw.js`: Hub 모드·허용 호스트에서만 제공. 현재 허용은 `hub.bnikorea.com`, `localhost`, `127.0.0.1`, `[::1]`. 별도 HTTPS 미리보기 호스트 사용 시 허용 목록을 명시적으로 갱신해야 한다.
 - 서비스워커는 공통 오프라인 안내와 아이콘 5개만 캐시한다. 회원·자료·HTML·RSC·API·결제 응답은 캐시에 저장하지 않는다. 인터넷이 끊겼을 때 기존 개인 정보를 재생하는 기능은 없다.
@@ -31,7 +31,7 @@
 - 대문 통계는 사진 위 별도 영역, 각 사진틀 중앙축 정렬, 숫자 증가 효과를 유지한다. Hub의 중복 통계와 하단 갱신 섹션은 제거했다.
 - Hub 서비스 카드: 이벤트·스토어 / 자료실·게시판·매거진·챌린지 / 트레이닝(두 칸)·스페이스·Stay. 균일한 3×3 배열은 채택하지 않았다.
 - 상단은 멤버 로그인과 햄버거 버튼. 메뉴 순서는 BNI Pay → 스토어 → 챕터 방문 신청 → 온보딩 → 트레이닝 → 자료실 → 게시판 → 이벤트 → 스페이스 → 스테이 → 챌린지 → 매거진.
-- 햄버거 메뉴의 고정 맨 위는 알림(`/notifications`), 맨 아래는 계정 설정(`/account/settings`)과 로그인 멤버의 로그아웃이다. 가운데 서비스/PWA 안내만 스크롤한다. 두 진입 화면은 실제 알림·계정 연결 전 안내이며 예시 개인 데이터를 보여주지 않는다. 개발 미리보기의 로그아웃은 예시 화면만 바꾸며 실제 Pay 세션을 종료하지 않는다. 실제 `onLogout` 연결 전에는 로그아웃 성공을 표시하거나 Store 등의 쿠키를 임의 삭제하지 않는다.
+- 햄버거 메뉴의 고정 맨 위는 알림(`/notifications`, 실제 읽지 않은 개수), 맨 아래는 계정 설정(`/account/settings`)과 로그인 멤버의 로그아웃이다. 가운데 서비스/PWA 안내만 스크롤한다. 알림센터는 전체/읽지 않음·서비스 분류·상세·읽음·모두 읽음·페이지 나누기를 제공한다. Supabase 세션이 없으면 로그인 안내, Pay 연결이 없으면 계정 연결 안내를 표시한다. `/notifications/preview`는 개발 전용 예시이며 운영 빌드 404다. 계정 설정과 실제 Pay 로그아웃은 후속 구현이다. 실제 `onLogout` 연결 전에는 로그아웃 성공을 표시하거나 Store 등의 쿠키를 임의 삭제하지 않는다.
 - `/member`: 회원가입·로그인 안내 → 실제 BNI Pay `/signup`, `/login`. 이 페이지가 SSO 구현은 아니다.
 - 서버에서 유효한 멤버로 확인되면 공용 헤더는 ‘멤버 로그인’ 대신 사진과 ‘이름 대표님’을 표시한다. `HubHeader.tsx`가 공통 권한 판정을 사용하며 실제 Pay 어댑터는 아직 없다. `/member/preview`는 개발 전용 표시 확인 화면이고 실제 로그인 상태를 만들지 않는다. 사진 미등록·로드 실패 시 기본 아이콘을 사용한다.
 - 온보딩은 메뉴·멤버 여정·첫 활동 준비하기 모두 `https://welcome-bnikorea.com`.
@@ -44,8 +44,8 @@
 
 1. Hub 전용 HTTPS 배포를 준비하고 확인받은 뒤 발행한다. 기존 Store/Event 운영 설정을 그대로 배포하지 않는다.
 2. Android·iPhone 실기기의 설치·재실행·업데이트·오프라인 안내를 검증한다. 현재 확인은 데스크톱 Chrome 실제 엔진과 모바일 크기다.
-3. 실제 Pay 세션·회원 ID·프로필·정식 멤버/임원·취소환불/탈퇴 상태를 연결한다.
-4. 기존 문자 발송 흐름에 공통 푸시·Hub 알림함을 연결한다. 전 서비스 이용 이력·고객 마이페이지를 실제 데이터로 연결한다.
+3. 실제 Pay 세션·회원 ID·프로필·정식 멤버/임원·취소환불/탈퇴 상태를 연결한다. `pay_user` 명부와 `auth.users` 로그인은 다르며 이메일만으로 자동 연결하지 않는다.
+4. 기존 문자 발송 사건에서 Supabase `hub_record_notification`을 호출하도록 연결하고 공통 푸시 발송을 구현한다. 알림 저장 표가 있다고 자동 발송되지는 않는다. 전 서비스 이용 이력·고객 마이페이지도 실제 데이터 연결이 남아 있다.
 
 ### 재검증
 
@@ -54,6 +54,9 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 node --test scripts/hub-policy.test.mjs scripts/library-model.test.mjs scripts/statistics-clients.test.mjs
 node scripts/verify-one-catalog.mjs
 node --test scripts/hub-pwa.test.mjs
+node --test scripts/notifications.test.mjs
+# 개발 서버 3011 실행 중
+node scripts/notifications.browser.mjs
 node scripts/run-one.mjs build
 # 별도 터미널: node scripts/run-one.mjs start --hostname 127.0.0.1 --port 3012
 node scripts/hub-pwa.browser.mjs

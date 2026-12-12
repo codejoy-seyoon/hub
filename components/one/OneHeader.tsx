@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HubMemberProfile } from '@/lib/auth/hub-policy';
 import { hubNavigation } from '@/lib/one/navigation';
+import InstallButton from '@/components/pwa/InstallButton';
 import s from './header.module.css';
 
 const navigation = hubNavigation.map(item => ({ ...item, href: item.href === '/library' && process.env.NODE_ENV === 'development' ? '/library/preview' : item.href }));
@@ -11,10 +12,27 @@ export default function OneHeader({ member = null, showInstall = false, onLogout
   const [open, setOpen] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const memberName = member?.name.trim();
   const actions = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const refresh = async () => {
+      try {
+        const response = await fetch('/api/notifications?summary=1', {cache:'no-store',signal:controller.signal});
+        if (!response.ok) { setUnreadCount(null); return; }
+        const body = await response.json();
+        setUnreadCount(Number.isSafeInteger(body.unreadCount) && body.unreadCount>=0 ? body.unreadCount : null);
+      } catch { if(!controller.signal.aborted)setUnreadCount(null); }
+    };
+    void refresh();
+    window.addEventListener('hub-notifications-changed',refresh);
+    return () => {controller.abort();window.removeEventListener('hub-notifications-changed',refresh);};
+  }, [open]);
 
   async function logout() {
     // A display profile is not a session. Do not claim a Pay logout or clear
@@ -76,13 +94,13 @@ export default function OneHeader({ member = null, showInstall = false, onLogout
       <nav id="one-header-navigation" className={s.menu} aria-label="주 메뉴" hidden={!open}>
         <a className={s.notification} href="/notifications" onClick={() => setOpen(false)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
-          <span>알림</span><span className={s.chevron} aria-hidden="true">›</span>
+          <span>알림</span>{unreadCount!==null&&unreadCount>0&&<span className={s.unreadBadge} aria-label={`읽지 않은 알림 ${unreadCount}개`}>{unreadCount>99?'99+':unreadCount}</span>}<span className={s.chevron} aria-hidden="true">›</span>
         </a>
         <div className={s.menuScroll}>
           <ul>{navigation.map(item => <li key={item.href}>
             <a href={item.href} onClick={() => setOpen(false)}>{item.label}<span aria-hidden="true">↗</span></a>
           </li>)}</ul>
-          {showInstall && <><a className={s.install} href="/guide" onClick={() => setOpen(false)}>전체 서비스 이용 안내 <span aria-hidden="true">↗</span></a><a className={s.install} href="/install" onClick={() => setOpen(false)}>홈 화면에 추가 <span aria-hidden="true">↓</span></a></>}
+          {showInstall && <><a className={s.install} href="/guide" onClick={() => setOpen(false)}>전체 서비스 이용 안내 <span aria-hidden="true">↗</span></a><InstallButton className={s.install} onClick={() => { setOpen(false); toggle.current?.focus(); }}>BNI Hub 설치하기 <span aria-hidden="true">↓</span></InstallButton></>}
         </div>
         <div className={s.accountActions}>
           <a href="/account/settings" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="9" r="3" /><path d="M5.5 18a6.5 6.5 0 0 1 13 0" /></svg><span>계정 설정</span></a>
