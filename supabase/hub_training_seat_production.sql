@@ -21,6 +21,8 @@ begin
     or (event->>'endDate')::date = (now() at time zone 'Asia/Seoul')::date
       and not (event->>'allDay')::boolean and (event->>'end')::time < (now() at time zone 'Asia/Seoul')::time
     then return 'unavailable'; end if;
+  if event->>'deadline' is not null and (event->>'deadline')::timestamp <= (clock_timestamp() at time zone 'Asia/Seoul')
+    then return 'full'; end if;
   seats:=(event->>'capacity')::integer;
   select count(*) into used from store.orders o
     where o.domain='training' and (

@@ -96,6 +96,16 @@ test('교육 소식 일반 글과 관리자 공지·감추기·복구·삭제 �
   row.content.hidden=true;
   assert.ok(readable(row,staff));assert.equal(present(row,member,'no'),null);assert.equal(present(row,null,''),null);
 });
+test('한국 시간 마감 직전과 정각, 정원 증가와 기한 연장',()=>{
+  const timed={...event,deadline:'2027-01-08T15:00'};
+  assert.equal(registrationState(timed,2,Date.parse('2027-01-08T05:59:59Z')),'open');
+  const now=Date.parse('2027-01-08T06:00:00Z');
+  assert.equal(registrationState({...timed,capacity:100},2,now),'full');
+  assert.equal(registrationState({...timed,deadline:'2027-01-08T15:01'},2,now),'open');
+  assert.equal(registrationState({...timed,deadline:undefined},30,now),'full');
+  assert.equal(registrationState({...timed,deadline:undefined},29,now),'open');
+  assert.equal(eventFields.safeParse({...timed,deadline:'2027-02-30T01:00'}).success,false);
+});
 test('모의 승인 직전 한 자리 선점과 정원 증가·실패 처리',async()=>{
   const db=new PGlite();
   try{
@@ -108,6 +118,9 @@ test('모의 승인 직전 한 자리 선점과 정원 증가·실패 처리',as
     const ids=[crypto.randomUUID(),crypto.randomUUID(),crypto.randomUUID()];
     for(const id of ids)await db.query(`insert into store.orders values($1,'training','pending_payment',33000,'{"trainingId":"x"}')`,[id]);
     const claim=async(i)=>(await db.query('select public.hub_claim_training_seat($1) as result',[ids[i]])).rows[0].result;
+    await db.exec(`update public.hub_training_events set content=content||'{"deadline":"2020-01-01T10:30"}'::jsonb`);
+    assert.equal(await claim(0),'full');
+    await db.exec("update public.hub_training_events set content=content-'deadline'");
     assert.deepEqual(await Promise.all([claim(0),claim(1)]),['ok','full']);
     assert.equal(await claim(0),'unavailable');
     await db.query("update store.orders set status='paid' where id=$1",[ids[0]]);

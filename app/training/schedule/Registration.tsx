@@ -4,8 +4,26 @@ import Link from 'next/link';
 import {registrationState,closedMessage,type CalendarData,type CalendarEvent} from '@/lib/training/calendar';
 import s from './registration.module.css';
 
+export function useRegistrationState(item:CalendarEvent|undefined,count:number|null){
+  const [,tick]=useState(0);
+  const deadline=item?.deadline;
+  useEffect(()=>{
+    if(!deadline)return;
+    let timer:number|undefined;
+    const update=()=>{
+      window.clearTimeout(timer);
+      tick(n=>n+1);
+      const left=Date.parse(deadline+':00+09:00')-Date.now();
+      if(left>0)timer=window.setTimeout(update,Math.min(left+10,2147483647));
+    };
+    update();
+    document.addEventListener('visibilitychange',update);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',update);};
+  },[deadline]);
+  return item?registrationState(item,count):'pending';
+}
 export function Registration({item,count,reload,checkout=false}:{item:CalendarEvent;count:number|null;reload?:()=>Promise<CalendarData|undefined>;checkout?:boolean}){
-  const state=registrationState(item,count);
+  const state=useRegistrationState(item,count);
   const modal=useRef<HTMLDialogElement>(null);
   const [checking,setChecking]=useState(false);
   useEffect(()=>{

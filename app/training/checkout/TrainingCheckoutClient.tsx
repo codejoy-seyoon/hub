@@ -1,8 +1,8 @@
 "use client";
 
-import {attendees,eventTime,registrationState,type CalendarData} from '@/lib/training/calendar';
+import {attendees,eventTime,type CalendarData} from '@/lib/training/calendar';
 import {useSchedule} from '../schedule/useSchedule';
-import {Registration} from '../schedule/Registration';
+import {Registration,useRegistrationState} from '../schedule/Registration';
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getTraining } from "@/lib/data/trainings";
@@ -17,13 +17,14 @@ function CalendarCheckout({initial,enabled}:{initial:CalendarData;enabled:boolea
   const {data}=useSchedule(initial);
   const id=useSearchParams().get('trainingId');
   const item=data.items.find(t=>t.id===id);
+  const count=item?attendees(data,item.id):null;
+  const open=useRegistrationState(item,count)==='open';
   if(!item)return <p className="p-8">신청할 교육 일정을 찾을 수 없습니다. <Link href="/training/schedule">교육 일정 보기</Link></p>;
-  const count=attendees(data,item.id);
-  const open=registrationState(item,count)==='open';
+
   return <div className="mx-auto max-w-2xl px-5">
     <Registration item={item} count={count} checkout/>
     <fieldset disabled={!open} style={{minWidth:0,opacity:open?1:.58}} inert={!open}>
-      <Checkout key={item.id+'-'+item.revision} enabled={enabled&&open}
+      <Checkout key={item.id+'-'+item.price} enabled={enabled&&open}
         scheduled={{...item,price:item.price??0,time:eventTime(item)}}/>
     </fieldset>
   </div>;

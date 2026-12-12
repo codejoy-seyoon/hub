@@ -40,6 +40,7 @@ export function ScheduleDetail({id,initial,binding,back,download}:{id:string;dow
       <div><dt>수강료</dt><dd>{item.price===null?'미정':item.price===0?'무료':item.price.toLocaleString('ko-KR')+'원'}</dd></div>
       <div><dt>신청 인원 / 정원</dt><dd aria-live="polite">{count??'–'} / {item.capacity===null?'미정':item.capacity+'명'}</dd></div>
       <div><dt>교육 형태</dt><dd>{item.mode}</dd></div>
+      {item.deadline&&<div className={s.full}><dt>신청 마감 일시</dt><dd>{item.deadline.replace('T',' ')} (한국 시간)</dd></div>}
       {item.place&&<div className={s.full}><dt>장소</dt><dd>{item.place}</dd></div>}
     </dl>
     {count===null&&<p>신청 인원을 불러오지 못했습니다.</p>}

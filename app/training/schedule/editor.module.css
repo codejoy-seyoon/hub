@@ -38,6 +38,7 @@
 .start>span,.start .check{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .check input{width:15px;height:15px;accent-color:#bb1730}
 .preview{background:#f3f6fb;color:#455369;border-radius:10px;padding:10px 12px;min-width:0}
+.dialog .clearDate{justify-self:end;color:#185a98;font-weight:550}
 .preview small,.hint{color:#56667c;font-size:12px}
 .preview strong{display:block;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:14px;font-weight:670;color:#1d2e47;margin-top:4px}
 .format,.actions{border-top:1px solid #e3e9f1}

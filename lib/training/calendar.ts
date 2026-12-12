@@ -109,6 +109,8 @@ const fields=z.object({
   description:text(10000),rich:richText.optional(),price:z.number().int().min(0).max(999999999).nullable(),
   capacity:z.number().int().min(0,'정원은 0명 이상으로 입력해 주세요.').max(99999).nullable(),
   attachments:attachments.optional(),
+  deadline:z.string().refine(t=>t.length===16&&t[10]==='T'&&date.safeParse(t.slice(0,10)).success&&clock.safeParse(t.slice(11)).success,
+    '신청 마감 일시를 확인해 주세요.').optional(),
 }).strict();
 export const eventFields=fields.extend({
   date,endDate:date,url:relatedLink,title:text(120).refine(t=>!!t,'과목명을 입력해 주세요.'),
@@ -147,9 +149,10 @@ export function blankEvent(date:string,chapter='코리아 본부'):EventFields {
   return {title:'',course:'기본',date,endDate:date,allDay:false,start:'09:00',end:'10:00',url:'',chapter,who:'',place:'',mode:'미정',description:'',price:null,capacity:null};
 }
 export const closedMessage='해당 과정의 신청이 마감되었습니다.';
+export const deadlinePassed=(item:EventFields,now=Date.now())=>!!item.deadline&&Date.parse(item.deadline+':00+09:00')<=now;
 export function registrationState(item:EventFields,count:number|null,now=Date.now()){
   const today=new Date(now+9*3600000).toISOString();
-  if(item.capacity===0||(item.capacity!==null&&count!==null&&count>=item.capacity))return 'full';
+  if(deadlinePassed(item,now)||item.capacity===0||(item.capacity!==null&&count!==null&&count>=item.capacity))return 'full';
   if(item.endDate+'T'+(item.allDay?'23:59':item.end)<today.slice(0,16))return 'past';
   if(count===null||item.capacity===null||item.price===null)return 'pending';
   return 'open';
