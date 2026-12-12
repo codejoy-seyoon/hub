@@ -38,6 +38,8 @@ public/store-img/BNI goods 2차_리뉴얼 스튜디오 촬영버전/
 **/.dev.vars.*
 /ops/connect-statistics/runtime/
 /ops/r2-manual/runtime/
+/test-results/
+/playwright-report/
 __pycache__/
 /workers/bni-statistics/public/
 

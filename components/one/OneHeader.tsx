@@ -2,24 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { HubMemberProfile } from '@/lib/auth/hub-policy';
+import { hubNavigation } from '@/lib/one/navigation';
 import s from './header.module.css';
 
-const navigation = [
-  { label: 'BNI Pay', href: 'https://pay.bnikorea.com/' },
-  { label: '스토어', href: 'https://store.bnikorea.com' },
-  { label: '챕터 방문 신청', href: '/#one-visit' },
-  { label: '온보딩', href: 'https://welcome-bnikorea.com' },
-  { label: '트레이닝', href: '/training' },
-  { label: '자료실', href: process.env.NODE_ENV === 'development' ? '/library/preview' : '/library' },
-  { label: '게시판', href: 'https://hub-bnikorea.com/Notice' },
-  { label: '이벤트', href: 'https://event.bnikorea.com' },
-  { label: '스페이스', href: '/spaces' },
-  { label: '스테이', href: 'https://kissamoon.coachingtown.com' },
-  { label: '챌린지', href: 'https://www.guardian-bnikorea.com' },
-  { label: '매거진', href: 'https://hub-bnikorea.com/magazine' },
-];
+const navigation = hubNavigation.map(item => ({ ...item, href: item.href === '/library' && process.env.NODE_ENV === 'development' ? '/library/preview' : item.href }));
 
-export default function OneHeader({ member = null }: { member?: HubMemberProfile | null }) {
+export default function OneHeader({ member = null, showInstall = false }: { member?: HubMemberProfile | null; showInstall?: boolean }) {
   const [open, setOpen] = useState(false);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const memberName = member?.name.trim();
@@ -74,6 +62,7 @@ export default function OneHeader({ member = null }: { member?: HubMemberProfile
         <ul>{navigation.map(item => <li key={item.href}>
           <a href={item.href} onClick={() => setOpen(false)}>{item.label}<span aria-hidden="true">↗</span></a>
         </li>)}</ul>
+        {showInstall && <><a className={s.install} href="/guide" onClick={() => setOpen(false)}>전체 서비스 이용 안내 <span aria-hidden="true">↗</span></a><a className={s.install} href="/install" onClick={() => setOpen(false)}>홈 화면에 추가 <span aria-hidden="true">↓</span></a></>}
       </nav>
     </div>
   </header>;

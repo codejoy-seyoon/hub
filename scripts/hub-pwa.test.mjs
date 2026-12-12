@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import ts from 'typescript';
+import sharp from 'sharp';
+import * as config from '../lib/pwa/config.ts';
+
+test('Hub 모드에서만 활성화하고 다른 서비스·다른 호스트에서는 차단한다', () => {
+  const before = { mode: process.env.BNI_HUB_APP, store: process.env.NEXT_PUBLIC_STORE_BASE };
+  try {
+    delete process.env.BNI_HUB_APP;
+    assert.equal(config.isHubPwaEnabled(), false);
+    process.env.BNI_HUB_APP = '1'; process.env.NEXT_PUBLIC_STORE_BASE = '/store';
+    for (const host of ['hub.bnikorea.com', 'localhost', '127.0.0.1']) assert.equal(config.isHubPwaRequest(new Request(`https://${host}/sw.js`)), true);
+    for (const host of ['pay.bnikorea.com', 'store.bnikorea.com', 'event.bnikorea.com', 'example.com']) assert.equal(config.isHubPwaRequest(new Request(`https://${host}/sw.js`)), false);
+    process.env.NEXT_PUBLIC_STORE_BASE = '';
+    assert.equal(config.isHubPwaEnabled(), false);
+  } finally {
+    for (const [key, value] of [['BNI_HUB_APP', before.mode], ['NEXT_PUBLIC_STORE_BASE', before.store]]) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test('설치 아이콘의 실제 크기와 시작 주소가 manifest와 일치한다', async () => {
+  assert.equal(config.hubManifest.start_url, '/');
+  assert.equal(config.hubManifest.scope, '/');
+  assert.equal(config.hubManifest.display, 'standalone');
+  for (const icon of config.hubManifest.icons) {
+    const metadata = await sharp(`public${icon.src}`).metadata();
+    assert.equal(`${metadata.width}x${metadata.height}`, icon.sizes);
+  }
+  const apple = await sharp('public/pwa/apple-touch-icon.png').metadata();
+  assert.equal(apple.width, 180);
+});
+
+async function worker(host = 'hub.bnikorea.com') {
+  const module = { exports: {} };
+  const compiled = ts.transpileModule(await readFile('lib/pwa/worker.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  vm.runInNewContext(compiled, { module, exports: module.exports, require: () => config });
+  const handlers = {}, stores = new Map(), calls = [];
+  const origin = `https://${host}`;
+  let offline = false, claimed = 0, skipped = 0;
+  const caches = {
+    async open(key) {
+      if (!stores.has(key)) stores.set(key, new Map());
+      const entries = stores.get(key);
+      return {
+        async addAll(requests) { for (const request of requests) entries.set(new URL(request.url).pathname, new Response('공통 오프라인 안내')); },
+        async match(path) { return entries.get(path)?.clone(); },
+      };
+    },
+    async keys() { return [...stores.keys()]; },
+    async delete(key) { return stores.delete(key); },
+  };
+  vm.runInNewContext(module.exports.hubWorkerSource, {
+    self: { location: new URL(origin), addEventListener: (name, fn) => { handlers[name] = fn; }, clients: { claim: async () => { claimed++; } }, skipWaiting: () => { skipped++; } },
+    caches, URL, Response, Request: class extends Request { constructor(url, init) { super(new URL(url, origin), init); } },
+    fetch: async (request, init) => { calls.push({ request, init }); if (offline) throw new Error('offline'); return new Response('실시간 서버 내용'); },
+  });
+  async function lifecycle(name) { let promise; handlers[name]({ waitUntil: p => { promise = p; } }); await promise; }
+  async function fetchPath(path, options = {}) {
+    let result;
+    handlers.fetch({ request: { url: new URL(path, origin).href, method: 'GET', mode: 'navigate', ...options }, respondWith: p => { result = p; } });
+    return result ? await result : undefined;
+  }
+  return { handlers, stores, calls, lifecycle, fetchPath, setOffline: value => { offline = value; }, counters: () => ({ claimed, skipped }) };
+}
+
+test('캐시에는 공통 안내와 아이콘만 저장하며 개인 화면·회원 자료·RSC를 저장하지 않는다', async () => {
+  const w = await worker(); await w.lifecycle('install'); await w.lifecycle('activate');
+  for (const path of ['/', '/member', '/library', '/training', '/spaces']) {
+    assert.equal(await (await w.fetchPath(path)).text(), '실시간 서버 내용');
+    assert.equal(w.calls.at(-1).init.cache, 'no-store');
+  }
+  assert.equal(await w.fetchPath('/library?_rsc=x', { mode: 'cors' }), undefined);
+  const entries = [...w.stores.values()][0];
+  assert.equal(entries.size, 5);
+  assert.ok([...entries.keys()].every(path => path.startsWith('/pwa/')));
+});
+
+test('오프라인 안내가 결제·API·외부 사이트 응답을 대신하지 않는다', async () => {
+  const w = await worker(); await w.lifecycle('install'); w.setOffline(true);
+  assert.equal(await (await w.fetchPath('/library')).text(), '공통 오프라인 안내');
+  for (const path of ['/api/orders', '/store/checkout', '/event/a/checkout', '/payments/confirm', '/orders/1', '/checkout', 'https://pay.bnikorea.com/login']) assert.equal(await w.fetchPath(path), undefined);
+  assert.equal(await w.fetchPath('/', { method: 'POST' }), undefined);
+});
+
+test('업데이트는 사용자 선택을 기다리며 자기 이름의 이전 캐시만 정리한다', async () => {
+  const w = await worker();
+  w.stores.set('other-app-cache', new Map()); w.stores.set('bni-hub-pwa-old', new Map());
+  await w.lifecycle('install');
+  assert.equal(w.counters().skipped, 0);
+  await w.lifecycle('activate');
+  assert.equal(w.stores.has('other-app-cache'), true); assert.equal(w.stores.has('bni-hub-pwa-old'), false);
+  w.handlers.message({ data: { type: 'unknown' } }); assert.equal(w.counters().skipped, 0);
+  w.handlers.message({ data: { type: 'HUB_APPLY_UPDATE' } }); assert.equal(w.counters().skipped, 1);
+});
