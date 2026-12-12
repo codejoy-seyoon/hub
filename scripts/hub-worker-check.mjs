@@ -200,8 +200,12 @@ try{
   assert.ok(!JSON.stringify(snapshot).includes(payUserId));
   staffActive=true;
   const staffCalendar=await check('/training/schedule',200);
-  assert.ok(/<button class="add-event"[^>]*><svg [^>]*aria-hidden="true"[^>]*>.*?<\/svg>일정등록<\/button>/.test(staffCalendar),'일정등록에 달력 아이콘과 문구 함께 표시');
-  const toolbarOrder=['aria-label="담당 트레이너"','class="add-event"','내 임시저장','aria-label="강좌 검색"','aria-label="달력 표시 단위"'].map(label=>staffCalendar.indexOf(label));
+  for(const label of ['담당 트레이너','일정등록','내 임시저장']){
+    const start=staffCalendar.indexOf('aria-label="'+label+'"');
+    const action=staffCalendar.slice(start,staffCalendar.indexOf('</span>',start));
+    assert.ok(start>=0&&action.includes('<svg aria-hidden="true"')&&action.endsWith('</svg><span>'+label),label+' 아이콘과 화면 크기별 문구 확인');
+  }
+  const toolbarOrder=['담당 트레이너','일정등록','내 임시저장','강좌 검색','달력 표시 단위'].map(label=>staffCalendar.indexOf('aria-label="'+label+'"'));
   assert.ok(toolbarOrder.every((pos,index)=>pos>=0&&(!index||pos>toolbarOrder[index-1])),'내 임시저장 오른쪽에 검색과 보기 선택 배치');
   await post(moderate('hide'),200);
   staffActive=false;
