@@ -128,7 +128,7 @@ export default function HubPwaProvider({ children }: { children: React.ReactNode
   return <PwaContext.Provider value={{ enabled: true, installed, canInstall, ready, failed, install, requestInstall }}>
     {children}
     {installDialog !== null && !installed && <InstallDialog message={installDialog} canInstall={canInstall} onInstall={requestInstall} onClose={() => setInstallDialog(null)} />}
-    {pathname !== '/' && <nav className={s.serviceBar} aria-label="공통 서비스 안내"><a href="/">BNI Hub</a><a href="/guide">이용 안내</a></nav>}
+    {pathname !== '/' && pathname !== '/training/schedule' && <nav className={s.serviceBar} aria-label="공통 서비스 안내"><a href="/">BNI Hub</a><a href="/guide">이용 안내</a></nav>}
     {(offline || waiting) && <aside className={s.notice} aria-label="앱 상태">
       <div role="status">{offline ? '인터넷 연결이 끊겼어요. 연결을 확인해 주세요.' : '새 버전이 준비됐어요. 작성 중인 내용을 저장한 뒤 적용해 주세요.'}</div>
       {waiting && !offline && <button type="button" disabled={applying} onClick={applyUpdate}>{applying ? '적용 중…' : '새 버전 적용'}</button>}

@@ -1,3 +1,4 @@
+import { isHubSite } from "@/lib/one/hub-site";
 import Link from "next/link";
 import { ChatFab } from "@/components/ChatFab";
 import styles from "./TrainingShell.module.css";
@@ -19,7 +20,7 @@ export function TrainingShell({ children }: { children: React.ReactNode }) {
         <div><strong>BNI KOREA · TRAINING</strong><p>배움을 실천으로, 함께하는 성장으로.</p></div>
         <nav aria-label="트레이닝 하단 메뉴">
           {navigation.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}
-          <Link href="/orders?service=training">트레이닝 주문 내역</Link><Link href="/">BNI Hub</Link>
+          {!isHubSite() && <Link href="/orders?service=training">트레이닝 주문 내역</Link>}<Link href="/">BNI Hub</Link>
         </nav>
       </div>
     </footer>

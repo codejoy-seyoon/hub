@@ -3,325 +3,215 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TRAININGS, trainingPast, type Training } from "@/lib/data/trainings";
-import { eventsByDay } from "@/lib/data/schedule";
+import { advance, calendarDays, dayLabel, dayName, dayOf, fullLabel, monthLabel, periodLabel, todayInKorea, weekday, type View } from "./dates";
 
-const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-
-// 색상만 기존 달력에서 가져온다. 날짜별 건수, 제목, 상세는 강좌 목록과 같은 자료를 사용한다.
-const palette = eventsByDay();
-const courses = [...TRAININGS].sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-const month = courses[0]?.date.slice(0,7) || "2026-06";
-const [year, monthNumber] = month.split("-").map(Number);
-const first = new Date(Date.UTC(year, monthNumber-1, 1)).getUTCDay();
-const last = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-const cells = Array.from({length: Math.ceil((first+last)/7)*7}, (_,index) => {
-  const date = new Date(Date.UTC(year, monthNumber-1, 1+index-first));
-  const d = date.getUTCDate(), m = date.getUTCMonth()+1;
-  return {d, m, muted:m!==monthNumber, sub:d===1||index===0?m+"월":""};
-});
-const details:Record<number,Training[]> = {};
-for(const course of courses) {
-  if(course.date.startsWith(month+"-")) (details[course.day]??=[]).push(course);
-}
-const colorFor = (course:Training) =>
-  palette[course.day]?.find(([title])=>title===course.title)?.[1] || "c-blue";
-
-const ST_COLOR: Record<string, string> = {
-  진행중: "background:#fad2cf;color:#a50e0e",
-  마감임박: "background:#202124;color:#fff",
-  모집중: "border:1px solid #dadce0;color:#5f6368",
+const courses = [...TRAININGS].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+const chapters = [...new Set(courses.map(t=>t.chapter))];
+const colors = ['c-red','c-green','c-purple','c-blue','c-orange','c-mint'];
+const tone = (t:Training) => colors[chapters.indexOf(t.chapter)%colors.length];
+const labels = {month:'월',week:'주',day:'일'};
+const glyphs = {
+  news:'M5 5H20V20H5A2 2 0 0 1 3 18V9H5M6 5V18M10 9H16M10 13H16M10 17H14',
+  sidebar:'M4 4H20V20H4ZM10 4V20',
+  calendar:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7M8 14H10M14 14H16M8 17H10',
+  list:'M4 6H6M4 12H6M4 18H6M10 6H20M10 12H20M10 18H20',
+  back:'M14 7L9 12L14 17', forward:'M10 7L15 12L10 17',
+  search:'M16 16L21 21M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5',
+  close:'M6 6L18 18M6 18L18 6',
 };
-
-function EventChip({ title, color }: { title: string; color: string }) {
-  if (color.includes("dotstyle")) {
-    return (
-      <div className={`ev ${color}`}>
-        <span className="d" />
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
-      </div>
-    );
-  }
-  return <div className={`ev ${color}`}>{title}</div>;
+function Icon({name}:{name:keyof typeof glyphs}){
+  return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={glyphs[name]}/></svg>;
+}
+function Arrows({label,move}:{label:string;move:(step:number)=>void}){
+  return <div className="move">
+    <button aria-label={'이전 '+label} onClick={()=>move(-1)}><Icon name="back"/></button>
+    <button aria-label={'다음 '+label} onClick={()=>move(1)}><Icon name="forward"/></button>
+  </div>;
 }
 
-function TrainingCard({ e }: { e: Training }) {
-  const status = trainingPast(e.date) ? "지난 강좌" : e.status;
-  return (
-    <div className="sdcard">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }}
-        loading="lazy"
-        src={`https://images.unsplash.com/${e.img}?auto=format&fit=crop&w=520&h=390&q=80`}
-        alt=""
-      />
-      <div style={{ padding: 18 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-          <span className="sd-badge" style={{ background: "#fdebed", color: "#c2185b" }}>
-            {e.chapter}
-          </span>
-          <span
-            className="sd-badge"
-            style={cssToObj(ST_COLOR[status] || ST_COLOR["모집중"])}
-          >
-            {status}
-          </span>
-        </div>
-        <h3 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: "#202124", lineHeight: 1.35 }}>
-          {e.title}
-        </h3>
-        <p style={{ fontSize: 13, color: "#5f6368", margin: "10px 0 2px" }}>👤 {e.who}</p>
-        <p style={{ fontSize: 13, color: "#5f6368", margin: 0 }}>🕒 {e.time}</p>
-        <Link href={`/training/${e.id}`} className="sd-apply">
-          강좌 상세 보기
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function cssToObj(css: string): React.CSSProperties {
-  const o: Record<string, string> = {};
-  css.split(";").forEach((rule) => {
-    const [k, v] = rule.split(":");
-    if (!k || !v) return;
-    const key = k.trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-    o[key] = v.trim();
-  });
-  return o as React.CSSProperties;
-}
-
-export function ScheduleCalendar() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [view, setView] = useState<"month" | "week" | "day">("month");
-  const [selectedDay, setSelectedDay] = useState(courses[0]?.day ?? 1);
-  const [viewMenu, setViewMenu] = useState(false);
-  const [modalDay, setModalDay] = useState<number | null>(null);
-  const [carIdx, setCarIdx] = useState(0);
-
-  const idxOfDay = (day:number) => day+first-1;
-  const start = Math.floor(idxOfDay(selectedDay)/7)*7;
-  const periodLabel = view==="week"
-    ? `${year}년 ${cells[start].m}/${cells[start].d} – ${cells[start+6].m}/${cells[start+6].d}`
-    : `${year}년 ${monthNumber}월` + (view==="day"?` ${selectedDay}일`:"");
-  function openDay(day:number){
-    setSelectedDay(day);
-    setModalDay(day);
-    setCarIdx(0);
-  }
+function CourseDialog({date,items,index,close}:{date:string;items:Training[];index:number;close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [current,setCurrent]=useState(index);
+  const course=items[current];
   useEffect(()=>{
-    const popup=dialog.current;
-    if(modalDay===null || !popup)return;
-    popup.showModal();
-    return ()=>popup.close();
-  },[modalDay]);
-
-  const curList = modalDay != null ? details[modalDay] ?? [] : [];
-
-  return (
-    <>
-      <div className="app">
-        {/* Top bar */}
-        <div className="topbar" role="group" aria-label="달력 보기">
-          <h2 className="period">{periodLabel}</h2>
-          {view!=="month"&&<div className="move">
-            {([-1,1] as const).map(step=><button type="button" key={step}
-              aria-label={(step<0?"이전 ":"다음 ")+(view==="week"?"주":"날")}
-              disabled={view==="week"?(step<0?start===0:start+7>=cells.length):(step<0?selectedDay===1:selectedDay===last)}
-              onClick={()=>setSelectedDay(Math.max(1,Math.min(last,selectedDay+step*(view==="week"?7:1))))}>
-              {step<0?"‹":"›"}
-            </button>)}
-          </div>}
-          <div className="view-wrap" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setViewMenu(false);}}
-            onKeyDown={e=>{if(e.key==="Escape")setViewMenu(false);}}>
-            <button className="view-btn" aria-label="달력 표시 단위" aria-expanded={viewMenu} onClick={() => setViewMenu((v) => !v)}>
-              <span>{view === "month" ? "월" : view === "week" ? "주" : "일"}</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 9h12l-6 7z"/></svg>
-            </button>
-            {viewMenu && (
-              <div className="view-menu">
-                {(["month", "week", "day"] as const).map((v) => (
-                  <button
-                    key={v}
-                    className={view === v ? "active" : ""}
-                    onClick={() => { setView(v); setViewMenu(false); }}
-                  >
-                    {v === "month" ? "월" : v === "week" ? "주" : "일"}
-                  </button>
-                ))}
-              </div>
-            )}
+    const el=dialog.current!;
+    el.showModal();
+    return ()=>el.close();
+  },[]);
+  return <dialog className="modal-overlay" ref={dialog} aria-labelledby="selected-day" onCancel={close}
+    onClick={e=>{if(e.target===e.currentTarget)close();}}>
+    <div className="modal-card">
+      <button className="modal-close" aria-label="닫기" onClick={close}>×</button>
+      <p className="modal-eyebrow">교육 일정</p>
+      <h2 id="selected-day">{fullLabel(date)}</h2>
+      <div className="carousel" aria-live="polite">
+        {course?<div className="sdcard">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="cover" alt="" src={`https://images.unsplash.com/${course.img}?auto=format&fit=crop&w=520&h=390&q=80`}/>
+          <div className="course-info">
+            <div><span className={'sd-badge '+tone(course)}>{course.chapter}</span>
+              <span>{trainingPast(course.date)?'지난 강좌':course.status}</span>
+            </div>
+            <h3>{course.title}</h3><p>{course.who}</p><p>{course.time}</p>
+            <Link href={'/training/'+course.id} className="sd-apply">강좌 상세 보기</Link>
           </div>
-        </div>
-
-        <div className="cal">
-          {/* ===== Month ===== */}
-          {view === "month" && (
-            <>
-              <div className="dow-row">
-                <div style={{ color: "#d93025" }}>일</div>
-                <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div>
-                <div style={{ color: "#1a73e8" }}>토</div>
-              </div>
-              <div className="grid" style={{gridTemplateRows:`repeat(${cells.length/7}, minmax(0,1fr))`}}>
-                {cells.map((c, idx) => {
-                  const isSun = idx % 7 === 0;
-                  const isSat = idx % 7 === 6;
-                  const numCls = isSun ? "sun" : isSat ? "sat" : "";
-                  const list = !c.muted ? details[c.d] ?? [] : [];
-                  return (
-                    <div
-                      key={idx}
-                      role={c.muted?undefined:"button"} tabIndex={c.muted?undefined:0}
-                      aria-label={c.muted?undefined:`${monthNumber}월 ${c.d}일 강좌 ${list.length}개`}
-                      aria-haspopup={c.muted?undefined:"dialog"}
-                      onKeyDown={e=>{if(!c.muted&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openDay(c.d);}}}
-                      className={`cell ${c.muted ? "muted" : ""} ${selectedDay === c.d && !c.muted ? "sel" : ""}`}
-                      onClick={() => { if (!c.muted) openDay(c.d); }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2 }}>
-                        {c.sub && <span style={{ fontSize: 11, color: "#70757a", marginRight: 3 }}>{c.sub}</span>}
-                        <span className={`dnum ${selectedDay===c.d&&!c.muted?"today":numCls}`}>{c.d}</span>
-                      </div>
-                      {list.length>0&&<span className={`mobile-count ${colorFor(list[0])}`}>{list.length}건</span>}
-                      <div className="evs">
-                        {list.slice(0, 3).map(course => (
-                          <EventChip key={course.id} title={course.title} color={colorFor(course)} />
-                        ))}
-                        {list.length > 3 && <div className="more">+{list.length - 3}개 더보기</div>}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {/* ===== Week ===== */}
-          {view === "week" && (
-            <div className="week-wrap">
-              <div className="week-grid">
-                {(() => {
-
-                  return cells.slice(start, start + 7).map((c, i) => {
-                    const today = !c.muted && c.d === selectedDay;
-                    const wd = i === 0 ? "sun" : i === 6 ? "sat" : "";
-                    const list = !c.muted ? details[c.d] ?? [] : [];
-                    return (
-                      <div key={i} className={`week-col ${c.muted ? "muted" : ""}`}>
-                        <button type="button" disabled={c.muted}
-                          className={`wch ${wd}`}
-                          onClick={() => { if (!c.muted) { setSelectedDay(c.d); setView("day"); } }}
-                        >
-                          <div className="wd">{DOW[i]}{c.sub ? ` · ${c.sub}` : ""}</div>
-                          <div className={`wn ${today ? "today" : ""}`}>{c.d}</div>
-                        </button>
-                        <div className="week-evs">
-                          {c.muted ? (
-                            <div className="week-empty">·</div>
-                          ) : list.length ? (
-                            list.map(course => <Link key={course.id} href={`/training/${course.id}`}><EventChip title={course.title} color={colorFor(course)} /></Link>)
-                          ) : (
-                            <div className="week-empty">일정 없음</div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  });
-                })()}
-              </div>
-            </div>
-          )}
-
-          {/* ===== Day ===== */}
-          {view === "day" && (
-            <div className="day-view">
-              <div className="day-inner">
-                <h3 className="day-title">
-                  {selectedDay}일 ({DOW[idxOfDay(selectedDay) % 7]}) 일정
-                </h3>
-                {(() => {
-                  const rich = details[selectedDay] ?? [];
-                  if (rich.length) {
-                    return rich.map((e) => (
-                      <Link className="day-ev" key={e.id} href={`/training/${e.id}`}>
-                        <div className="dtime">{e.time}</div>
-                        <div className="dbar" />
-                        <div className="dbody">
-                          <h4>{e.title}</h4>
-                          <p>{e.chapter} · {e.who}</p>
-                          <p>{trainingPast(e.date)?"지난 강좌":e.status}</p>
-                        </div>
-                      </Link>
-                    ));
-                  }
-                  return (
-                    <div className="day-empty">
-                      <p>예정된 일정이 없습니다.</p>
-                      <p>다른 날짜를 선택해 주세요.</p>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          )}
-        </div>
+        </div>:<p className="empty">표시할 강좌가 없습니다.</p>}
+        {items.length>1&&<>
+          <button className="car-nav prev" aria-label="이전" onClick={()=>setCurrent((current+items.length-1)%items.length)}>‹</button>
+          <button className="car-nav next" aria-label="다음" onClick={()=>setCurrent((current+1)%items.length)}>›</button>
+        </>}
       </div>
+      {items.length>1&&<div className="car-dots">{items.map((t,i)=><button key={t.id} aria-label={t.title}
+        className={current===i?'dot active':'dot'} onClick={()=>setCurrent(i)}/>)}</div>}
+    </div>
+  </dialog>;
+}
 
-      {/* ===== Day modal ===== */}
-      {modalDay != null && (
-        <dialog ref={dialog} aria-labelledby="selected-day" className="modal-overlay"
-          onCancel={()=>setModalDay(null)} onClick={(e) => { if (e.target === e.currentTarget) setModalDay(null); }}>
-          <div className="modal-card">
-            <button className="modal-close" aria-label="닫기" onClick={() => setModalDay(null)}>
-              ×
-            </button>
-            <p className="modal-eyebrow">교육 일정</p>
-            <h2 id="selected-day">{year}년 {monthNumber}월 {modalDay}일 ({DOW[idxOfDay(modalDay) % 7]})</h2>
-            <div className="carousel">
-              {curList.length ? (
-                <TrainingCard e={curList[carIdx]} />
-              ) : (
-                <div className="sdcard" style={{ padding: "48px 24px", textAlign: "center" }}>
-                  <p style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px", color: "#3c4043" }}>
-                    예정된 트레이닝이 없습니다.
-                  </p>
-                  <p style={{ fontSize: 14, margin: 0, color: "#70757a" }}>다른 날짜를 선택해 주세요.</p>
-                </div>
-              )}
-              {curList.length > 1 && (
-                <>
-                  <button
-                    className="car-nav prev"
-                    aria-label="이전"
-                    onClick={() => setCarIdx((i) => (i - 1 + curList.length) % curList.length)}
-                  >
-                    ‹
-                  </button>
-                  <button
-                    className="car-nav next"
-                    aria-label="다음"
-                    onClick={() => setCarIdx((i) => (i + 1) % curList.length)}
-                  >
-                    ›
-                  </button>
-                </>
-              )}
-            </div>
-            {curList.length > 1 && (
-              <div className="car-dots">
-                {curList.map((_, i) => (
-                  <span
-                    key={i}
-                    className={`dot ${i === carIdx ? "active" : ""}`}
-                    onClick={() => setCarIdx(i)}
-                  />
-                ))}
+function useKoreaDate(){
+  const [today,setToday]=useState('');
+  useEffect(()=>{
+    const update=()=>setToday(todayInKorea());
+    update();
+    const timer=setInterval(update,60000);
+    document.addEventListener('visibilitychange',update);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',update);};
+  },[]);
+  return today;
+}
+
+export function ScheduleCalendar(){
+  const today=useKoreaDate();
+  const [selected,setSelected]=useState(courses[0]?.date??'2026-06-01');
+  const [mini,setMini]=useState(selected);
+  const [view,setView]=useState<View>('month');
+  const [list,setList]=useState(false);
+  const [search,setSearch]=useState(false);
+  const [query,setQuery]=useState('');
+  const [hidden,setHidden]=useState<string[]>([]);
+  const [folded,setFolded]=useState(false);
+  const [popup,setPopup]=useState<{date:string;items:Training[];index:number}|null>(null);
+  const drawer=useRef<HTMLDialogElement>(null);
+  const days=calendarDays(selected,view);
+  const available=courses.filter(t=>!hidden.includes(t.chapter));
+  const byDate=(d:string)=>available.filter(t=>t.date===d);
+  const term=query.trim().toLowerCase();
+  const visible=available.filter(t=>search? [t.title,t.who,t.chapter,t.date].join(' ').toLowerCase().includes(term)
+    :view==='month'?t.date.slice(0,7)===selected.slice(0,7):days.includes(t.date));
+  const firstDate=available[0]?.date;
+  const showList=search||list||view==='day';
+  function jump(date:string){
+    setSelected(date);setMini(date);setSearch(false);setQuery('');drawer.current?.close();
+  }
+  function open(date:string,index=0){
+    setSelected(date);setMini(date);
+    setPopup({date,index,items:byDate(date)});
+  }
+  function resetSearch(){
+    setQuery('');setSearch(false);
+  }
+  function calendarSide(){
+    return <div className="calendar-side">
+      <section aria-label="미니 달력" className="mini">
+        <div className="mini-tools"><strong>{monthLabel(mini)}</strong>
+          <Arrows label="작은 달력 월" move={step=>setMini(advance(mini,'month',step))}/></div>
+        <div className="mini-grid">
+          {weekday.map(w=><span key={w}>{w}</span>)}
+          {calendarDays(mini,'month',true).map(date=>
+            <button key={date} aria-label={fullLabel(date)+' 선택'} aria-pressed={date===selected}
+              data-dim={date.slice(0,7)!==mini.slice(0,7)} data-today={date===today} data-event={byDate(date).length>0}
+              onClick={()=>jump(date)}>{dayOf(date)}</button>)}
+        </div>
+      </section>
+      <div className="zone">대한민국 시간 <span>서울</span></div>
+      <fieldset className="categories">
+        <legend>교육 일정</legend>
+        {chapters.map((chapter,i)=><label key={chapter}>
+          <input type="checkbox" className={colors[i%colors.length]} checked={!hidden.includes(chapter)}
+            onChange={()=>setHidden(prev=>prev.includes(chapter)?prev.filter(c=>c!==chapter):[...prev,chapter])}/>
+          {chapter}
+        </label>)}
+      </fieldset>
+    </div>;
+  }
+  const empty=<div className="empty">
+    <p>{search?'검색 결과가 없습니다.':'표시할 교육 일정이 없습니다.'}</p>
+    {hidden.length>0&&<button onClick={()=>setHidden([])}>전체 주관 보기</button>}
+    {!search&&firstDate&&<button onClick={()=>{jump(firstDate);setView('month');}}>{monthLabel(firstDate)} 강좌 보기</button>}
+  </div>;
+  return <div className="calendar-frame" data-folded={folded}>
+    <div className="topbar" role="group" aria-label="달력 보기">
+      <div className="brand-cal">
+        <button className="side-toggle desktop-only" aria-label="미니 달력 표시" aria-expanded={!folded} onClick={()=>setFolded(!folded)}><Icon name="sidebar"/></button>
+        <button className="side-toggle mobile-only" aria-label="미니 달력과 필터 열기" onClick={()=>drawer.current?.showModal()}><Icon name="sidebar"/></button>
+        <span className="calendar-symbol" aria-hidden="true">{today?dayOf(today):dayOf(selected)}</span>
+        <span className="calendar-name">캘린더</span>
+      </div>
+      {search?<div className="search-box">
+        <Icon name="search"/>
+        <input type="search" aria-label="전체 강좌 검색" autoFocus value={query} placeholder="강좌명, 챕터, 강사 검색"
+          onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')resetSearch();}}/>
+        <button aria-label="검색 닫기" onClick={resetSearch}><Icon name="close"/></button>
+      </div>:<>
+        <button className="today-btn" onClick={()=>jump(todayInKorea())}>오늘</button>
+        <Arrows label={view==='month'?'달':view==='week'?'주':'날'} move={step=>jump(advance(selected,view,step))}/>
+        <h2 className="period" aria-live="polite">
+          <span className="long-period">{periodLabel(selected,view)}</span>
+          <span className="short-period">{view==='week'?days[0].slice(5).replace('-','/')+'–'+days[6].slice(5).replace('-','/'):
+            view==='day'?dayLabel(selected):monthLabel(selected)}</span>
+        </h2>
+        <Link className="news-link" href="/training/news" aria-label="교육 소식 확인" title="교육 소식 확인">
+          <Icon name="news"/><span>교육 소식 확인</span>
+        </Link>
+        <button className="search-btn" aria-label="강좌 검색" onClick={()=>setSearch(true)}><Icon name="search"/></button>
+        <div className="view-wrap">
+          <select aria-label="달력 표시 단위" value={view} onChange={e=>{setView(e.target.value as View);setList(false);}}>
+            {Object.entries(labels).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+          </select>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-7 7z"/></svg>
+        </div>
+        <div className="view-switch" role="group" aria-label="일정 배치">
+          <button aria-label="달력으로 보기" aria-pressed={!list&&view!=='day'} onClick={()=>{setList(false);if(view==='day')setView('month');}}><Icon name="calendar"/></button>
+          <button aria-label="목록으로 보기" aria-pressed={list||view==='day'} onClick={()=>setList(true)}><Icon name="list"/></button>
+        </div>
+      </>}
+    </div>
+    <aside className="sidebar desktop-only" aria-label="달력과 주관 필터">{!folded&&calendarSide()}</aside>
+    <dialog className="side-drawer" ref={drawer} aria-label="날짜와 주관 선택" onClick={e=>{if(e.target===e.currentTarget)drawer.current?.close();}}>
+      <button className="drawer-close" aria-label="필터 닫기" onClick={()=>drawer.current?.close()}><Icon name="close"/></button>
+      {calendarSide()}
+    </dialog>
+    <section className="cal" aria-label="교육 캘린더">
+      {showList?<div className="agenda">
+        <h3>{search?'검색 결과':periodLabel(selected,view)} <span>{visible.length}건</span></h3>
+        {!visible.length&&empty}
+        {visible.map(course=><button key={course.id} className="agenda-entry"
+          onClick={()=>open(course.date,byDate(course.date).indexOf(course))}>
+          <span>{dayLabel(course.date)} ({dayName(course.date)})</span>
+          <span>{course.time}</span><span className={'marker '+tone(course)}/>
+          <strong>{course.title}</strong><span>{course.chapter}</span>
+        </button>)}
+      </div>:<>
+        <div className="dow-row">{weekday.map(w=><span key={w}>{w}</span>)}</div>
+        <div className={view==='month'?'month-grid':'week-grid'} style={{gridTemplateRows:`repeat(${days.length/7},minmax(0,1fr))`}}>
+          {days.map(date=>{
+            const items=byDate(date);
+            const muted=view==='month'&&date.slice(0,7)!==selected.slice(0,7);
+            const label=dayLabel(date);
+            return <div className="cell" key={date} data-muted={muted} data-selected={selected===date} data-today={date===today}>
+              <button className="open-date" aria-label={label+' 강좌 '+items.length+'개'} aria-haspopup="dialog" onClick={()=>open(date)}>
+                <span className="date-label">{dayOf(date)===1?<><span className="month-prefix">{label}</span><span className="date-short">1</span></>:dayOf(date)}</span>
+                {!!items.length&&<span className={'mobile-count '+tone(items[0])}>{items.length}건</span>}
+              </button>
+              <div className="entries">
+                {items.map((course,i)=><button key={course.id} className={'ev '+tone(course)} title={course.title+' · '+course.time}
+                  onClick={()=>open(date,i)}><span className="ev-time">{course.time.slice(0,5)} </span>{course.title}</button>)}
               </div>
-            )}
-          </div>
-        </dialog>
-      )}
-    </>
-  );
+            </div>;
+          })}
+        </div>
+        {!visible.length&&<div className="no-events">{empty}</div>}
+      </>}
+    </section>
+    {popup&&<CourseDialog {...popup} close={()=>setPopup(null)}/>}
+  </div>;
 }

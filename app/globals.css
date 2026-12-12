@@ -3,6 +3,12 @@
 body[data-hub]{--hub-height:76px}
 body[data-hub] :is(section,main,div)[id]{scroll-margin-top:calc(var(--hub-height) + 8px)}
 @media(max-width:680px){body[data-hub]{--hub-height:64px}}
+@media(max-width:900px){
+  body[data-hub]:has(header > [data-training-tabs]){--training-tabs-height:44px;--hub-height:calc(76px + var(--training-tabs-height))}
+}
+@media(max-width:680px){
+  body[data-hub]:has(header > [data-training-tabs]){--hub-height:calc(64px + var(--training-tabs-height))}
+}
 
 /* ============================================================
    BNI Hub — 브랜드 토큰

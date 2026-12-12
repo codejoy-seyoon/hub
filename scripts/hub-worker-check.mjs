@@ -95,11 +95,18 @@ try{
       assert.ok(view.includes('모의 가입비')&&view.includes('모의 교육')&&view.includes('5,000원'),'두 원장 결제액 합산');
       assert.ok(!view.includes('타인주문')&&!view.includes('other-2'),'타인의 주문을 응답에서 제외');
     }
-    if(path==='/training/programs')assert.ok(view.includes('교육 일정 보기')&&view.includes('교육 소식')&&!view.includes('트레이닝 메뉴 열기'));
+    const header=view.match(/<header\b[^>]*data-hub-nav="true"[\s\S]*?<\/header>/)?.[0]??'';
+    if(path.startsWith('/training')){
+      const tabs=header.match(/<nav\b[^>]*data-training-tabs[^>]*>[\s\S]*?<\/nav>/)?.[0]??'';
+      for(const label of ['전체','강좌 목록','교육 소식','교육 일정'])assert.ok(tabs.includes('>'+label+'</a>'),path+' 상단 '+label);
+      assert.ok(tabs.split('<a ').some(link=>link.includes('aria-current="page"')&&link.includes('href="'+path+'"')),path+' 현재 항목');
+      assert.ok(!view.includes('트레이닝 주문 내역')&&!view.includes('>트레이닝</h1>')&&!view.includes('트레이닝 메뉴 열기'),path+' 중복 제목 및 버튼 제거');
+    }else assert.ok(!header.includes('data-training-tabs'),path+' 공통 상단 유지');
   }
   const calendar=await check('/training/schedule',200);
   assert.ok(calendar.includes('6월 2일 강좌 2개')&&calendar.includes('달력 보기')&&!calendar.includes('뉴스레터 발송'),'교육 달력에는 강좌만 노출');
-  for(const expected of ['트레이닝 주문 내역','트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','class="dow-row"','class="ev c-red"','class="mobile-count ']){
+  assert.match(calendar,/aria-label="교육 소식 확인"[^>]*>[\s\S]*?<\/a>\s*<button[^>]*aria-label="강좌 검색"/,'교육 소식 확인이 검색 바로 앞에 위치');
+  for(const expected of ['트레이닝 내용','강좌 목록','교육 소식','달력 표시 단위','미니 달력','이전 달','다음 달','강좌 검색','목록으로 보기','class="dow-row"','class="ev c-red"','class="mobile-count ']){
     assert.ok(calendar.includes(expected),'교육 달력의 기존 일정 표시와 개편된 상단 유지 '+expected);
   }
   const course=await check('/training/t1',200);

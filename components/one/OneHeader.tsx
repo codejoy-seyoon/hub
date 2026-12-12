@@ -6,6 +6,7 @@ import type { HubMemberProfile } from '@/lib/auth/hub-policy';
 import { hubNavigation } from '@/lib/one/navigation';
 import { loginFrom, servicePath } from '@/lib/auth/hub-destinations';
 import InstallButton from '@/components/pwa/InstallButton';
+import { TrainingTabs } from '@/components/training/TrainingHeading';
 import s from './header.module.css';
 
 const navigation = hubNavigation;
@@ -100,6 +101,7 @@ export default function OneHeader({ member = null, trial = false, separatePay = 
   const count=unreadCount&&unreadCount>0?unreadCount:0;
   return <header className={s.header} data-hub-nav="true">
     <a className={s.brand} href="/" aria-label="BNI 코리아 Hub 홈"><strong>BNI</strong><span>한국<br />HUB</span></a>
+    <TrainingTabs />
     <div className={s.actions} ref={actions} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
     }}>

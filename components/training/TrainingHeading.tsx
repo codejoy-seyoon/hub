@@ -6,12 +6,23 @@ import s from './heading.module.css';
 
 const sections=[
   ['/training','전체'],['/training/programs','강좌 목록'],['/training/news','교육 소식'],
+  ['/training/schedule','교육 일정'],
 ] as const;
 
+export function TrainingTabs(){
+  const path=usePathname();
+  if(path!=='/training'&&!path.startsWith('/training/'))return null;
+  const active=sections.find(([href])=>path===href)?.[0]??'/training/programs';
+  return <nav className={s.tabs} data-training-tabs aria-label="트레이닝 내용">
+    {sections.map(([href,label])=><Link href={href} key={href} aria-current={active===href?'page':undefined}>{label}</Link>)}
+  </nav>;
+}
+
+// 공통 Hub 헤더가 없는 독립 화면에서는 기존 상단을 유지한다.
 export default function TrainingHeading(){
   const path=usePathname();
   const calendar=path==='/training/schedule';
-  if(!calendar&&!sections.some(([href])=>path===href))return null;
+  if(!sections.some(([href])=>path===href))return null;
   return <div className={s.heading}>
     <div className={s.title}>
       <h1>트레이닝</h1>
@@ -22,7 +33,7 @@ export default function TrainingHeading(){
       </Link>}
     </div>
     <div className={s.sections} role="group" aria-label="트레이닝 내용">
-      {sections.map(([href,label])=><Link href={href} key={href} aria-current={path===href?'page':undefined}>{label}</Link>)}
+      {sections.slice(0,3).map(([href,label])=><Link href={href} key={href} aria-current={path===href?'page':undefined}>{label}</Link>)}
       {calendar&&<span aria-current="page">교육 일정</span>}
     </div>
   </div>;
