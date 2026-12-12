@@ -5,6 +5,16 @@
   "branch": "03qzu",
   "base": "Live",
   "mainMustNotBeDeployed": true,
+  "existingWorkflowFixes": [
+    {
+      "name": "set status text",
+      "workflowId": "bTRjT1",
+      "eventId": "bTRjV1",
+      "change": "statusText return value: required -> optional",
+      "reason": "기존 7개 Return data 모두 조건부여서 필수 반환값 선언이 백엔드 검사를 막음. 반환 조건·문구·액션은 수정하지 않음.",
+      "published": false
+    }
+  ],
   "workflows": [
     {
       "name": "hub_login",
@@ -12,7 +22,8 @@
       "eventId": "bTTQb",
       "mainDraft": { "workflowId": "bTTPx", "eventId": "bTTPz" },
       "parameters": [{ "key": "email", "type": "text", "required": true }, { "key": "password", "type": "text", "required": true }],
-      "exposed": false,
+      "exposed": true,
+      "authentication": "None required",
       "ignorePrivacyRules": false,
       "actions": [{ "type": "Log the user in", "email": "email", "password": "password", "stayLoggedIn": false }]
     },
@@ -22,7 +33,8 @@
       "eventId": "bTTQj",
       "mainDraft": { "workflowId": "bTTQJ", "eventId": "bTTQL" },
       "parameters": [],
-      "exposed": false,
+      "exposed": true,
+      "authentication": "User & admin",
       "ignorePrivacyRules": false,
       "onlyWhen": "Current User is logged in",
       "actions": [{ "type": "Return data from API", "format": "Structured JSON", "fields": { "pay_user_id": "Current User's unique id", "name": "Current User's name" } }]

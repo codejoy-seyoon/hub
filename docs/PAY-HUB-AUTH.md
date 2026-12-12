@@ -23,7 +23,19 @@
 - `hub_identity`: 매개변수 없음. Only when Current User is logged in. Structured JSON으로 `pay_user_id`=Current User unique id, `name`=Current User name 반환. 전체 User 객체·연락처·비밀번호 필드는 반환하지 않음.
 - 외부 호출 허용 및 운영 발행 전에는 Hub 연결을 활성화하지 않는다. 테스트/운영 URL을 섞지 않는다.
 
-**현재 실제 상태:** 두 워크플로 모두 `Expose as a public API workflow`가 꺼져 있고 운영에 미발행이다. 로그인 필수 입력·로그인 여부 조건·반환 식은 편집기에서 확인했다. Hotfix 실행 시험에는 개발 DB가 사용되므로 실제 운영 회원 로그인 시험을 대신하지 못한다.
+**현재 실제 상태:** 사용자가 두 워크플로의 `Expose as a public API workflow`를 켰다. `hub_login`은 `None required`, `hub_identity`는 `User & admin`이며 두 곳 모두 privacy rules 무시는 꺼져 있다. 편집기와 실제 Hotfix API 호출로 확인했다. 아직 운영에는 미발행이다. Hotfix 실행 시험에는 개발 DB가 사용되므로 실제 운영 회원 로그인 시험을 대신하지 못한다.
+
+2026-12-12 17:13 KST Hotfix `/version-03qzu/api/1.1/wf` 호출 결과: 필수 입력 없는 로그인 400, 존재할 수 없는 시험 이메일의 잘못된 로그인 400, 토큰 없는 본인 조회 401, 잘못된 토큰의 본인 조회 401. 성공 로그인은 아직 시험하지 않았다. 기존 Hub의 Pay 클라이언트는 운영 URL을 향하도록 준비했으며 이 Hotfix URL을 자동으로 사용하지 않는다.
+
+재현 명령: `node scripts/pay-endpoints.check.mjs https://pay.bnikorea.com/version-03qzu/api/1.1/wf`. 실제 회원 자격 증명을 받지 않는 오류·비인증 검사이며 성공 로그인 검사를 대체하지 않는다.
+
+### 배포 검사에서 추가된 최소 수정
+
+백엔드 검사가 꺼져 있어 이를 켜자 기존 `set status text`(workflow `bTRjT1`, event `bTRjV1`)가 오류 1건으로 나타나 배포가 차단됐다. `statusText`가 required인데 7개 Return data 모두 Only when 조건이 있었다. Live에서도 같은 필수 선언과 7개 조건부 액션을 직접 확인했다. Live 읽기 전용 화면은 0 issues였으므로 양쪽 검사 표시가 같다고 기록하지 않는다.
+
+Hotfix에서 `statusText` 반환값 선언만 **optional**로 변경했다. 기존 7개 반환 조건·문구·액션, 입력 `formLinkpay`는 수정하지 않았다. 조건에 맞지 않는 상황에 임의의 결제 상태를 추가하지 않는다. 백엔드 검사를 켠 상태에서 **0 issues / No issues found**를 재확인했고 배포 검토 대화상자가 정상 열렸다. 이 수정은 운영 발행 전이며 최종 배포 승인 범위에 포함해야 한다. 결제·문자 실제 실행 시험은 하지 않았다.
+
+근거: [Bubble Custom events의 Return data 오류 해결 설명](https://manual.bubble.io/help-guides/logic/workflows/events/frontend-events/custom-events). Git 사양의 `existingWorkflowFixes`에 변경 전후를 기록했다.
 
 ## 배포·설정
 
@@ -52,9 +64,9 @@ node scripts/hub-cloudflare.mjs deploy
 
 ## 다음 실행 순서
 
-1. Hotfix `03qzu`에서 두 API의 호출 허용 설정을 완료한다. `hub_login`은 인증 전 호출이 가능해야 하고, `hub_identity`는 사용자 토큰이 필요하다. 두 API 모두 privacy rules 무시는 끈다. 인증/공개 설정은 현재 사용자가 직접 확인해야 하는 단계다.
-2. 개발 DB의 시험 계정으로 성공·잘못된 비밀번호·토큰 없는 본인 조회를 검증한다. 운영 계정과 개발 계정을 혼동하지 않는다.
-3. Hotfix 변경 범위가 두 신규 워크플로뿐인지 확인하고 **운영 발행 승인을 받은 후** Hotfix만 배포한다. Main은 배포하지 않는다.
+1. 완료: Hotfix `03qzu`에서 사용자가 API 공개·인증 설정 적용, 편집기 확인 완료.
+2. 완료: 필수 입력·잘못된 자격 증명·비인증/무효 토큰 거부 검사. 별도 유효한 개발 계정의 성공 로그인 시험은 미완료이며, 운영 계정 시험으로 혼동하지 않는다.
+3. 백엔드 검사 결과와 두 신규 워크플로·기존 반환값 optional 선언 1건을 확인하고 **운영 발행 승인을 받은 후** Hotfix만 배포한다. Main은 배포하지 않는다.
 4. 운영 endpoint의 비인증 거부를 확인한 뒤 테스트 Worker에 `HUB_PAY_AUTH_ENABLED=1`을 설정한다.
 5. 사용자가 실제 Pay 계정으로 로그인→본인 알림→로그아웃을 확인한다. 비밀번호를 대화에 요청하거나 기록하지 않는다.
 6. 검증 후 별도 승인 범위에서 정식 Hub 도메인을 연결한다.
