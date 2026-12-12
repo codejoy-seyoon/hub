@@ -74,6 +74,17 @@ export async function POST(req: Request) {
       });
     }
 
+    // 주문 생성 후 변경된 정원도 승인 직전에 다시 확인하고 한 자리만 선점한다.
+    if(process.env.BNI_HUB_APP==='1'&&order.domain==='training'){
+      const {scheduleStore}=await import('@/lib/training/server');
+      const store=scheduleStore();
+      if(!store||process.env.HUB_DEPLOYMENT_STAGE!=='production')
+        return NextResponse.json({message:'교육 결제를 사용할 수 없습니다.'},{status:403});
+      const seat=await store.db.rpc('hub_claim_training_seat',{p_order:order.id});
+      if(seat.error||seat.data!=='ok')return NextResponse.json({
+        message:seat.data==='full'?'해당 과정의 신청이 마감되었습니다.':'교육 일정 또는 결제 상태를 다시 확인해 주세요.'
+      },{status:seat.error?503:409});
+    }
     await updatePayment(payment.id, { status: "confirming" });
 
     const confirmResult = await confirmTossPayment({ paymentKey, orderId, amount }, tossScopeOf(order.domain, order.fulfillment));

@@ -36,7 +36,17 @@ export async function POST(req: Request) {
     // 금액은 서버 카탈로그로 재계산 (클라이언트 가격 신뢰 금지)
     let built;
     try {
-      built = buildOrder(parsed.data);
+      if(process.env.BNI_HUB_APP==='1'&&parsed.data.domain==='training'){
+        const {publicSchedule}=await import('@/lib/training/server');
+        const {attendees,registrationState,closedMessage,eventTime}=await import('@/lib/training/calendar');
+        const schedule=await publicSchedule();
+        const id=parsed.data.trainingId;
+        const item=schedule.items.find(t=>t.id===id);
+        const state=item&&registrationState(item,attendees(schedule,id));
+        if(!item||item.price===null||state!=='open')
+          return NextResponse.json({message:state==='full'?closedMessage:'현재 신청할 수 없는 교육입니다.'},{status:409});
+        built=buildOrder(parsed.data,{id,title:item.title,price:item.price,date:item.date,time:eventTime(item)});
+      }else built = buildOrder(parsed.data);
     } catch (e) {
       return NextResponse.json(
         { message: e instanceof Error ? e.message : "주문 검증에 실패했습니다." },

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { regionCalendars } from "./regions";
 import { useRouter } from 'next/navigation';
-import { attendees,calendarLabel,categories,onDate,type CalendarData,type CalendarEvent,type ScheduleRecord } from '@/lib/training/calendar';
+import { attendees,calendarLabel,categories,onDate,type Draft,type CalendarData,type CalendarEvent,type ScheduleRecord } from '@/lib/training/calendar';
 import { useSchedule } from './useSchedule';
+import {DraftList} from './EditorTools';
 import { EventEditor } from './EventEditor';
 import { advance, calendarDays, dayLabel, dayName, dayOf, fullLabel, monthLabel, periodLabel, todayInKorea, weekday, type View } from "./dates";
 
@@ -74,7 +75,8 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
   const [query,setQuery]=useState('');
   const [hidden,setHidden]=useState<string[]>([]);
   const [folded,setFolded]=useState(false);
-  const [popup,setPopup]=useState<string|null>(null);
+  const [popup,setPopup]=useState<{date:string;edit:boolean;draft?:Draft}|null>(null);
+  const [drafts,setDrafts]=useState(false);
   const [hover,setHover]=useState<{text:string;left:number;top:number}|null>(null);
   const [notice,setNotice]=useState('');
   useEffect(()=>{if(notice){const timer=setTimeout(()=>setNotice(''),3500);return ()=>clearTimeout(timer);}},[notice]);
@@ -94,11 +96,11 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
   function jump(date:string){
     setSelected(date);setMini(date);setSearch(false);setQuery('');drawer.current?.close();
   }
-  function open(date:string){
+  function open(date:string,edit=!!binding){
     setHover(null);jump(date);
     const items=byDate(date);
-    if(!binding&&items.length===1)router.push(linkTo(items[0],date,region));
-    else setPopup(date);
+    if(!edit&&items.length===1)router.push(linkTo(items[0],date,region));
+    else setPopup({date,edit});
   }
   function saved(row:ScheduleRecord){
     apply(row);setPopup(null);
@@ -108,7 +110,7 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
       setHidden(prev=>prev.filter(c=>c!==event.course));
       if(initialChapter&&event.chapter!==initialChapter)router.push('/training/schedule?date='+event.date);
     }
-    setNotice('일정을 등록했습니다.');
+    setNotice(row.revision>1?'수정 사항을 저장했습니다.':'일정을 등록했습니다.');
     router.refresh();
   }
   function resetSearch(){
@@ -116,7 +118,8 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
   }
   function calendarSide(){
     return <div className="calendar-side">
-      {binding&&<button className="add-event" onClick={()=>open(selected)}>＋ 일정 등록</button>}
+      {binding&&<div className="staff-tools"><button className="add-event" onClick={()=>open(selected)}>＋ 일정 등록</button>
+        <button className="draft-btn" onClick={()=>{drawer.current?.close();setDrafts(true);}}>내 임시저장</button></div>}
       <section aria-label="미니 달력" className="mini">
         <div className="mini-tools"><strong>{monthLabel(mini)}</strong>
           <Arrows label="작은 달력 월" move={step=>setMini(advance(mini,'month',step))}/></div>
@@ -215,8 +218,9 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
             return <div className="cell" key={date} data-muted={muted} data-selected={selected===date} data-today={date===today}>
               <button className="open-date" aria-label={label+' 강좌 '+items.length+'개'+(binding?' 일정 추가':'')} aria-haspopup={binding||items.length!==1?'dialog':undefined} onClick={()=>open(date)}>
                 <span className="date-label">{dayOf(date)===1?<><span className="month-prefix">{label}</span><span className="date-short">1</span></>:dayOf(date)}</span>
-                {!!items.length&&<span className={'mobile-count '+tone(items[0])}>{items.length}건</span>}
               </button>
+              {!!items.length&&<button className={'mobile-count '+tone(items[0])} aria-label={label+' 일정 '+items.length+'건 보기'}
+                onClick={()=>open(date,false)}>{items.length}건</button>}
               <div className="entries">
                 {items.map(course=><Link prefetch={false} key={course.id} className={'ev '+tone(course)} title={labelOf(course)}
                   onPointerEnter={e=>{
@@ -234,9 +238,13 @@ export function ScheduleCalendar({initialChapter,initial,binding,initialDate}:{i
     </section>
     {hover&&<span aria-hidden className="cal-hover" style={{left:hover.left,top:hover.top}}>{hover.text}</span>}
     {binding&&<button className="floating-add" aria-label="선택한 날짜에 일정 등록" onClick={()=>open(selected)}>＋</button>}
-    {popup&&(binding?<EventEditor date={popup} binding={binding} counts={data.counts} chapter={initialChapter} dayItems={byDate(popup)}
+    {binding&&drafts&&<DraftList binding={binding} close={()=>setDrafts(false)}
+      open={draft=>{setDrafts(false);setPopup({date:draft.content.date||selected,edit:true,draft});}}/>}
+    {popup&&(binding&&popup.edit?<EventEditor date={popup.date} binding={binding} counts={data.counts} chapter={initialChapter} dayItems={byDate(popup.date)}
+      draft={popup.draft} count={popup.draft?.content.target?attendees(data,popup.draft.content.target.id):0}
+      onDraft={()=>{setPopup(null);setNotice('임시저장했습니다. 달력 메뉴의 내 임시저장에서 이어 쓰세요.');}}
       trainers={[...new Set(courses.map(t=>t.who).filter(Boolean))]} close={()=>setPopup(null)} saved={saved}/>:
-      <DayDialog date={popup} items={byDate(popup)} data={data} region={region} close={()=>setPopup(null)}/>)}
+      <DayDialog date={popup.date} items={byDate(popup.date)} data={data} region={region} close={()=>setPopup(null)}/>)}
     {(notice||data.unavailable)&&<p role="status" className="cal-status">{notice||'최신 일정을 불러오지 못했습니다. 다시 연결하고 있습니다.'}</p>}
   </div>;
 }

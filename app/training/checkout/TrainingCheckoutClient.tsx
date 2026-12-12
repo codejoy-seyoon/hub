@@ -1,5 +1,8 @@
 "use client";
 
+import {attendees,eventTime,registrationState,type CalendarData} from '@/lib/training/calendar';
+import {useSchedule} from '../schedule/useSchedule';
+import {Registration} from '../schedule/Registration';
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getTraining } from "@/lib/data/trainings";
@@ -7,10 +10,28 @@ import { won } from "@/lib/format";
 import { CheckoutPanel } from "@/components/CheckoutPanel";
 import type { Customer, OrderRequest } from "@/lib/catalog";
 
-export function TrainingCheckoutClient() {
+export function TrainingCheckoutClient({initial,enabled}:{initial?:CalendarData;enabled:boolean}) {
+  return initial?<CalendarCheckout initial={initial} enabled={enabled}/>:<Checkout enabled={enabled}/>;
+}
+function CalendarCheckout({initial,enabled}:{initial:CalendarData;enabled:boolean}){
+  const {data}=useSchedule(initial);
+  const id=useSearchParams().get('trainingId');
+  const item=data.items.find(t=>t.id===id);
+  if(!item)return <p className="p-8">신청할 교육 일정을 찾을 수 없습니다. <Link href="/training/schedule">교육 일정 보기</Link></p>;
+  const count=attendees(data,item.id);
+  const open=registrationState(item,count)==='open';
+  return <div className="mx-auto max-w-2xl px-5">
+    <Registration item={item} count={count} checkout/>
+    <fieldset disabled={!open} style={{minWidth:0,opacity:open?1:.58}} inert={!open}>
+      <Checkout key={item.id+'-'+item.revision} enabled={enabled&&open}
+        scheduled={{...item,price:item.price??0,time:eventTime(item)}}/>
+    </fieldset>
+  </div>;
+}
+function Checkout({scheduled,enabled}:{scheduled?:{id:string;title:string;who:string;chapter:string;time:string;date:string;price:number};enabled:boolean}) {
   const sp = useSearchParams();
   const trainingId = sp.get("trainingId") ?? "";
-  const t = getTraining(trainingId);
+  const t = scheduled??getTraining(trainingId);
 
   if (!t) {
     return (
@@ -42,7 +63,7 @@ export function TrainingCheckoutClient() {
   return (
     <main className="mx-auto max-w-2xl px-5 py-12">
       <h1 className="mb-6 text-2xl font-extrabold">수강 신청 / 결제</h1>
-      <CheckoutPanel makeRequest={makeRequest} amount={t.price} summary={summary} />
+      <CheckoutPanel disabledReason={enabled?undefined:'현재 결제를 진행할 수 없습니다.'} makeRequest={makeRequest} amount={t.price} summary={summary} />
     </main>
   );
 }

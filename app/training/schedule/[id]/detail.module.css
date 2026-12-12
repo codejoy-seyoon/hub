@@ -12,5 +12,7 @@
 .page section h2{font-size:22px;font-weight:700;margin:28px 0 14px}
 .page section p{white-space:pre-wrap;line-height:1.85}
 .page section a{color:#1550a0;text-decoration:underline}
+.image{display:block;max-width:100%;height:auto;margin:20px auto;border-radius:10px}
+.documents{margin-top:20px;border:1px solid #dde3ec;padding:18px;border-radius:14px;display:grid;gap:12px}
 .cta{margin-top:24px}
 @media(max-width:560px){.page{padding:16px}.row{margin-bottom:26px}.edit{padding:10px 14px}.page dl{gap:18px 12px;padding:18px}.page dd{font-size:16px}.date{font-size:15px}}

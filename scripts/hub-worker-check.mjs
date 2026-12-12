@@ -12,7 +12,7 @@ const user={...payAuthIdentity(payUserId),app_metadata:{pay_user_id:payUserId},u
 const seen=new Set();
 let active=true;
 // 모든 외부 요청은 이 함수 안에서 끝난다. 회원·Pay·Supabase와 통신하지 않는다.
-let staffActive=false,eventRow=null;
+let staffActive=false,eventRow=null,postRow=null,draftRow=null;
 async function simulate(request){
   const url=new URL(request.url);
   const path=url.pathname;
@@ -33,6 +33,21 @@ async function simulate(request){
         {order_no:'other-2',user_id:'other',title:'타인주문'}]);
     if(path==='/rest/v1/hub_training_staff'&&url.searchParams.get('pay_user_id')==='eq.'+payUserId)
       return Response.json(staffActive?[{pay_user_id:payUserId,revoked_at:null}]:[]);
+    if(path==='/rest/v1/hub_training_news'){
+      if(request.method==='GET')return Response.json(postRow?.content?[postRow]:[]);
+      const body=await request.json();
+      postRow={revision:1,created_at:new Date().toISOString(),...postRow,...body};
+      return Response.json(postRow);
+    }
+    if(path==='/rest/v1/hub_training_drafts'){
+      if(request.method==='GET'){
+        assert.equal(url.searchParams.get('owner_id'),'eq.'+payUserId);
+        return Response.json(draftRow?.content?[draftRow]:[]);
+      }
+      const body=await request.json();
+      draftRow={id:body.id??draftRow?.id,revision:body.revision,content:body.content};
+      return Response.json([draftRow]);
+    }
     if(path==='/rest/v1/hub_training_events'){
       if(request.method==='GET')return Response.json(eventRow?[eventRow]:[]);
       const body=await request.json();
@@ -143,7 +158,7 @@ try{
   }
   const filters=calendar.match(/<fieldset[^>]*>\s*<legend>교육 과정<\/legend>([\s\S]*?)<\/fieldset>/)?.[1]??'';
   assert.deepEqual([...filters.matchAll(/<label[^>]*>(.*?)<\/label>/gs)].map(m=>m[1].replace(/<[^>]+>/g,'').trim()),
-    ['온보딩','기본 과정','심화 과정','LTT 과정','DnA 과정','온라인 과정','오프라인 과정'],'교육 과정 필터 순서');
+    ['필수','기본','심화','리더','워크샵','포럼','특강','이달의 트레이닝'],'교육 과정 필터 순서');
   assert.ok(calendar.includes('aria-label="지역별 트레이닝 캘린더"'));
   for(const region of ['마포','영등포','서초','수원1']){
     assert.ok(calendar.includes('aria-label="'+region+' 트레이닝 캘린더"'),region+' 바로가기');
@@ -158,16 +173,40 @@ try{
   const binding=createHmac('sha256',env.HUB_SESSION_KEY).update(JSON.stringify(['training','hub_training_staff',payUserId,user.id])).digest('hex');
   const write=(method,body,expected,value=binding)=>check(api,expected,{method,body:JSON.stringify(body),
     headers:{'content-type':'application/json','x-calendar-account':value}});
+  const newsBinding=createHmac('sha256',env.HUB_SESSION_KEY).update(JSON.stringify(['post','hub_training_news',payUserId,user.id])).digest('hex');
+  const post=(body,status)=>check('/api/training/news',status,{method:'POST',body:JSON.stringify(body),headers:{'content-type':'application/json','x-news-account':newsBinding}});
+  const memberPost={action:'create',cat:'자유',title:'연습 게시물',body:'내용',secret:false,pinned:false};
+  await post({...memberPost,cat:'공지'},403);
+  await post(memberPost,201);
+  assert.ok((await check('/training/news',200)).includes('연습 게시물'));
+  const moderate=action=>({action,id:postRow.id});
+  await post(moderate('hide'),403);
+  await post(moderate('delete'),403);
+  await check(api+'?draft=1',403);
   assert.ok(!calendar.includes('＋ 일정 등록'),'일반 회원 작성 버튼 제외');
   await write('POST',{id,content:draft},403);
   const snapshot=JSON.parse(await check(api,200));
-  assert.deepEqual(snapshot.counts,{t1:1,t2:1},'강좌별 실제 신청만 중복 없이 집계');
+  assert.deepEqual(snapshot.counts,{t1:1},'강좌별 실제 신청만 중복 없이 집계');
   assert.ok(!JSON.stringify(snapshot).includes(payUserId));
   staffActive=true;
   assert.ok((await check('/training/schedule',200)).includes('＋ 일정 등록'));
+  await post(moderate('hide'),200);
+  staffActive=false;
+  assert.ok(!(await check('/training/news',200)).includes('연습 게시물'));
+  staffActive=true;
+  await post(moderate('show'),200);
+  await post(moderate('delete'),200);
+  await post({...memberPost,cat:'공지'},201);
+  const draftHeaders={'content-type':'application/json','x-calendar-account':binding};
+  const privatePath=api+'?draft=1';
+  await check(privatePath,201,{method:'POST',headers:draftHeaders,body:JSON.stringify({id,content:{...draft,title:'비공개 초안'}})});
+  assert.ok((await check(privatePath,200,{headers:draftHeaders})).includes('비공개 초안'));
+  assert.ok(!(await check(api,200)).includes('비공개 초안'));
   await write('POST',{id,content:draft},409,'wrong');
   await write('POST',{id,content:{...draft,count:9}},400);
-  await write('POST',{id,content:draft},201);
+  await write('POST',{id,content:{...draft,url:'www.hub-bnikorea.com'},source:{id,revision:1}},201);
+  assert.equal(eventRow.content.url,'https://www.hub-bnikorea.com');
+  assert.equal(draftRow.content,null);
   await write('POST',{id,content:draft},409);
   assert.ok((await check('/training/schedule/'+id,200)).includes('직원 강좌'));
   await write('PATCH',{id,revision:1,content:{...draft,title:'변경된 일정'}},200);

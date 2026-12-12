@@ -1,34 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {blankEvent,calendarLabel,categories,eventFields,modes,recordSchema,
+import dynamic from 'next/dynamic';
+const GuideEditor=dynamic(()=>import('./GuideEditor'),{ssr:false,loading:()=> <p>편집기를 여는 중…</p>});
+import {useEffect,useRef,useState} from 'react';
+import {blankEvent,calendarLabel,eventFields,modes,recordSchema,
   type CalendarEvent,type EventFields,type ScheduleRecord} from '@/lib/training/calendar';
+import {completeUrl,draftContent,type Draft} from '@/lib/training/calendar';
+import {CoursePicker,UploadPanel,type Upload} from './EditorTools';
 import {fullLabel} from './dates';
 import {regionCalendars} from './regions';
 import s from './editor.module.css';
 
 type Props={
-  date:string;chapter?:string;binding:string;existing?:CalendarEvent;count?:number|null;
+  draft?:Draft;onDraft:()=>void;date:string;chapter?:string;binding:string;existing?:CalendarEvent;count?:number|null;
   trainers:string[];counts?:Record<string,number>|null;dayItems?:CalendarEvent[];close:()=>void;saved:(row:ScheduleRecord)=>void;
 };
 
-export function EventEditor({date,chapter,binding,existing,count=0,trainers,counts,dayItems,close,saved}:Props) {
+export function EventEditor({draft,onDraft,date,chapter,binding,existing,count=0,trainers,counts,dayItems,close,saved}:Props) {
+  const target=draft?.content.target??(existing?{id:existing.id,revision:existing.revision}:undefined);
+  const [uploads,setUploads]=useState<Upload[]>([]);
+  const link=useRef<HTMLInputElement>(null);
   const [initial]=useState<EventFields>(()=>{
+    if(draft){const {target:_,...fields}=draft.content;return fields;}
     if(!existing)return blankEvent(date,chapter);
     const {id,revision,...fields}=existing;
     return fields;
   });
   const [value,setValue]=useState(initial);
-  const [detail,setDetail]=useState(!!existing);
+  const [detail,setDetail]=useState(!!existing||!!draft);
   const [confirm,setConfirm]=useState<'discard'|'delete'|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
-  const id=useRef(existing?.id);
+  const id=useRef(draft?.id);
   const dialog=useRef<HTMLDialogElement>(null);
   const title=useRef<HTMLInputElement>(null);
-  const notes=useRef<HTMLTextAreaElement>(null);
-  const dirty=JSON.stringify(value)!==JSON.stringify(initial);
+  const dirty=!!uploads.length||JSON.stringify(value)!==JSON.stringify(initial);
   const change=(patch:Partial<EventFields>)=>{setValue(v=>({...v,...patch}));setError('');};
   useEffect(()=>{
     const el=dialog.current!;
@@ -42,42 +49,46 @@ export function EventEditor({date,chapter,binding,existing,count=0,trainers,coun
     else if(dirty)setConfirm('discard');
     else close();
   }
-  function format(before:string,after=''){
-    const input=notes.current!;
-    const start=input.selectionStart,end=input.selectionEnd;
-    const fragment=value.description.slice(start,end)||'내용';
-    change({description:value.description.slice(0,start)+before+fragment+after+value.description.slice(end)});
-    requestAnimationFrame(()=>{input.focus(); input.setSelectionRange(start+before.length,start+before.length+fragment.length);});
-  }
-  async function submit(e:FormEvent){
-    e.preventDefault();
+  async function save(temporary=false){
     if(busy)return;
     if(confirm==='discard')return close();
     const deleting=confirm==='delete';
-    const parsed=eventFields.safeParse(value);
+    const parsed=temporary?draftContent.safeParse({...value,target}):eventFields.safeParse(value);
     if(!deleting&&!parsed.success){
       setError(parsed.error.issues[0].message);
       if(parsed.error.issues.some(issue=>issue.path[0]==='endDate'))setDetail(true);
+      if(parsed.error.issues.some(issue=>issue.path[0]==='url'))link.current?.focus();
       return;
     }
     id.current??=crypto.randomUUID();
-    const payload={id:id.current,revision:existing?.revision,content:deleting?undefined:parsed.data};
+    const draftRef=draft?{id:draft.id,revision:draft.revision}:undefined;
+    const payload=temporary?{id:id.current,revision:draft?.revision,content:parsed.data}:
+      {id:target?.id??id.current,revision:target?.revision,source:deleting?undefined:draftRef,content:deleting?undefined:parsed.data};
     setBusy(true);setError('');
     try{
-      const response=await fetch('/api/training/schedule',{
-        method:deleting?'DELETE':existing?'PATCH':'POST',
-        headers:{'Content-Type':'application/json','X-Calendar-Account':binding},
-        body:JSON.stringify(payload),
+      const headers=new Headers({'X-Calendar-Account':binding});
+      let body:FormData|string;
+      if(uploads.length&&!deleting){
+        body=new FormData();
+        body.set('payload',JSON.stringify(payload));
+        for(const {image,file} of uploads)body.append(image?'image':'file',file);
+      }else{
+        headers.set('Content-Type','application/json');
+        body=JSON.stringify(payload);
+      }
+      const response=await fetch('/api/training/schedule'+(temporary?'?draft=1':''),{
+        method:deleting?'DELETE':(temporary?draft:target)?'PATCH':'POST',headers,body,
       });
       const data=await response.json();
       if(!response.ok){setError(data.error||'일정을 저장하지 못했습니다.');return;}
+      if(temporary){onDraft();return;}
       saved(recordSchema.parse(data));
     }catch{setError('저장 결과를 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');}
     finally{setBusy(false);}
   }
-  const heading=confirm==='delete'?'일정을 삭제할까요?':confirm?'작성을 그만둘까요?':existing?'일정 수정':detail?'상세 일정 등록':'일정 추가';
+  const heading=confirm==='delete'?'일정을 삭제할까요?':confirm?'작성을 그만둘까요?':draft?'임시저장 이어 쓰기':existing?'일정 수정':detail?'상세 일정 등록':'일정 추가';
   const amount=(key:'price'|'capacity',max:number)=>(
-    <input type="text" inputMode="numeric" placeholder={key==='price'?'무료는 0':'예) 30'}
+    <input type="text" inputMode="numeric" placeholder={key==='price'?'무료는 0':'0은 마감'}
       value={value[key]?.toLocaleString('ko-KR')??''}
       onChange={e=>{
         const raw=e.target.value.replaceAll(',','').trim();
@@ -86,7 +97,7 @@ export function EventEditor({date,chapter,binding,existing,count=0,trainers,coun
   );
   return <dialog ref={dialog} className={s.dialog} data-wide={detail&&!confirm} aria-labelledby="editor-title"
     onCancel={e=>{e.preventDefault();cancel();}} onClick={e=>{if(e.target===e.currentTarget)cancel();}}>
-    <form onSubmit={submit}>
+    <form onSubmit={e=>{e.preventDefault();void save();}}>
       <div className={s.top}>
         <h2 id="editor-title">{heading}</h2>
         <button type="button" onClick={cancel} disabled={busy} aria-label="닫기">×</button>
@@ -95,18 +106,13 @@ export function EventEditor({date,chapter,binding,existing,count=0,trainers,coun
         <strong>{existing?.title||value.title}</strong>
         <p>{fullLabel(existing?.date||value.date)}</p>
         <p>{confirm==='delete'?'달력에서 이 일정만 삭제합니다. 기존 신청과 결제 내역은 유지됩니다.':'저장하지 않은 변경 내용이 사라집니다.'}</p>
-      </div>:<fieldset disabled={busy} className={s.fields}>
+      </div>:<div inert={busy} className={s.fields}>
         <div className={s.pair}>
           <label>시작일<input type="date" required value={value.date} onChange={e=>{
             const date=e.target.value;
             change({date,endDate:value.date===value.endDate||date>value.endDate?date:value.endDate});
           }}/></label>
-          <label>교육 과정<div className={s.category}>
-            <span className={categories.find(c=>c.name===value.course)?.color}/>
-            <select aria-label="교육 과정 선택" value={value.course} onChange={e=>change({course:e.target.value as EventFields['course']})}>
-              {categories.map(c=><option key={c.name}>{c.name}</option>)}
-            </select></div>
-          </label>
+          <CoursePicker value={value.course} select={course=>change({course})}/>
         </div>
         <label>과목명<input ref={title} required maxLength={120} placeholder="예) 신규 멤버 교육" value={value.title} onChange={e=>change({title:e.target.value})}/></label>
         <div className={s.pair}>
@@ -124,7 +130,7 @@ export function EventEditor({date,chapter,binding,existing,count=0,trainers,coun
             }}/></div>
         </div>
         <div className={s.pair}><label>수강료 (원){amount('price',9)}</label><label>정원 (명){amount('capacity',5)}</label></div>
-        <div className={s.preview}><small>달력 미리보기 · 신청 인원 자동 집계</small><strong>{calendarLabel(value,count)}</strong></div>
+        <div className={s.preview}><small>달력 미리보기 · {value.capacity===null?'정원을 입력하면 신청을 열 수 있습니다.':value.capacity===0||count!==null&&value.capacity<=count?'신청 마감 · 정원을 늘리면 다시 열립니다.':count===null?'인원 확인 중':(value.capacity-count)+'명 신청 가능 · 정원 0은 마감'}</small><strong title={calendarLabel(value,count)}>{calendarLabel(value,count)}</strong></div>
         {detail&&<>
           <div className={s.pair}>
             <label>종료일<input type="date" min={value.date} required value={value.endDate} onChange={e=>change({endDate:e.target.value})}/></label>
@@ -137,25 +143,26 @@ export function EventEditor({date,chapter,binding,existing,count=0,trainers,coun
           </div>
           <label>장소<input maxLength={200} placeholder="교육장 또는 온라인 교육 안내" value={value.place} onChange={e=>change({place:e.target.value})}/></label>
         </>}
-        <label>관련 링크 (선택)<input type="url" maxLength={1500} placeholder="https://" value={value.url} onChange={e=>change({url:e.target.value})}/></label>
+        <label>관련 링크 (선택)<input ref={link} type="text" inputMode="url" autoCapitalize="none" spellCheck={false} maxLength={1500}
+          placeholder="hub.bnikorea.com" value={value.url} onChange={e=>change({url:e.target.value})}
+          onBlur={e=>{const url=completeUrl(e.target.value);if(url!==value.url)change({url});}}/></label>
         {detail?<div>
-          <label htmlFor="training-notes">교육 안내</label>
-          <div className={s.format}><button type="button" onClick={()=>format('**','**')}><b>굵게</b></button>
-            <button type="button" onClick={()=>format('• ')}>• 목록</button>
-            <button type="button" onClick={()=>change({description:(value.description?value.description+'\n\n':'')+'교육 대상\n\n교육 내용\n\n교육 점수\n\n신청 마감\n\n준비 사항\n\n문의처\n'})}>안내 양식 넣기</button>
-          </div>
-          <textarea id="training-notes" ref={notes} rows={6} maxLength={10000} placeholder="교육 내용과 신청 안내를 작성하세요." value={value.description} onChange={e=>change({description:e.target.value})}/>
+          <GuideEditor value={value} change={change}/>
+          <UploadPanel files={uploads} update={setUploads} kept={value.attachments??[]}
+            record={draft?.id??existing?.id} draft={!!draft} error={setError}
+            remove={id=>change({attachments:value.attachments?.filter(file=>file.id!==id)})}/>
         </div>:<small className={s.hint}>{value.allDay?'종일 일정':('종료 '+(value.endDate!==value.date?'다음 날 ':'')+value.end+' · 한국 시간')} · 상세 입력에서 변경할 수 있습니다.</small>}
         {!detail&&!!dayItems?.length&&<div className={s.others}><b>이날 등록된 일정</b>
           {dayItems.map(item=><Link key={item.id} href={'/training/schedule/'+item.id} onClick={e=>{if(dirty&&!window.confirm('작성 중인 내용을 버리고 이동할까요?'))e.preventDefault();}}>{calendarLabel(item,counts?(counts[item.id]??0):null)} ›</Link>)}
         </div>}
-      </fieldset>}
+      </div>}
       {error&&<p className={s.error} role="alert">{error}</p>}
       <div className={s.actions}>
-        {!confirm&&existing&&<button className={s.remove} type="button" onClick={()=>{setError('');setConfirm('delete');}} disabled={busy}>삭제</button>}
-        {!confirm&&!detail&&<button type="button" onClick={()=>setDetail(true)}>상세 입력</button>}
+        {!confirm&&!draft&&existing&&<button className={s.remove} type="button" onClick={()=>{setError('');setConfirm('delete');}} disabled={busy}>삭제</button>}
+        {!confirm&&!detail&&<button className={s.more} type="button" disabled={busy} onClick={()=>setDetail(true)}>상세 입력</button>}
+        {!confirm&&<button type="button" className={s.draft} disabled={busy} onClick={()=>save(true)}>임시저장</button>}
         <button disabled={busy} type="button" onClick={cancel}>{confirm==='discard'?'계속 작성':'취소'}</button>
-        <button className={s.primary} disabled={busy} type="submit">{busy?'처리 중…':confirm==='delete'?'일정 삭제':confirm?'버리기':existing?'수정 저장':'일정 추가'}</button>
+        <button className={s.primary} disabled={busy} type="submit">{busy?'처리 중…':confirm==='delete'?'일정 삭제':confirm?'버리기':target?'수정 저장':'일정 추가'}</button>
       </div>
     </form>
   </dialog>;

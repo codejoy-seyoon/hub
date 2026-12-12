@@ -2,22 +2,24 @@
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useState} from 'react';
-import {attendees,eventTime,type CalendarData,type ScheduleRecord} from '@/lib/training/calendar';
+import {attachmentUrl,attendees,eventTime,type CalendarData,type ScheduleRecord} from '@/lib/training/calendar';
 import {fullLabel} from '../dates';
 import {useSchedule} from '../useSchedule';
+import {Registration} from '../Registration';
+import {GuideView} from '../GuideView';
 import {EventEditor} from '../EventEditor';
 import s from './detail.module.css';
 
-export function ScheduleDetail({id,initial,binding,back}:{id:string;initial:CalendarData;binding?:string;back:string}){
-  const {data,apply}=useSchedule(initial);
+export function ScheduleDetail({id,initial,binding,back,download}:{id:string;download:boolean;initial:CalendarData;binding?:string;back:string}){
+  const {data,apply,reload}=useSchedule(initial);
   const item=data.items.find(t=>t.id===id);
   const [editing,setEditing]=useState<typeof item>();
-  const [updated,setUpdated]=useState(false);
+  const [updated,setUpdated]=useState('');
   const router=useRouter();
   const count=attendees(data,id);
   function saved(row:ScheduleRecord){
     setEditing(undefined);
-    if(row.content){apply(row);setUpdated(true);router.refresh();}
+    if(row.content){apply(row);setUpdated('수정 사항을 저장했습니다.');router.refresh();}
     else {router.replace(back);router.refresh();}
   }
   const returnLink=<Link className={s.back} href={back}>← 교육 일정</Link>;
@@ -27,9 +29,9 @@ export function ScheduleDetail({id,initial,binding,back}:{id:string;initial:Cale
   return <main className={'schedule-detail '+s.page}>
     <div className={s.row}>
       {returnLink}
-      {binding&&<button className={s.edit} onClick={()=>{setEditing(item);setUpdated(false);}}>일정 수정 · 삭제</button>}
+      {binding&&<button className={s.edit} onClick={()=>{setEditing(item);setUpdated('');}}>일정 수정 · 삭제</button>}
     </div>
-    {updated&&<p role="status">수정 사항을 저장했습니다.</p>}
+    {updated&&<p role="status">{updated}</p>}
     <p className={s.tag}>{[item.course,item.chapter].filter(Boolean).join('　·　')}</p>
     <h1>{item.title}</h1>
     <p className={s.date}>{range} (한국 시간)</p>
@@ -41,11 +43,20 @@ export function ScheduleDetail({id,initial,binding,back}:{id:string;initial:Cale
       {item.place&&<div className={s.full}><dt>장소</dt><dd>{item.place}</dd></div>}
     </dl>
     {count===null&&<p>신청 인원을 불러오지 못했습니다.</p>}
-    {item.description&&<section><h2>교육 안내</h2><p>{item.description.split(/(\*\*[^*]+\*\*|https?:\/\/[^\s*]+)/gi).map((part,i)=>
+    {(item.rich||item.description||!!item.attachments?.length)&&<section><h2>교육 안내</h2>{item.rich?<GuideView rich={item.rich}/>:<p>{item.description.split(/(\*\*[^*]+\*\*|https?:\/\/[^\s*]+)/gi).map((part,i)=>
       part.startsWith('**')&&part.endsWith('**')?<strong key={i}>{part.slice(2,-2)}</strong>:
-      /^https?:\/\//i.test(part)?<a key={i} href={part} rel="noopener noreferrer" target="_blank">{part}</a>:part)}</p></section>}
+      /^https?:\/\//i.test(part)?<a key={i} href={part} rel="noopener noreferrer" target="_blank">{part}</a>:part)}</p>}
+      {item.attachments?.filter(f=>f.image).map(f=><img className={s.image} key={f.id} src={attachmentUrl(id,f.id)} alt={f.name} loading="lazy"/>)}
+      {item.attachments?.some(f=>!f.image)&&<div className={s.documents}>
+        <strong>첨부파일</strong>
+        {download?item.attachments.filter(f=>!f.image).map(f=>
+          <a download={f.name} key={f.id} href={attachmentUrl(id,f.id)}>↓ {f.name} · {Math.ceil(f.size/1024).toLocaleString('ko-KR')} KB</a>):
+          <Link href="/member?to=schedule">멤버로 로그인하고 파일 받기 →</Link>}
+      </div>}
+    </section>}
+    <Registration item={item} count={count} reload={reload}/>
     {item.url&&<a className={s.cta} href={item.url} target="_blank" rel="noopener noreferrer">관련 링크 열기 ↗</a>}
-    {binding&&editing&&<EventEditor date={editing.date} existing={editing} binding={binding} count={count}
+    {binding&&editing&&<EventEditor onDraft={()=>{setEditing(undefined);setUpdated('임시저장했습니다. 달력 메뉴의 내 임시저장에서 이어 쓰세요.');}} date={editing.date} existing={editing} binding={binding} count={count}
       trainers={[...new Set(data.items.map(t=>t.who).filter(Boolean))]} close={()=>setEditing(undefined)} saved={saved}/>}
   </main>;
 }

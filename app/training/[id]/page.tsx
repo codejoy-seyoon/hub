@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import {publicSchedule} from "@/lib/training/server";
+import { notFound,redirect } from "next/navigation";
 import { getTraining, trainingImg, trainingPast } from "@/lib/data/trainings";
 import { won } from "@/lib/format";
 import { HubShell } from "@/components/HubShell";
@@ -10,6 +11,12 @@ export default async function TrainingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if(process.env.BNI_HUB_APP==='1'){
+    const schedule=await publicSchedule();
+    const event=schedule.items.find(t=>t.id===id);
+    if(!event)notFound();
+    if(event.revision)redirect('/training/schedule/'+event.id);
+  }
   const t = getTraining(id);
   if (!t) notFound();
   const past=trainingPast(t.date);

@@ -93,13 +93,14 @@
 .cal-page .categories input{appearance:none;width:17px;height:17px;border-radius:4px;background:none;border:2px solid var(--marker);cursor:pointer}
 .cal-page .categories input:checked{background:var(--marker)}
 .cal-page .categories input:checked::after{content:"";display:block;width:6px;height:10px;transform:translate(4px,0px) rotate(45deg);border:solid white;border-width:0 2px 2px 0}
-:is(.cal-page,.schedule-detail) .c-red{--marker:#dc6876;--pale:#f6ccd2}
-:is(.cal-page,.schedule-detail) .c-green{--marker:#329876;--pale:#b8edd8}
-:is(.cal-page,.schedule-detail) .c-purple{--marker:#8872c0;--pale:#e4d9fa}
-:is(.cal-page,.schedule-detail) .c-blue{--marker:#4484c6;--pale:#cbe5ff}
-:is(.cal-page,.schedule-detail) .c-orange{--marker:#c07b24;--pale:#ffe1b4}
-:is(.cal-page,.schedule-detail) .c-mint{--marker:#289694;--pale:#b8e9ea}
-:is(.cal-page,.schedule-detail) .c-pink{--marker:#bd609d;--pale:#f4d6ea}
+:is(.cal-page,.schedule-detail) .c-red{--marker:#ad215e;--pale:#f9d6e5}
+:is(.cal-page,.schedule-detail) .c-green{--marker:#68c74e;--pale:#dbf3cd}
+:is(.cal-page,.schedule-detail) .c-yellow{--marker:#f8cb41;--pale:#fff1bd}
+:is(.cal-page,.schedule-detail) .c-orange{--marker:#ff9f3b;--pale:#ffe5c7}
+:is(.cal-page,.schedule-detail) .c-sky{--marker:#00b5f1;--pale:#c9f1ff}
+:is(.cal-page,.schedule-detail) .c-purple{--marker:#cc83de;--pale:#f2dcf8}
+:is(.cal-page,.schedule-detail) .c-pink{--marker:#f828c8;--pale:#ffd8f6}
+:is(.cal-page,.schedule-detail) .c-blue{--marker:#5556f5;--pale:#dddeff}
 :is(.cal-page,.schedule-detail) .c-neutral{--marker:#7b8493;--pale:#e6ebf2}
 .cal-page .cal{
   grid-area:2/2;position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;
@@ -182,7 +183,7 @@
   .cal-page .month-grid .entries,.cal-page .month-prefix{display:none}
   .cal-page .date-short{display:block}
   .cal-page .date-label{min-width:25px;height:25px}
-  .cal-page .mobile-count{display:inline-flex;border-radius:6px;font-size:11px;font-weight:650;padding:2px 6px;line-height:1.45;margin-top:3px}
+  .cal-page .mobile-count{display:inline-flex;align-self:center;position:absolute;top:28px;z-index:1;white-space:nowrap;border-radius:6px;font-size:11px;font-weight:650;padding:2px 6px;line-height:1.45;margin-top:3px}
   .cal-page .open-date{padding-top:4px;height:100%}
   .cal-page .week-grid .entries{margin-top:0}
   .cal-page .week-grid .ev{white-space:normal;font-size:11px;padding:5px 2px}
@@ -214,12 +215,16 @@
   .cal-page .view-wrap select{width:46px;padding-left:8px}
   .cal-page .side-toggle,.cal-page .search-btn,.cal-page .trainer-link{width:28px}
 }
+.cal-page .draft-btn{padding:9px 6px;color:#1758a2;font-size:14px;font-weight:650;cursor:pointer;border-radius:15px}
+.cal-page .draft-btn:hover{background:#e8f1ff}
+.cal-page .staff-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cal-page .staff-tools .add-event{width:auto;flex:1;font-size:14px}
 .cal-page .add-event,.cal-page .floating-add{font-size:15px;font-weight:680;border-radius:24px;color:#fff;background:#bc1830;padding:12px 14px;box-shadow:0 3px 7px #92152822}
 .cal-page .add-event:hover,.cal-page .floating-add:hover{background:#a3142a}
 .cal-page .floating-add{display:none;position:fixed;bottom:22px;right:22px;width:48px;height:48px;font-size:26px;line-height:1;padding:0;z-index:6}
 .cal-page [data-folded=true] .floating-add{display:block}
 .cal-page .entries{grid-template-columns:minmax(0,1fr)}
-.cal-page .entries .ev{display:block;min-width:0;text-decoration:none;white-space:nowrap;line-height:1.65;overflow-x:auto;scrollbar-width:none;text-overflow:clip}
+.cal-page .entries .ev{display:block;min-width:0;text-decoration:none;white-space:nowrap;line-height:1.65;overflow:hidden;text-overflow:ellipsis}
 .cal-page .entries .ev::-webkit-scrollbar{display:none}
 .cal-page .day-item{display:block;background:var(--pale);margin:10px 0;padding:12px 10px;overflow-wrap:anywhere;border-radius:9px;font-size:14px;font-weight:600}
 .cal-status{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:12px 20px;background:#24344a;color:white;border-radius:16px;z-index:7;width:max-content;max-width:90vw}

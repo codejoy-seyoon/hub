@@ -48,7 +48,8 @@ async function readEnrollmentCounts(store:NonNullable<ReturnType<typeof schedule
   const counts:Record<string,number>={};
   const seen=new Set<string>();
   for(let i=0;i<items.length;i+=80){
-    const ids=items.slice(i,i+80).map(t=>t.id);
+    const group=items.slice(i,i+80);
+    const ids=group.map(t=>t.id);
     let after='';
     for(;;){
       const query=store.db.schema('store').from('enrollments')
@@ -60,6 +61,7 @@ async function readEnrollmentCounts(store:NonNullable<ReturnType<typeof schedule
       for(const row of data){
         const order=Array.isArray(row.orders)?row.orders[0]:row.orders;
         if(!ids.includes(row.training_id))continue;
+        if(!row.order_id&&group.find(t=>t.id===row.training_id)?.price!==0)continue;
         if(row.order_id&&(order?.domain!=='training'||order.status!=='paid'))continue;
         const key=row.training_id+':'+(row.order_id||row.id);
         if(seen.has(key))continue;
@@ -76,9 +78,9 @@ async function readEnrollmentCounts(store:NonNullable<ReturnType<typeof schedule
 // 기존 예시 강좌와 직원이 등록한 일정 모두 동일한 표시·편집 경로를 쓴다.
 const base=TRAININGS.map(t=>{
   const [start,end]=t.time.split(' – ');
-  const group=[['t3','t10'],['t6','t14'],['t8','t9'],['t5'],['t13'],['t2','t7','t15'],['t1','t4','t11','t12']].findIndex(ids=>ids.includes(t.id));
+  const group=[['t3','t10'],['t2','t6','t14'],['t9'],['t5'],['t13'],['t1','t4','t7','t12','t15'],['t8','t11']].findIndex(ids=>ids.includes(t.id));
   return {...blankEvent(t.date,t.chapter),title:t.title,who:t.who,id:t.id,revision:0,
-    start,end,course:courseNames[group]??'기본 과정',price:t.price,capacity:t.capacity};
+    start,end,course:courseNames[group]??'기본',price:t.price,capacity:t.capacity};
 });
 
 export async function publicSchedule():Promise<CalendarData>{

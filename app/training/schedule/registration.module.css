@@ -1,0 +1,9 @@
+.panel{margin:22px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel strong{display:block;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.panel a{display:block;margin-top:12px;color:#1758a2}
+.panel button{border-radius:24px;background:#be1832;color:#fff;font-weight:660;padding:12px 24px;cursor:pointer}
+.panel button:disabled{background:#e5e9ee;color:#546174;cursor:default}
+.modal{inset:0;margin:auto;width:min(390px,92%);background:white;border:0;border-radius:18px;padding:26px 22px;box-shadow:0 18px 55px #10182030}
+.modal::backdrop{background:#11203066}
+.modal p{margin:10px 0 22px;overflow-wrap:anywhere}
+.modal button{width:100%}

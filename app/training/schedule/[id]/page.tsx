@@ -1,3 +1,4 @@
+import {getLibraryAccess} from '@/lib/auth/hub-access';
 import {notFound} from 'next/navigation';
 import {readCalendar} from '@/lib/training/server';
 import {onDate,eventId} from '@/lib/training/calendar';
@@ -18,5 +19,6 @@ export default async function Detail({params,searchParams}:{
   const region=regionCalendars.find(r=>r.key===query.region);
   const date=event&&typeof query.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(query.date)&&onDate(event,query.date)?query.date:event?.date;
   const back='/training/schedule'+(date?'?date='+date+(region?'&region='+region.key:''):'');
-  return <ScheduleDetail id={id} {...schedule} back={back}/>;
+  const download=!!schedule.binding||!!event?.attachments?.some(a=>!a.image)&&(await getLibraryAccess()).allowed;
+  return <ScheduleDetail download={download} id={id} {...schedule} back={back}/>;
 }

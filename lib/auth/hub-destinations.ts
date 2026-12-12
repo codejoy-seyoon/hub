@@ -6,6 +6,8 @@ const paths = {
   orders: '/orders',
   store: '/store',
   event: '/event',
+  news:'/training/news',
+  schedule:'/training/schedule',
   training: '/training',
   spaces: '/spaces',
   ebook: '/ebook',

@@ -123,7 +123,7 @@ function orderName(lines: OrderLine[]): string {
  * 클라이언트 요청을 서버 데이터로 검증·재계산해 정규 주문으로 변환.
  * 알 수 없는 상품/공간이면 throw.
  */
-export function buildOrder(req: OrderRequest): BuiltOrder {
+export function buildOrder(req: OrderRequest, scheduled?:{id:string;title:string;price:number;date:string;time:string}): BuiltOrder {
   if (req.domain === "store") {
     const lines: OrderLine[] = req.items.map((it) => {
       const p = getProduct(it.productId);
@@ -216,7 +216,7 @@ export function buildOrder(req: OrderRequest): BuiltOrder {
   }
 
   if (req.domain === "training") {
-    const t = getTraining(req.trainingId);
+    const t = scheduled?.id===req.trainingId?scheduled:getTraining(req.trainingId);
     if (!t) throw new Error(`알 수 없는 트레이닝입니다: ${req.trainingId}`);
     const line: OrderLine = {
       kind: "training",
