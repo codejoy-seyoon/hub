@@ -13,8 +13,11 @@ import {useSchedule} from '../schedule/useSchedule';
 import s from './programs.module.css';
 
 const states={past:'지난 교육',pending:'신청 준비 중',full:'신청 마감',open:'신청 가능'};
-const options=[{key:'',name:'전체'},...categories.map(({name})=>({key:name,name}))];
 const monthly='이달의 트레이닝';
+// 교육 과정 화면에서만 우선순위를 적용한다. 달력의 색상과 분류 순서는 유지한다.
+const priority:CalendarEvent['course'][]=[monthly,'특강','필수','기본'];
+const courseOrder=[...priority,...categories.map(c=>c.name).filter(name=>!priority.includes(name))];
+const options=[{key:'',name:'전체'},...courseOrder.map(name=>({key:name,name}))];
 const trainingPoster=trainingImg('photo-1543269865-cbf427effbad',1500);
 
 function OpenArrow(){
@@ -75,9 +78,10 @@ export default function ProgramList({initial,live}:{initial:CalendarData;live:bo
   const {data,reload}=useSchedule(initial,live);
   const filter=useSearchParams().get('course');
   const selected=categories.find(c=>c.name===filter)?.name;
-  // 달력의 날짜 순서를 유지하고 지난 일정은 뒤로 보낸다.
+  // 같은 과정에서는 다가오는 교육을 먼저, 그 안에서는 달력 순서대로 보여준다.
   const items=data.items.filter(item=>!selected||item.course===selected)
-    .sort((a,b)=>Number(trainingPast(a.endDate))-Number(trainingPast(b.endDate)));
+    .sort((a,b)=>courseOrder.indexOf(a.course)-courseOrder.indexOf(b.course)
+      ||Number(trainingPast(a.endDate))-Number(trainingPast(b.endDate)));
   const featured=!selected&&items.find(item=>item.course===monthly&&!trainingPast(item.endDate));
   const total=items.length;
   function selectCourse(course?:string){

@@ -173,7 +173,10 @@ try{
   const catalog=await programs();
   const controls=catalog.match(/aria-label="교육 과정 선택">([\s\S]*?)<\/div>/)?.[1]??'';
   assert.deepEqual([...controls.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(m=>m[1].replace(/<[^>]+>/g,'').trim()),
-    ['전체','필수','기본','심화','리더','워크샵','포럼','특강','이달의 트레이닝'],'달력과 같은 교육 과정 순서');
+    ['전체','이달의 트레이닝','특강','필수','기본','심화','리더','워크샵','포럼'],'교육 과정 상단 탭 순서');
+  const cardLabels=html=>[...html.matchAll(/aria-label="([^"]+) 과정만 보기"/g)].map(m=>m[1]);
+  const firstCourses=['특강','특강','필수','필수','기본','기본','기본'];
+  assert.deepEqual(cardLabels(catalog).slice(0,7),firstCourses,'이달의 트레이닝 준비 중에도 특강, 필수, 기본 순으로 표시');
   assert.equal((catalog.match(/<h3>/g)??[]).length,15,'전체 교육을 한 번씩 표시');
   assert.equal((catalog.match(/data-tile="feature"/g)??[]).length,1,'첫 화면에 큰 이달의 트레이닝 한 칸');
   assert.equal((catalog.match(/data-tile="wide"/g)??[]).length,2,'특강은 가로로 넓게');
@@ -311,6 +314,7 @@ try{
   staffActive=true;
   await write('PATCH',{id,revision:2,content:{...draft,title:'이달의 강의 검증',course:'이달의 트레이닝',date:'2099-01-08',endDate:'2099-01-08'}},200);
   const promoted=await programs();
+  assert.deepEqual(cardLabels(promoted).slice(0,8),['이달의 트레이닝',...firstCourses],'실제 대표 교육이 있어도 같은 순서로 표시');
   assert.match(promoted,/<article[^>]*data-tile="feature"[^>]*>.*?이달의 강의 검증.*?<\/article>/s);
   assert.ok(!promoted.includes('새 일정 준비 중')&&(promoted.match(/이달의 강의 검증/g)??[]).length===1,'이달의 강의는 한 번만 게시');
   await write('DELETE',{id,revision:3},200);
