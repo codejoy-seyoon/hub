@@ -22,7 +22,9 @@ async function bridge({revoked=false,foreign=false,missingMirror=false,mode="hub
   const secret=randomBytes(32).toString('base64url');
   const source=ts.transpileModule(await readFile('lib/auth/hub-session-server.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   vm.runInNewContext(source,{module,exports:module.exports,process:{env:{BNI_HUB_APP:'1',HUB_PAY_AUTH_ENABLED:'1',NODE_ENV:'production',HUB_DEPLOYMENT_STAGE:'production',HUB_PAY_OAUTH_MODE:mode,HUB_PAY_OAUTH_ID:'id-test',HUB_PAY_OAUTH_SECRET:'fake-only',HUB_SESSION_KEY:secret,HUB_SUPABASE_SECRET_KEY:'fake-only',HUB_PAY_API_BASE:'https://pay.bnikorea.com/api/1.1/wf'}},Date,Buffer,
-    require(name){if(name==='server-only')return{};if(name==='react')return{cache:f=>f};if(name==='next/headers')return{cookies:async()=>({getAll:()=>[],set:(...args)=>cookies.push(args)})};if(name==='@supabase/supabase-js')return{createClient:()=>admin};if(name==='@supabase/ssr')return{createServerClient:()=>({auth:{verifyOtp:async()=>({data:{user},error:null})}})};if(name==='./pay-oauth')return authConfig;if(name==='./pay-client')return payModule;if(name==='./pay-session')return cryptoModule;throw new Error(name);},
+    require(name){
+      if(name==='@/lib/notifications/device-server')return {detachDevice:async keepUser=>writes.push({keepUser})};
+      if(name==='server-only')return{};if(name==='react')return{cache:f=>f};if(name==='next/headers')return{cookies:async()=>({getAll:()=>[],set:(...args)=>cookies.push(args)})};if(name==='@supabase/supabase-js')return{createClient:()=>admin};if(name==='@supabase/ssr')return{createServerClient:()=>({auth:{verifyOtp:async()=>({data:{user},error:null})}})};if(name==='./pay-oauth')return authConfig;if(name==='./pay-client')return payModule;if(name==='./pay-session')return cryptoModule;throw new Error(name);},
   });
   return{run:(viaPay=false)=>module.exports.establishHubSession({identity:{pay_user_id:'pay-a',name:'테스트'},user_id:'pay-a',token:'test-token-1234567890',expires:86400},viaPay),writes,cookies,session:()=>cryptoModule.openPaySession(cookies[0]?.[1],secret)};
 }
@@ -54,6 +56,7 @@ test('인증 후 내부 계정과 Pay ID 매핑만 생성하고 로그인 쿠키
   const b=await bridge();await b.run();
   assert.equal(b.writes.filter(x=>x.createUser).length,1);
   assert.equal(b.writes.find(x=>x.table)?.row.pay_user_id,'pay-a');
+  assert.deepEqual(b.writes.filter(x=>x.keepUser).map(x=>x.keepUser),['pay-a']);
   assert.equal(b.cookies.length,1);assert.equal(b.cookies[0][2].httpOnly,true);
   await b.run();assert.equal(b.writes.filter(x=>x.createUser).length,1);
 });
