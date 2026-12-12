@@ -15,9 +15,9 @@
 .cal-page .calendar-frame[data-folded=true]{grid-template-columns:var(--gutter) minmax(0,1fr)}
 .cal-page .calendar-frame[data-folded=true] .sidebar,.cal-page .mobile-only,.cal-page .date-short,.cal-page .mobile-count{display:none}
 .cal-page .topbar,.cal-page .brand-cal,.cal-page .move,.cal-page .mini-tools,.cal-page .view-switch,.cal-page .zone,.cal-page .search-box{display:flex;align-items:center}
-.cal-page .trainer-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 13px;border-radius:22px;font-weight:600;font-size:14px;color:#364354;text-decoration:none;white-space:nowrap}
-.cal-page .trainer-link:hover{background:#e6ebf2}
-.cal-page .trainer-link svg{width:19px;height:19px}
+.cal-page .trainer-link,.cal-page .add-event{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 13px;border-radius:22px;font-weight:600;font-size:14px;color:#364354;background:transparent;text-decoration:none;white-space:nowrap}
+.cal-page .trainer-link:hover,.cal-page .add-event:hover{background:#e6ebf2}
+.cal-page .trainer-link svg,.cal-page .add-event svg{width:19px;height:19px}
 .cal-page .topbar{grid-area:1/1/2/-1;gap:12px;min-width:0}
 .cal-page .brand-cal{gap:10px;width:calc(var(--rail) - 12px);padding-left:10px;flex:none}
 .cal-page .calendar-symbol{position:relative;display:grid;place-items:center;border-radius:7px;background:#2679ea;color:#fff;width:31px;height:32px;font-size:16px;font-weight:700;box-shadow:0 -3px #bed9ff;line-height:1}
@@ -217,12 +217,8 @@
 }
 .cal-page .calendar-actions,.cal-page .staff-tools{display:flex;align-items:center;flex:none;gap:inherit;white-space:nowrap}
 .cal-page .staff-tools{gap:6px}
-.cal-page .staff-tools button{font-size:14px;height:40px;border-radius:24px}
-.cal-page .draft-btn{padding:0 9px;color:#1758a2;font-weight:650}
+.cal-page .draft-btn{padding:0 9px;color:#1758a2;font-weight:650;font-size:14px;height:40px;border-radius:24px}
 .cal-page .draft-btn:hover{background:#e8f1ff}
-.cal-page .add-event{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:680;color:#fff;background:#bc1830;padding:0 16px;box-shadow:0 3px 7px #92152822}
-.cal-page .add-event svg{width:18px;height:18px}
-.cal-page .add-event:hover{background:#a3142a}
 @media(min-width:901px) and (max-width:1240px){
   .cal-page .topbar:has(.staff-tools){gap:6px}
   .cal-page .topbar:has(.staff-tools) .brand-cal{width:auto}
@@ -238,9 +234,9 @@
   .cal-page .calendar-frame:has(.staff-tools){grid-template-rows:98px minmax(0,1fr)}
   .cal-page .topbar:has(.staff-tools){display:grid;grid-template-columns:auto auto auto 1fr;grid-template-rows:44px 46px;gap:0 4px;padding:4px 0 4px 8px}
   .cal-page .calendar-actions:has(.staff-tools){grid-column:1/-1;justify-content:space-between;gap:4px}
-  .cal-page .staff-tools button{height:36px;font-size:13px}
+  .cal-page .staff-tools button,.cal-page .calendar-actions:has(.staff-tools) .trainer-link{height:36px;font-size:13px}
   .cal-page .staff-tools{gap:3px}
-  .cal-page .add-event{padding:0 12px}
+  .cal-page .add-event{padding:0 7px}
   .cal-page .draft-btn{padding:0 7px}
 }
 @media(min-width:440px) and (max-width:760px){
