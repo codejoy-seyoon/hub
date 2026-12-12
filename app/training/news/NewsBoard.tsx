@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {TrainingFilters} from '@/components/training/TrainingFilters';
 import {NewsComposer} from './NewsComposer';
 import {GuideView} from '../schedule/GuideView';
 import type {Upload} from '../schedule/EditorTools';
@@ -123,13 +124,17 @@ export function NewsBoard({author,member,master,admin,binding,posts:initial,erro
       </>:<Link className="btn-line" href="/member?to=news">멤버 로그인</Link>}
     </article>;
   }
+  const hiddenCount=posts.filter(p=>p.hidden).length;
+  const options=Object.entries(labels).flatMap(([key,name])=>{
+    if(!binding&&['자유','Q&A'].includes(key))return [];
+    if(key!=='hidden')return [{key,name}];
+    if(!admin&&!hiddenCount)return [];
+    return [{key,name:(admin?name:'내 감춘 글')+' '+hiddenCount}];
+  });
   return <>
-    <div className="news-tools">
+    <TrainingFilters label="교육 소식 선택" options={options} value={filter} onSelect={setFilter}/>
+    <div className="news-tools news-actions">
       {master&&<span className="master-label">마스터</span>}
-      <div className="news-tabs">{Object.entries(labels).map(([k,name])=>{
-        if((k==='hidden'&&!admin&&!posts.some(p=>p.hidden))||(!binding&&['자유','Q&A'].includes(k)))return null;
-        return <button key={k} className={'tab '+(k===filter?'on':'')} aria-pressed={k===filter} onClick={()=>setFilter(k)}>{k==='hidden'&&!admin?'내 감춘 글':name}{k==='hidden'?' '+posts.filter(p=>p.hidden).length:''}</button>;
-      })}</div>
       <input className="inp" type="search" placeholder="제목·내용 검색" aria-label="제목·내용 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
       {binding?<button disabled={busy} className="btn-red" onClick={()=>{setMessage('');setWriting(true);}}>글쓰기</button>:
         <Link className="btn-red" href="/member?to=news">멤버 로그인</Link>}

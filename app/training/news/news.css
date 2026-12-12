@@ -4,7 +4,9 @@
 
 .news-page button{cursor:pointer}
 .news-page button:disabled{opacity:.55;cursor:wait}
-.news-page .news-tools,.news-page .news-tabs,.news-page .news-reply{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.news-page .news-tools,.news-page .news-reply{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.news-page .news-actions,.news-page .news-detail{padding-top:22px}
+.news-page .news-actions>.inp{min-width:0}
 .news-page .news-tools{gap:12px;margin-bottom:22px}
 .news-page .news-tools>.inp{margin-left:auto;width:min(200px,60%)}
 .news-page .news-tools>.btn-line:first-child{margin-right:auto}
@@ -14,7 +16,7 @@
 .news-detail h2,.news-page .modalbox h2{font-size:24px;font-weight:740}
 .news-detail h3{font-weight:700;margin-top:32px}
 .news-detail .news-meta{color:#617086;font-size:14px;border-bottom:1px solid #e1e5eb;padding:16px 0}
-.news-detail .news-cat,.news-page .danger,.news-page [aria-pressed=true]{color:#ba162e}
+.news-detail .news-cat,.news-page .danger,.news-detail [aria-pressed=true]{color:#ba162e}
 .news-detail .news-content{padding:30px 0;line-height:1.8;white-space:pre-wrap}
 .news-page .board .ttl button{text-align:left;overflow-wrap:anywhere}
 .news-page .board td:first-child{width:78px}
@@ -29,14 +31,11 @@
 .news-page .cmt-controls{display:flex;align-self:start;gap:14px;font-size:13px;color:#52657a;white-space:nowrap}
 .news-page .cmt p{white-space:pre-wrap}
 .news-page .cmt .danger{white-space:nowrap;margin-left:auto}
-@media(max-width:760px){.news-page .news-tabs{width:100%;gap:0}.news-page .news-tools>.inp{margin:0;flex:1}.news-page .news-tools{gap:6px}.news-page .news-tools button{padding:9px 10px;font-size:13px}}
+@media(max-width:760px){.news-page .news-tools>.inp{margin:0;flex:1}.news-page .news-tools{gap:6px}.news-page .news-tools button{padding:9px 10px;font-size:13px}}
 /* board */
 .news-page .seg { display: inline-flex; border: 1px solid #e7e8ea; border-radius: 999px; overflow: hidden; }
 .news-page .seg button { padding: 7px 16px; font-size: 13px; font-weight: 700; color: #5b6168; background: #fff; border: none; cursor: pointer; }
 .news-page .seg button.on { background: #222428; color: #fff; }
-.news-page .tab { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #5b6168; cursor: pointer; border: 1px solid transparent; }
-.news-page .tab.on { background: #fdebed; color: #e11b2b; }
-.news-page .tab:hover { color: #e11b2b; }
 .news-page table.board { width: 100%; border-collapse: collapse; }
 .news-page table.board th { font-size: 13px; color: #70757a; font-weight: 700; padding: 12px 10px; border-bottom: 2px solid #222428; text-align: center; }
 .news-page table.board td { font-size: 14px; padding: 14px 10px; border-bottom: 1px solid #eceef0; text-align: center; color: #5b6168; }

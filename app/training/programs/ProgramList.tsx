@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
-import {useEffect,useRef,useState} from 'react';
-import heading from '@/components/training/heading.module.css';
+import {useState} from 'react';
+import {TrainingFilters} from '@/components/training/TrainingFilters';
 import {getTraining,trainingImg,trainingPast} from '@/lib/data/trainings';
 import {
   attachmentUrl,attendees,categories,eventTime,programListUrl,registrationState,
@@ -13,6 +13,7 @@ import {useSchedule} from '../schedule/useSchedule';
 import s from './programs.module.css';
 
 const states={past:'지난 교육',pending:'신청 준비 중',full:'신청 마감',open:'신청 가능'};
+const options=[{key:'',name:'전체'},...categories.map(({name})=>({key:name,name}))];
 
 function ProgramCard({item,count,course}:{item:CalendarEvent;count:number|null;course?:string}){
   const [failed,setFailed]=useState('');
@@ -50,18 +51,6 @@ export default function ProgramList({initial,live}:{initial:CalendarData;live:bo
   const {data,reload}=useSchedule(initial,live);
   const filter=useSearchParams().get('course');
   const selected=categories.find(c=>c.name===filter)?.name;
-  const tabs=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    const row=tabs.current;
-    const active=row?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
-    if(!row||!active)return;
-    const center=()=>{
-      row.scrollLeft=active.offsetLeft+(active.offsetWidth-row.clientWidth)/2;
-    };
-    const observer=new ResizeObserver(center);
-    observer.observe(row);
-    return ()=>observer.disconnect();
-  },[selected]);
   const groups=categories.filter(c=>!selected||c.name===selected).map(c=>{
     const items=data.items.filter(item=>item.course===c.name)
       .sort((a,b)=>Number(trainingPast(a.endDate))-Number(trainingPast(b.endDate)));
@@ -72,11 +61,7 @@ export default function ProgramList({initial,live}:{initial:CalendarData;live:bo
     if(course!==selected)window.history.replaceState(null,'',programListUrl(course));
   }
   return <div className={s.catalog}>
-    <div className={heading.courseTabs} ref={tabs} role="group" aria-label="교육 과정 선택">
-      <button type="button" aria-pressed={!selected} onClick={()=>selectCourse()}>전체</button>
-      {categories.map(c=><button type="button" key={c.name}
-        aria-pressed={selected===c.name} onClick={()=>selectCourse(c.name)}>{c.name}</button>)}
-    </div>
+    <TrainingFilters label="교육 과정 선택" options={options} value={selected??''} onSelect={selectCourse}/>
     <p className="sr-only" aria-live="polite">{selected??'전체'} 교육 {total}개</p>
     {data.unavailable&&<p className={s.notice} role="status">교육 일정을 불러오지 못했습니다. <button onClick={()=>void reload()}>다시 시도</button></p>}
     {!data.unavailable&&!total&&<div className={s.empty}>

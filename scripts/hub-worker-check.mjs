@@ -212,6 +212,9 @@ try{
   assert.ok(!JSON.stringify(snapshot).includes(payUserId));
   staffActive=true;
   const staffCalendar=await check('/training/schedule',200);
+  const newsFilters=(await check('/training/news',200)).match(/aria-label="교육 소식 선택">([\s\S]*?)<\/div>/)?.[1]??'';
+  assert.deepEqual([...newsFilters.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(m=>m[1].replace(/<!--.*?-->/g,'')),
+    ['전체','공지','이벤트','자유게시판','질문과 답변','감춘 글 0'],'직원 교육 소식 선택 순서와 감춘 글 개수');
   for(const label of ['담당 트레이너','일정등록','내 임시저장']){
     const start=staffCalendar.indexOf('aria-label="'+label+'"');
     const action=staffCalendar.slice(start,staffCalendar.indexOf('</span>',start));
