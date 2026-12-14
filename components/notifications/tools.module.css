@@ -2,7 +2,15 @@
 .line{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .tools p{font-size:14px;line-height:1.6;color:#576475;margin:5px 0 0;word-break:keep-all}
 .tools button{border:0;border-radius:10px;background:#bd1431;color:white;padding:11px 16px;font:inherit;font-weight:650;white-space:nowrap;cursor:pointer;min-height:44px}
-.tools button[aria-pressed=true]{background:#edf0f5;color:#24364a}
+.tools .off{background:#edf0f5;color:#24364a}
+.tools .enable,.external{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.tools .line>button,.external{flex-shrink:0;max-width:100%;white-space:normal;word-break:keep-all}
+.enable svg{width:19px;height:19px;flex:none}
+.external{background:#bd1431;border-radius:10px;color:#fff;font-weight:650;text-decoration:none;min-height:44px;padding:11px 16px}
+.tools .detach{background:transparent;color:#58636e;font-size:13px;text-decoration:underline;padding:8px 0}
+.tools .permissions{border-top:1px solid #edf0f3;margin-top:14px;padding-top:12px}
+.tools .test{white-space:normal;word-break:keep-all;max-width:100%}
+.tools .enable:hover:not(:disabled),.external:hover{background:#99132b}
 .tools button:disabled{background:#edf0f5;color:#58636e;cursor:default}
 .admin{margin-top:16px;padding-top:14px;border-top:1px solid #edf0f3}
 .admin summary{cursor:pointer;font-weight:650}

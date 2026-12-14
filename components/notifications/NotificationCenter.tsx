@@ -1,8 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { notificationHref, sourceLabels, sources, type HubNotification, type Inbox } from '@/lib/notifications/model';
-import InstallButton from '@/components/pwa/InstallButton';
-import { useHubPwa } from '@/components/pwa/HubPwaProvider';
 import s from './notifications.module.css';
 import NotificationTools from './NotificationTools';
 
@@ -29,7 +27,6 @@ function Details({item,onClose}:{item:HubNotification;onClose:()=>void}) {
 const formatDate=(value:string)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(value));
 
 export default function NotificationCenter({preview=false}:{preview?:boolean}) {
-  const pwa=useHubPwa();
   const [data,setData]=useState<Inbox|null>(null);
   const [sample,setSample]=useState(examples);
   const [onlyUnread,setOnlyUnread]=useState(false),[source,setSource]=useState('');
@@ -87,7 +84,6 @@ export default function NotificationCenter({preview=false}:{preview?:boolean}) {
     <div className={s.heading}><div><p className={s.eyebrow}>내 소식이 모이는 곳</p><h1>알림센터 {data&&data.unreadCount>0&&<span aria-label={`읽지 않은 알림 ${data.unreadCount}개`}>{data.unreadCount>99?'99+':data.unreadCount}</span>}</h1></div><button className={s.refresh} type="button" onClick={()=>void load()} disabled={loading} aria-label="알림 새로고침">↻</button></div>
     <p className={s.lead}>구매와 예약부터 새로운 기회까지, 필요한 소식을 확인하세요.</p>
     {!preview&&data&&!error&&<NotificationTools/>}
-    {pwa.enabled&&!pwa.installed&&<section className={s.installBanner}><span className={s.bell}><Bell/></span><div><strong>BNI Hub를 더 가까이</strong><p>홈 화면에서 바로 열어 보세요.</p></div><InstallButton className={s.install}>설치하기 <span aria-hidden="true">↓</span></InstallButton></section>}
     <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="알림 표시"><button type="button" aria-pressed={!onlyUnread} onClick={()=>setOnlyUnread(false)}>전체</button><button type="button" aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(true)}>읽지 않음</button></div><button className={s.readAll} type="button" disabled={!data?.unreadCount||saving||loading} onClick={()=>void read()}>모두 읽음</button></div>
     <div className={s.filter}><label htmlFor="notification-service">서비스</label><select id="notification-service" value={source} onChange={e=>setSource(e.target.value)}><option value="">전체 서비스</option>{sources.map(k=><option key={k} value={k}>{sourceLabels[k]}</option>)}</select></div>
     {error&&<section className={s.error} role="status"><Bell/><h2>{login?'로그인하고 내 소식을 확인하세요.':unlinked?'계정 연결을 확인하고 있어요.':error==='save_failed'?'읽음 상태를 저장하지 못했어요.':'알림을 불러오지 못했어요.'}</h2><p>{login?'BNI Pay 계정으로 이용할 수 있어요.':unlinked?'BNI Pay 회원정보 연결이 완료되면 알림이 표시됩니다.':'잠시 후 다시 시도해 주세요. 기존 알림은 그대로 보관됩니다.'}</p>{login||unlinked?<a className={s.primary} href="/member?to=notifications">BNI Pay 로그인</a>:<button className={s.primary} type="button" onClick={()=>void load()}>다시 불러오기</button>}</section>}

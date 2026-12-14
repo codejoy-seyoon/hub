@@ -44,7 +44,8 @@ try{
  await page.getByRole('button',{name:'설치 안내 닫기'}).click();
  // Accepted means requested; only appinstalled/display-mode means installed.
  await page.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e);});
- await page.getByRole('link',{name:'설치하기',exact:false}).first().click();
+ await page.getByRole('button',{name:'전체 메뉴 열기'}).click();
+ await page.getByRole('navigation',{name:'주 메뉴'}).getByRole('link',{name:'BNI Hub 설치하기'}).click();
  await expect(page.getByRole('dialog')).toContainText('설치를 요청했어요.');
  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
  await expect(page.getByRole('dialog')).toHaveCount(0);

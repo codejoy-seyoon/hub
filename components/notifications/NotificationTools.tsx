@@ -1,10 +1,13 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
+import {useHubPwa} from '@/components/pwa/HubPwaProvider';
+import InstallDialog from '@/components/pwa/InstallDialog';
+import {installationBrowserLink,pushEnvironment} from '@/lib/pwa/install-platform';
 import s from './tools.module.css';
 
 type Settings={publicKey:string|null;canSend:boolean;staff:boolean;configured:boolean;endpointHash:string|null;trial:boolean;retry:boolean;phoneTrial:string|null};
 const devices='/api/notifications/push';
-const hasPush=()=>window.isSecureContext&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+const hasPush=()=>window.isSecureContext&&typeof Notification!=='undefined'&&typeof Notification.requestPermission==='function'&&!!navigator.serviceWorker&&typeof PushManager!=='undefined';
 function decodeKey(raw:string){
   return Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
 }
@@ -12,6 +15,10 @@ async function hash(raw:string){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),v=>v.toString(16).padStart(2,'0')).join('');
 }
 export default function NotificationTools(){
+  const {installed,ready,failed}=useHubPwa();
+  const [showSteps,setShowSteps]=useState(false);
+  const [permission,setPermission]=useState<NotificationPermission>('default');
+  const [help,setHelp]=useState(false);
   const [settings,setSettings]=useState<Settings|null>(null);
   const [active,setActive]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -31,7 +38,6 @@ export default function NotificationTools(){
     navigator.serviceWorker.addEventListener('message',receive);
     return ()=>navigator.serviceWorker.removeEventListener('message',receive);
   },[]);
-  const [supported,setSupported]=useState(false);
   useEffect(()=>{
     let alive=true;
     async function load(){
@@ -39,18 +45,31 @@ export default function NotificationTools(){
       const response=await fetch(devices,{cache:'no-store'});
       if(!response.ok)throw new Error();
       const config:Settings=await response.json();
-      const manager=capable?(await navigator.serviceWorker.getRegistration('/'))?.pushManager:null;
-      const sub=await manager?.getSubscription();
+      const manager=capable?(await navigator.serviceWorker.getRegistration('/').catch(()=>null))?.pushManager:null;
+      const sub=await manager?.getSubscription().catch(()=>null);
       const match=!!sub&&Notification.permission==='granted'&&await hash(sub.endpoint)===config.endpointHash;
       if(!alive)return;
-      setSupported(capable);
+      setPermission(capable?Notification.permission:'default');
       setSettings(config);
       setActive(match);
-      if(capable&&Notification.permission==='denied')setNote('알림이 차단되어 있습니다. 이 사이트의 알림 권한을 허용한 뒤 다시 켜 주세요.');
     }
     void load().catch(()=>{if(alive)setNote('알림 설정을 불러오지 못했습니다.');});
     return ()=>{alive=false;};
   },[]);
+  useEffect(()=>{
+    // Recheck after returning from system settings; never prompt on page load.
+    if(!hasPush()||busy)return;
+    const check=()=>{
+      if(document.hidden||Notification.permission===permission)return;
+      setPermission(Notification.permission);
+      if(Notification.permission!=='granted')setActive(false);
+      setHelp(false);setNote('');setTestId('');
+    };
+    check();
+    window.addEventListener('focus',check);
+    document.addEventListener('visibilitychange',check);
+    return ()=>{window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};
+  },[busy,permission]);
   async function trial(phone=false){
     if(busy)return;
     const headers:Record<string,string>={'x-hub-test':phone?'phone':'self'};
@@ -73,12 +92,12 @@ export default function NotificationTools(){
     }catch{setNote('테스트 결과를 확인하지 못했습니다. 발송 내역을 확인해 주세요.');}
     finally{setBusy(false);}
   }
-  async function toggle(){
+  async function toggle(disconnect:boolean){
     if(busy||!settings)return;
     setTestId('');
     setBusy(true);setNote('');
     try{
-      if(active||settings.endpointHash){
+      if(disconnect){
         const res=await fetch(devices,{method:'DELETE'});
         if(!res.ok)throw new Error();
         setActive(false);setSettings({...settings,endpointHash:null});
@@ -90,12 +109,15 @@ export default function NotificationTools(){
         return;
       }
       if(!settings.publicKey||!hasPush())return;
-      setAuthorizing(true);
-      setNote('브라우저에서 알림을 허용해 주세요. 요청 창이 보이지 않으면 주소창의 알림 아이콘을 눌러 주세요.');
-      const permission=await Notification.requestPermission();
-      setAuthorizing(false);
-      if(permission!=='granted'){
-        setNote('기기 알림을 켜려면 알림 권한을 허용해 주세요.');return;
+      if(Notification.permission!=='granted'){
+        setAuthorizing(true);
+        setNote('알림 요청에서 ‘허용’을 눌러 주세요.');
+        const choice=await Notification.requestPermission();
+        setAuthorizing(false);
+        setPermission(choice);
+        if(choice!=='granted'){
+          setNote(choice==='denied'?'':'원할 때 다시 알림을 켤 수 있어요.');return;
+        }
       }
       setNote('이 기기를 계정에 등록하고 있습니다.');
       const reg=await navigator.serviceWorker.getRegistration('/');
@@ -113,31 +135,59 @@ export default function NotificationTools(){
         throw new Error();
       }
       setSettings({...settings,endpointHash:await hash(subscription.endpoint)});
-      setActive(true);setNote(settings.canSend?'이 기기에서 알림을 받습니다.':settings.trial?'등록을 마쳤습니다. 아래 버튼으로 이 기기에 테스트 알림을 보낼 수 있습니다.':'이 기기를 등록했습니다. 직원용 발송은 미리보기로만 동작합니다.');
+      setActive(true);setNote('');
     }catch{setNote('알림 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.');}
     finally{setAuthorizing(false);setBusy(false);}
   }
   if(!settings)return note?<p role="status">{note}</p>:null;
-  const state=active?'켜짐':settings.endpointHash?'다시 연결 필요':'꺼짐';
-  const hint=!supported?'이 환경은 푸시를 지원하지 않습니다. 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.'
-    :!settings.publicKey?'기기 알림을 준비하고 있습니다. 새 소식은 아래 알림함에서 확인하세요.'
+  const {device,action}=pushEnvironment(navigator.userAgent,navigator.maxTouchPoints,installed,hasPush());
+  const chrome=action==='chrome'&&!new URLSearchParams(location.search).has('browser')
+    ?installationBrowserLink(navigator.userAgent,location.origin,'/notifications'):null;
+  const blocked=action==='subscribe'&&permission==='denied';
+  const apple=device==='아이폰'||device==='아이패드';
+  const unavailable=action==='unsupported'||failed;
+  const state=active?'켜짐':blocked?'차단됨':settings.endpointHash?'다시 연결 필요':'꺼짐';
+  const hint=!settings.publicKey?'푸시 알림을 준비 중입니다. 아래 알림함은 계속 이용할 수 있어요.'
+    :action==='home'?'홈 화면에서 BNI Hub를 열면 푸시 알림을 켤 수 있어요.'
+    :action==='safari'?'링크를 복사해 Safari에서 열고 홈 화면에 추가해 주세요.'
+    :action==='chrome'?'Chrome에서 알림을 허용해 주세요.'
+    :blocked?'이 기기에서 알림이 차단되어 있어요.'
+    :unavailable?(apple?'iOS 또는 iPadOS 16.4 이상에서 이용할 수 있어요.':'이 브라우저에서는 푸시를 사용할 수 없어요. 다른 브라우저에서 열어 주세요.')
+    :!active?(installed?'이 기기에서 BNI Hub 알림을 받아보세요.':'설치 없이 새 소식을 받아보세요.')
     :settings.phoneTrial&&active?'등록한 휴대폰 한 대에만 보냅니다.'
     :settings.trial&&active?'아래 버튼으로 이 기기에만 테스트 알림을 보낼 수 있습니다.'
-    :settings.trial?'먼저 알림을 켜고 브라우저에서 허용하면 테스트 버튼이 나타납니다.'
-    :!settings.canSend?'직원용 발송은 미리보기로만 동작합니다.':'이 기기에서 결제·예약과 공지 알림을 받습니다.';
+    :!settings.canSend?'기기를 등록했어요. 현재 테스트 알림만 받을 수 있어요.':'이 기기에서 결제·예약과 공지 알림을 받습니다.';
   const feedback=testId&&receipt?.id===testId
     ?receipt.requested?'이 브라우저가 테스트 알림을 받고 기기에 표시를 요청했습니다. 팝업이 보이지 않으면 기기의 알림 설정을 확인해 주세요.'
       :'이 브라우저가 테스트 알림을 받았지만 표시 요청에 실패했습니다.'
     :note||hint;
-  return <section className={s.tools} aria-label="푸시 알림 설정">
-    <div className={s.line}><div><strong>이 기기의 푸시 알림 · {state}</strong><p role="status">{feedback}</p></div>
-      <button type="button" disabled={busy||(!settings.endpointHash&&(!supported||!settings.publicKey))}
-        aria-pressed={active} onClick={()=>void toggle()}>{authorizing?'허용 대기 중':busy?'처리 중':settings.endpointHash?(active?'알림 끄기':'등록 해제'):'알림 켜기'}</button>
+  async function copyLink(){
+    try{await navigator.clipboard.writeText(location.origin+'/notifications');setNote('링크를 복사했어요. '+(apple?'Safari':'Chrome')+' 주소창에 붙여 넣으세요.');}
+    catch{setNote('브라우저 주소창에서 이 페이지의 링크를 복사해 주세요.');}
+  }
+  return <><section className={s.tools} aria-label="푸시 알림 설정">
+    <div className={s.line}>
+      <div><strong>{device} 푸시 알림{(active||blocked||settings.endpointHash)&&' · '+state}</strong><p role="status">{feedback}</p></div>
+      {active?<button type="button" className={s.off} disabled={busy} onClick={()=>void toggle(true)}>알림 끄기</button>
+        :!settings.publicKey?null
+        :action==='home'?<button type="button" aria-haspopup="dialog" onClick={()=>setShowSteps(true)}>홈 화면에 추가하고 알림 받기</button>
+        :chrome?<a className={s.external} href={chrome.href}>Chrome에서 열기 ↗</a>
+        :action==='safari'||action==='chrome'?<button type="button" onClick={()=>void copyLink()}>{apple?'Safari':'Chrome'}에서 열 링크 복사</button>
+        :blocked?<button type="button" aria-expanded={help} onClick={()=>setHelp(!help)}>알림 허용 방법</button>
+        :unavailable?null
+        :<button className={s.enable} type="button" disabled={busy||!ready} onClick={()=>void toggle(false)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 20a2.4 2.4 0 0 0 4 0"/></svg>
+          {authorizing?'허용 대기 중':busy?'처리 중':!ready?'준비 중':settings.endpointHash?'푸시 알림 다시 연결':'푸시 알림 받기'}
+        </button>}
     </div>
+    {blocked&&help&&<p className={s.permissions}>{apple?'설정 → 알림 → BNI Hub에서 알림을 허용하세요.':device==='안드로이드'?'Chrome의 사이트 설정에서 BNI Hub 알림을 허용하세요. 휴대폰 설정에서 브라우저 알림도 켜 주세요.':'브라우저의 사이트 설정에서 BNI Hub 알림을 허용하세요.'} 돌아와서 ‘{settings.endpointHash?'푸시 알림 다시 연결':'푸시 알림 받기'}’를 눌러 주세요.</p>}
+    {!active&&settings.endpointHash&&<button className={s.detach} type="button" disabled={busy} onClick={()=>void toggle(true)}>이 기기 등록 해제</button>}
     {active&&settings.phoneTrial&&<button className={s.test} type="button" disabled={busy} onClick={()=>void trial(true)}>등록한 휴대폰에 테스트 알림 1건 보내기</button>}
     {active&&settings.trial&&<button className={s.test} type="button" disabled={busy} onClick={()=>void trial()}>{settings.retry?'같은 기기로 테스트 알림 1회 재시도':'이 기기로 테스트 알림 1건 받기'}</button>}
     {settings.staff&&<><Campaign canSend={settings.canSend} configured={settings.configured}/><History/></>}
-  </section>;
+  </section>
+  {showSteps&&action==='home'&&<InstallDialog push onClose={()=>setShowSteps(false)}/>}
+  </>;
 }
 
 const groups={all:'Hub 연결 회원 전체',chapter:'챕터',training:'교육 신청자',person:'개인'};

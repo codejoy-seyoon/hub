@@ -6,6 +6,27 @@ import ts from 'typescript';
 import sharp from 'sharp';
 import * as config from '../lib/pwa/config.ts';
 import {checkAppSession} from '../lib/auth/app-resume.ts';
+import {pushEnvironment,installationBrowserLink} from '../lib/pwa/install-platform.ts';
+
+test('푸시 첫 동작은 기기, 홈 화면 실행 여부, 브라우저 지원 여부에 따라 정한다',()=>{
+  const android='Android Chrome/150 Mobile Safari/537.36', phone='iPhone Mobile Safari', pad='Macintosh Safari';
+  for(const installed of [true,false]){
+    assert.deepEqual(pushEnvironment(android,5,installed,true),{device:'안드로이드',action:'subscribe'});
+    assert.deepEqual(pushEnvironment('Windows NT',0,installed,true),{device:'PC',action:'subscribe'});
+    assert.equal(pushEnvironment(pad,0,installed,true).device,'PC');
+    assert.equal(pushEnvironment(pad,5,installed,true).action,installed?'subscribe':'home');
+    assert.equal(pushEnvironment(phone,5,installed,true).action,installed?'subscribe':'home');
+  }
+  assert.equal(pushEnvironment(phone,5,false,false).action,'home');
+  assert.equal(pushEnvironment(phone,5,true,false).action,'unsupported');
+  assert.equal(pushEnvironment(phone+' KAKAOTALK',5,false,false).action,'safari');
+  assert.equal(pushEnvironment(android+' KAKAOTALK',5,false,false).action,'chrome');
+  assert.equal(pushEnvironment('Windows NT',0,false,false).action,'unsupported');
+  const link=installationBrowserLink(android,'https://hub.bnikorea.com','/notifications');
+  assert.match(link.href,/^intent:\/\/hub\.bnikorea\.com\/notifications#/);
+  assert.doesNotMatch(link.href,/install/);
+  assert.equal(installationBrowserLink(android,'http://example.org','/notifications'),null);
+});
 
 test('앱 재실행 시 늦게 복원되는 쿠키와 일시 오류를 재확인하고 로그아웃을 존중한다',async()=>{
   await Promise.all([
