@@ -75,6 +75,8 @@ export type EventInfo = {
   faq?: { q: { ko: string; en: string }; a: { ko: string; en: string } }[];
   /** 연사 라인업. 날짜별 묶음. keynote 는 큰 카드로 보여 준다. */
   speakers?: EventSpeakerDay[];
+  /** 연사가 아직 정해지지 않았다: Speakers 메뉴와 페이지는 두되 「준비 중」으로 보여 준다. */
+  speakersPending?: boolean;
   /** Event Info 페이지: 구역(Arrival 등)마다 접었다 펴는 항목들. 답은 문단 배열. */
   info?: EventInfoSection[];
 };
@@ -108,41 +110,71 @@ export type EventSpeakerDay = {
 // 가격 출처: nc26-bnikorea.com 티켓 페이지(국내 참가자 탭, 원화), 2026-11-20 확인.
 // 다음 행사(nc27)는 일정·티켓·가격이 정해지면 status "on_sale" 로 추가한다.
 export const EVENTS: EventInfo[] = [
-  // ── 토스 결제창 심사용 테스트 상품(2026-11-20). 카페24에서 판매한 nc26 상품 5종을
-  //    상품명·가격·대표 이미지·상세 이미지 그대로 옮겼다(원화몰 shop1 = 국내용, 영문몰 shop2 = 국외용).
-  //    국내용은 원화 MID, 국외용은 달러 MID 로 결제한다. 심사가 끝나면 이 묶음을 지운다.
-  //    출처: bnikorea88.cafe24.com 상품목록(상품명 Conference 검색) · global.bnikoreastore.com 상품 상세.
+  // ── 2027 내셔널 컨퍼런스(2027-06-09~10, 코엑스 마곡). 행사 내용의 출처는 대행사 1차 제안서
+  //    「제안_BNI KOREA_2027 BNI KOREA National Conference_270609-10.pdf」(2026-12-04 제출, 2026-12-15 반영).
+  //    제안 단계라 일정·프로그램은 바뀔 수 있다. 제안서에 없는 내용(연사 이름·환불 날짜 등)은 적지 않았다.
+  //    티켓 종류와 원화 금액은 event.bnikorea.com 에 등록된 2026 판매가 그대로다(카페24 nc26 상품 5종).
+  //    예외 둘(사용자 지시 2026-12-15): 부스는 2,000,000원 · 국외용 달러 금액은 원화 금액 ÷ 환율(1달러 = 1,325원,
+  //    2026-12-15 조회, 1달러 단위 반올림). 국내용은 원화 MID, 국외용은 달러 MID 로 결제한다.
+  //    아직 정해지지 않은 것(연사·환불 날짜·네트워킹 시간)은 「준비 중」으로 표시한다.
   {
     code: "conference",
-    name: "2026 BNI Korea National Conference",
-    nameKo: "2026 BNI Korea National Conference",
-    year: 2026,
+    name: "2027 BNI Korea National Conference",
+    nameKo: "2027 BNI Korea National Conference",
+    year: 2027,
     status: "on_sale",
-    // 아래 랜딩 내용의 출처: 카페24 영문몰 상품 상세 이미지(detail-conference.jpg)·대표 이미지.
-    tagline: "Accelerate Your Success with BNI",
-    dateText: { ko: "2026년 6월 1일(월) – 2일(화)", en: "June 1 (Mon) – June 2 (Tue), 2026" },
-    venue: { ko: "스위스그랜드호텔 서울", en: "Swiss Grand Hotel, Seoul" },
-    dateShort: "JUNE 1–2, 2026",
+    // 2027 BNI Global Theme (제안서 5쪽·8쪽)
+    tagline: "AMPLIFY",
+    dateText: { ko: "2027년 6월 9일(수) – 10일(목)", en: "June 9 (Wed) – June 10 (Thu), 2027" },
+    venue: { ko: "코엑스 마곡 4F 르웨스트 홀", en: "COEX Magok, 4F Lewest Hall" },
+    dateShort: "JUNE 9–10, 2027",
     city: "SEOUL",
-    // Same background video the nc26 site used on its home (Mixkit stock, night road light trails).
+    // Stock background video carried over from the nc26 draft (Mixkit, night road light trails).
     // Linked from the original address for now; host our own copy before going live.
     heroVideo: "https://assets.mixkit.co/videos/47649/47649-720.mp4",
-    // Doors open 08:00 on June 1 (source: booth image "08:00 AM - 18:00 PM"). Already past: the countdown shows zeros.
-    startsAt: "2026-06-01T08:00:00+09:00",
-    // 숫자 출처: nc26-bnikorea.com 첫 화면(2일 · 800+ 참가자 · 10+ 연사 · 20+ 국가).
+    // Day 1 booth opening, 09:00 on June 9 (source: proposal p.12 program table).
+    startsAt: "2027-06-09T09:00:00+09:00",
+    // 숫자 출처: 제안서 12쪽(이틀·시상식 6회), 15쪽(Hall A 극장식 956석), 17쪽(전시 부스 80개).
     stats: [
       { value: "2", label: { ko: "DAYS", en: "DAYS" } },
-      { value: "800+", label: { ko: "ATTENDEES", en: "ATTENDEES" } },
-      { value: "10+", label: { ko: "SPEAKERS", en: "SPEAKERS" } },
-      { value: "20+", label: { ko: "COUNTRIES", en: "COUNTRIES" } },
+      { value: "80", label: { ko: "BOOTHS", en: "BOOTHS" } },
+      { value: "956", label: { ko: "SEATS", en: "SEATS" } },
+      { value: "6", label: { ko: "AWARD CEREMONIES", en: "AWARD CEREMONIES" } },
     ],
+    // 제안서 6쪽 「Experience」 네 가지.
     highlights: [
-      { ko: "글로벌·국내 리더의 실제 성장 전략", en: "Real growth strategies from global and domestic leaders" },
-      { ko: "실질적인 비즈니스 기회로 이어지는 구조화된 네트워킹", en: "Structured networking that leads to tangible business opportunities" },
-      { ko: "전국 8개 지역의 우수 사례와 성과 하이라이트", en: "Best practices and performance highlights from 8 regions across Korea" },
-      { ko: "탁월한 성과를 기리는 갈라 축하 행사", en: "A gala celebration recognizing outstanding achievements" },
+      {
+        ko: "멤버가 들려주는 성장 이야기 — 첫 리퍼럴이 실제 협업이 되기까지, 그 과정을 함께한 멤버들의 이야기",
+        en: "Growth stories told by members — how a first referral turned into real collaboration",
+      },
+      {
+        ko: "멤버들이 직접 준비한 부스 투어 — 제품과 서비스를 직접 경험하며 동료의 전문성과 협업 가능성을 발견하는 시간",
+        en: "A booth tour prepared by members — experience products and services first-hand and discover who you can work with",
+      },
+      {
+        ko: "챕터를 넘어 만나는 비즈니스 파트너 — 서로가 찾는 고객과 파트너를 알아가며 다음 소개의 계기를 만드는 교류",
+        en: "Business partners beyond your chapter — learn who each other is looking for and set up the next referral",
+      },
+      {
+        ko: "서로의 성장을 축하하는 밤 — 함께 이룬 성과를 돌아보고 힘이 되어 준 동료에게 감사를 전하는 밤",
+        en: "A night to celebrate each other's growth — look back on shared results and thank the people who helped",
+      },
     ],
     faq: [
+      {
+        q: { ko: "2027년 주제 AMPLIFY는 어떤 뜻인가요?", en: "What does the 2027 theme AMPLIFY mean?" },
+        a: {
+          ko: "AMPLIFY는 2027 BNI 글로벌 테마로, 「작은 실천이 만드는 더 큰 영향력」을 뜻합니다. 한 번의 초대, 한 건의 리퍼럴이 더 단단한 연결과 더 큰 성장으로 이어집니다 — The Power of One More.",
+          en: "AMPLIFY is the 2027 BNI Global Theme: small actions creating greater influence. One more invitation, one more referral leads to stronger connections and bigger growth — The Power of One More.",
+        },
+      },
+      {
+        q: { ko: "언제, 어디에서 열리나요?", en: "When and where is it held?" },
+        a: {
+          ko: "2027년 6월 9일(수) – 10일(목), 코엑스 마곡 4F 르웨스트 홀(서울특별시 강서구 마곡중앙로 143)에서 열립니다. Day 1은 전시와 브레이크아웃 세션, Day 2는 멤버스 데이입니다.",
+          en: "June 9 (Wed) – June 10 (Thu), 2027 at COEX Magok, 4F Lewest Hall (143 Magokjungang-ro, Gangseo-gu, Seoul). Day 1 is Exhibition & Breakout Session, Day 2 is Members Day.",
+        },
+      },
       {
         q: { ko: "어떤 결제수단을 쓸 수 있나요?", en: "Which payment methods are accepted?" },
         a: {
@@ -158,31 +190,121 @@ export const EVENTS: EventInfo[] = [
         },
       },
     ],
-    // Event Info: nc26-bnikorea.com 의 첫 화면·일정·티켓(자주 묻는 질문)·바닥글 원문에서 옮겼다. 영문은 번역.
+    // Event Info: 제안서 11·12쪽(개요·프로그램), 14~24쪽(장소), 27쪽(등록), 29~31쪽(점심·시상·럭키드로우), 43쪽(부스). 영문은 번역.
+    // 세금계산서·환불 접수 기준·문의처는 기존 사이트 안내를 그대로 뒀다(제안서에는 없는 운영 안내).
     info: [
       {
         id: "arrival",
         title: { ko: "Arrival 오시는 길", en: "Arrival" },
         items: [
           {
-            q: { ko: "일정과 등록 시간", en: "Dates & registration hours" },
+            q: { ko: "일정", en: "Dates" },
             a: {
-              ko: ["2026년 6월 1일(월) – 2일(화), 이틀간 진행합니다.", "Day 1 등록 및 부스 오픈: 08:00 – 09:00"],
-              en: ["June 1 (Mon) – June 2 (Tue), 2026.", "Day 1 registration & booth opening: 08:00 – 09:00"],
+              ko: ["2027년 6월 9일(수) – 10일(목), 이틀간 진행합니다.", "DAY 1 · 6월 9일 (수) — Exhibition & Breakout Session", "DAY 2 · 6월 10일 (목) — Members Day"],
+              en: ["June 9 (Wed) – June 10 (Thu), 2027.", "DAY 1 · June 9 (Wed) — Exhibition & Breakout Session", "DAY 2 · June 10 (Thu) — Members Day"],
             },
           },
           {
             q: { ko: "장소와 주소", en: "Venue address" },
             a: {
-              ko: ["스위스그랜드호텔 서울 (Swiss Grand Hotel Seoul)", "서울 서대문구 연희로 353"],
-              en: ["Swiss Grand Hotel Seoul", "353 Yeonhui-ro, Seodaemun-gu, Seoul"],
+              ko: ["코엑스 마곡 4F 르웨스트 홀 (COEX Magok, Lewest Hall)", "서울특별시 강서구 마곡중앙로 143 코엑스 마곡 4층"],
+              en: ["COEX Magok, 4F Lewest Hall", "4F COEX Magok, 143 Magokjungang-ro, Gangseo-gu, Seoul"],
             },
           },
           {
-            q: { ko: "현장 등록도 가능한가요?", en: "Can I register on site?" },
+            q: { ko: "등록과 입장", en: "Registration & entry" },
             a: {
-              ko: ["사전 등록을 권장드리며, 잔여석이 있을 경우 현장 등록도 가능합니다. 현장 등록 시 추가 요금이 발생할 수 있습니다."],
-              en: ["We recommend registering in advance. On-site registration is possible if seats remain, and an additional fee may apply."],
+              ko: [
+                "등록데스크는 4F 포이어(로비)에 있습니다.",
+                "DAY 2 등록 및 모닝 네트워킹: 08:00 – 09:00",
+                "사전 등록하신 분께 문자·메일·카카오톡으로 QR 코드를 보내 드립니다. 현장에서 QR 코드를 보여 주시면 명찰을 받으실 수 있습니다.",
+                "키오스크와 유인 등록대를 함께 운영합니다.",
+              ],
+              en: [
+                "The registration desk is in the 4F foyer.",
+                "Day 2 registration & morning networking: 08:00 – 09:00",
+                "Pre-registered participants receive a QR code by text message, email or KakaoTalk. Show it on site to receive your name badge.",
+                "Self-service kiosks and staffed desks are both available.",
+              ],
+            },
+          },
+        ],
+      },
+      {
+        id: "program",
+        title: { ko: "Program 프로그램", en: "Program" },
+        items: [
+          {
+            q: { ko: "DAY 1 · 6월 9일 (수) — Exhibition & Breakout Session", en: "DAY 1 · June 9 (Wed) — Exhibition & Breakout Session" },
+            a: {
+              ko: [
+                "09:00 – 17:00 부스 운영 (Lewest Hall B-C)",
+                "14:00 – CEO와의 간담회 1 · 신입멤버와 멘토 (401호)",
+                "17:00 – CEO와의 간담회 2 · G&G, DnA (401호)",
+                "트레이닝팀 세션 · 커리큘럼 구성 예정 (402~404호)",
+              ],
+              en: [
+                "09:00 – 17:00 Exhibition booths (Lewest Hall B-C)",
+                "14:00 – Meeting with the CEO 1 · new members and mentors (Room 401)",
+                "17:00 – Meeting with the CEO 2 · G&G, DnA (Room 401)",
+                "Training team sessions · curriculum to be announced (Rooms 402–404)",
+              ],
+            },
+          },
+          {
+            q: { ko: "DAY 2 · 6월 10일 (목) 오전 — Members Day", en: "DAY 2 · June 10 (Thu) morning — Members Day" },
+            a: {
+              ko: [
+                "08:00 – 09:00 등록 및 모닝 네트워킹",
+                "09:00 – 09:30 깃발 세레모니",
+                "09:30 – 10:00 ND 오프닝 스피치",
+                "10:00 – 10:15 시상식 1",
+                "10:15 – 11:15 CEO 키노트 스피치",
+                "11:15 – 11:45 휴식 및 부스투어",
+                "11:45 – 12:15 사례발표 1-A",
+                "12:15 – 12:30 시상식 2",
+                "12:30 – 13:30 점심",
+              ],
+              en: [
+                "08:00 – 09:00 Registration & morning networking",
+                "09:00 – 09:30 Flag ceremony",
+                "09:30 – 10:00 ND opening speech",
+                "10:00 – 10:15 Awards 1",
+                "10:15 – 11:15 CEO keynote speech",
+                "11:15 – 11:45 Break & booth tour",
+                "11:45 – 12:15 Member case presentations 1-A",
+                "12:15 – 12:30 Awards 2",
+                "12:30 – 13:30 Lunch",
+              ],
+            },
+          },
+          {
+            q: { ko: "DAY 2 · 6월 10일 (목) 오후 — Members Day", en: "DAY 2 · June 10 (Thu) afternoon — Members Day" },
+            a: {
+              ko: [
+                "13:30 – 14:00 레드자켓 세레모니",
+                "14:10 – 14:40 사례발표 1-B",
+                "14:40 – 14:55 시상식 3",
+                "14:55 – 15:10 사례발표 2-A (해외)",
+                "15:10 – 15:25 시상식 4",
+                "15:35 – 15:50 사례발표 2-B (해외)",
+                "15:50 – 16:05 시상식 5",
+                "16:15 – 16:55 시상식 6 (메인 시상)",
+                "16:55 – 17:30 럭키드로우",
+                "17:30 – 18:00 폐회 및 단체촬영",
+              ],
+              en: [
+                "13:30 – 14:00 Red Jacket ceremony",
+                "14:10 – 14:40 Member case presentations 1-B",
+                "14:40 – 14:55 Awards 3",
+                "14:55 – 15:10 Case presentation 2-A (international)",
+                "15:10 – 15:25 Awards 4",
+                "15:35 – 15:50 Case presentation 2-B (international)",
+                "15:50 – 16:05 Awards 5",
+                "16:15 – 16:55 Awards 6 (main awards)",
+                "16:55 – 17:30 Lucky draw",
+                "17:30 – 18:00 Closing & group photo",
+              ],
             },
           },
         ],
@@ -192,24 +314,72 @@ export const EVENTS: EventInfo[] = [
         title: { ko: "At the venue 현장 안내", en: "At the venue" },
         items: [
           {
-            q: { ko: "프로그램", en: "Program" },
+            q: { ko: "행사장 구성", en: "Venue layout" },
             a: {
-              ko: ["DAY 1 · 6월 1일 (월) — Networking · Global · Gala", "DAY 2 · 6월 2일 (화) — Regions · Strategy · Awards", "연사와 강연 제목은 Speakers 페이지에서 볼 수 있습니다."],
-              en: ["DAY 1 · June 1 (Mon) — Networking · Global · Gala", "DAY 2 · June 2 (Tue) — Regions · Strategy · Awards", "See the Speakers page for the lineup and talk titles."],
-            },
-          },
-          {
-            q: { ko: "네트워킹 파티", en: "Networking party" },
-            a: {
-              ko: ["Day 1 18:00 – 20:30 글로벌 네트워킹 파티 & DnA 어워드"],
-              en: ["Day 1, 18:00 – 20:30: Global Networking Party & DnA Awards"],
+              ko: [
+                "Lewest Hall A — 컨퍼런스 (극장식 956석, 대형 LED 스크린)",
+                "Lewest Hall B-C — 전시 부스와 네트워킹 공간",
+                "4F 포이어 — 등록데스크 · 포토존 · 체험 이벤트",
+                "401~404호 — 간담회와 브레이크아웃 세션",
+              ],
+              en: [
+                "Lewest Hall A — conference (956 theater-style seats, large LED screen)",
+                "Lewest Hall B-C — exhibition booths and networking area",
+                "4F foyer — registration desk, photo zone, attendee event",
+                "Rooms 401–404 — CEO meetings and breakout sessions",
+              ],
             },
           },
           {
             q: { ko: "전시 부스", en: "Exhibition booths" },
             a: {
-              ko: ["부스 크기 2m × 2m × 2.5m", "운영 시간: 6월 1 – 2일 08:00 – 18:00", "점심시간(12:00 – 13:30)에 확장 부스 투어가 있습니다."],
-              en: ["Booth size: 2m × 2m × 2.5m", "Hours: June 1 – 2, 08:00 – 18:00", "An extended booth tour runs during lunch (12:00 – 13:30)."],
+              ko: [
+                "Lewest Hall B-C에 부스 80개와 네트워킹용 라운드 테이블 8개가 놓입니다.",
+                "부스 크기 2m × 2m × 2.5m",
+                "부스마다 인포테이블 1개, 2구 콘센트, 접이식 의자 2개가 제공됩니다.",
+                "DAY 1 부스 운영 09:00 – 17:00, DAY 2에는 11:15 – 11:45 부스투어 시간이 있습니다.",
+                "무선 인터넷은 코엑스 마곡에서 이용 쿠폰을 구입해 씁니다 (4시간 8,000원 · 1일 15,000원 · 2일 25,000원).",
+              ],
+              en: [
+                "80 booths and 8 round networking tables are set up in Lewest Hall B-C.",
+                "Booth size: 2m × 2m × 2.5m",
+                "Each booth comes with 1 info table, a 2-socket power outlet and 2 folding chairs.",
+                "Day 1 booth hours: 09:00 – 17:00. Day 2 has a booth tour at 11:15 – 11:45.",
+                "Wi-Fi is available with a COEX Magok coupon (4 hours KRW 8,000 · 1 day KRW 15,000 · 2 days KRW 25,000).",
+              ],
+            },
+          },
+          {
+            q: { ko: "점심", en: "Lunch" },
+            a: {
+              ko: ["DAY 2 12:30 – 13:30", "도시락 메뉴: Korean · Western · Japanese Lunch Box 중 1종", "도시락을 받아 회의실에서 네트워킹하며 식사합니다. 식사 후 도시락은 지정 반납처에 반납해 주세요.", "회의실에는 외부 음식을 들일 수 없습니다."],
+              en: ["Day 2, 12:30 – 13:30", "Lunch box menu: one of Korean, Western or Japanese", "Pick up a lunch box and eat in the meeting rooms while networking. Please return the box to the designated return point afterwards.", "Outside food is not allowed in the meeting rooms."],
+            },
+          },
+          {
+            q: { ko: "포토존과 체험 이벤트", en: "Photo zone & attendee event" },
+            a: {
+              ko: [
+                "Infinity Influence 포토존 — 인피니티 미러 속 끝없이 반사되는 빛으로 한 사람의 실천이 더 큰 영향력이 되는 순간을 담습니다.",
+                "Promote Your Business! — 터치 키오스크에 업체명·업종·한 줄 홍보 문구를 쓰면 포이어의 대형 LED 화면에 실시간으로 올라갑니다. 다른 멤버의 메시지를 둘러보고 협업하고 싶은 업체와 만나 보세요.",
+              ],
+              en: [
+                "Infinity Influence photo zone — endless reflections of light in an infinity mirror capture the moment one person's action becomes a greater influence.",
+                "Promote Your Business! — write your company name, industry and a one-line pitch at a touch kiosk and it appears live on the large LED wall in the foyer. Browse other members' messages and meet the businesses you want to work with.",
+              ],
+            },
+          },
+          {
+            q: { ko: "럭키드로우", en: "Lucky draw" },
+            a: {
+              ko: [
+                "DAY 2 16:55 – 17:30, 명찰 아래쪽 응모권으로 추첨합니다. 당첨자가 「27BNIKOREA」 중 한 글자를 고르면 그 뒤에 숨은 경품이 공개됩니다.",
+                "경품: 1년 멤버십 비(143만원 상당) 3명 · 2년 멤버십 비(286만원 상당) 1명 · 2027 글로벌 컨벤션 참가 티켓(얼리버드 799달러 상당) 1명 · 2027 TOP 프리패스 1명 · CLC 1회 참가권 3명 · BMC 사업 홍보권 1명",
+              ],
+              en: [
+                "Day 2, 16:55 – 17:30. The draw uses the entry ticket at the bottom of your name badge. Winners pick one letter of 「27BNIKOREA」 to reveal the prize behind it.",
+                "Prizes: 1-year membership fee (worth KRW 1.43M) × 3 · 2-year membership fee (worth KRW 2.86M) × 1 · 2027 Global Convention ticket (early bird, worth USD 799) × 1 · 2027 TOP free pass × 1 · CLC one-time pass × 3 · BMC business promotion slot × 1",
+              ],
             },
           },
         ],
@@ -226,17 +396,10 @@ export const EVENTS: EventInfo[] = [
             },
           },
           {
-            q: { ko: "티켓 환불 규정", en: "Ticket refund policy" },
+            q: { ko: "티켓·부스 환불 규정", en: "Ticket & booth refund policy" },
             a: {
-              ko: ["5/11까지 취소 요청 시: 티켓 금액의 100% 환불", "5/18까지 취소 요청 시: 티켓 금액의 50% 환불", "5/28까지 취소 요청 시: 티켓 금액의 30% 환불", "5/29부터: 환불 불가"],
-              en: ["Cancel by May 11: 100% refund", "Cancel by May 18: 50% refund", "Cancel by May 28: 30% refund", "From May 29: no refund"],
-            },
-          },
-          {
-            q: { ko: "행사 부스 환불 규정", en: "Booth refund policy" },
-            a: {
-              ko: ["5/11까지 취소 요청 시: 부스 참가비의 90% 환불", "5/18까지 취소 요청 시: 부스 참가비의 70% 환불", "5/25까지 취소 요청 시: 부스 참가비의 50% 환불", "5/28까지 취소 요청 시: 부스 참가비의 20% 환불", "5/29부터: 환불 불가", "전기, 집기, 추가 비품, 홍보물 제작 등 이미 발주되었거나 비용이 발생한 항목은 실비가 별도 차감될 수 있습니다."],
-              en: ["Cancel by May 11: 90% refund", "Cancel by May 18: 70% refund", "Cancel by May 25: 50% refund", "Cancel by May 28: 20% refund", "From May 29: no refund", "Costs already incurred for options such as electricity, furniture, extra equipment or printed materials may be deducted."],
+              ko: ["준비 중입니다. 확정되는 대로 이 페이지에서 안내드리겠습니다."],
+              en: ["Coming soon. The policy will be posted on this page once it is confirmed."],
             },
           },
           {
@@ -244,6 +407,42 @@ export const EVENTS: EventInfo[] = [
             a: {
               ko: ["환불 기준일은 취소 요청이 정상 접수된 일자를 기준으로 합니다.", "취소 및 환불 접수는 업무일 기준 오전 9시부터 오후 6시까지 가능하며, 내셔널 오피스를 통해 접수해 주시기 바랍니다.", "업무시간 외, 주말 및 공휴일 접수 건은 다음 업무일 오전 9시 접수 건으로 처리됩니다.", "결제 수단에 따라 승인 취소 및 실제 환불 완료 시점은 다소 차이가 있을 수 있습니다."],
               en: ["The refund rate is based on the date your cancellation request is properly received.", "Requests are accepted on business days from 9:00 to 18:00 through the National Office.", "Requests received outside business hours, on weekends or on public holidays are treated as received at 9:00 on the next business day.", "The time until the refund is completed may vary by payment method."],
+            },
+          },
+        ],
+      },
+      {
+        // 제안서 34쪽 「협찬사 혜택」 그대로.
+        id: "sponsors",
+        title: { ko: "Sponsors 협찬사 혜택", en: "Sponsors" },
+        items: [
+          {
+            q: { ko: "협찬사 등급", en: "Sponsor grades" },
+            a: {
+              ko: ["협찬은 현금 기준입니다 (Cash Only).", "S Grade — 2천만원 이상", "A Grade — 1천만원 이상"],
+              en: ["Sponsorship is cash only.", "S Grade — KRW 20 million or more", "A Grade — KRW 10 million or more"],
+            },
+          },
+          {
+            q: { ko: "S Grade 혜택", en: "S Grade benefits" },
+            a: {
+              ko: [
+                "01 · A홀 LED 스크린 / 좌우 측면 현수막 (3m × 3.4m) / 행사 중 멘트",
+                "02 · 4F 포이어 LED 스크린 송출 (15~30초 이내 영상·사진)",
+                "03 · 4F 포이어 부스 1개 제공 (2m × 2m)",
+              ],
+              en: [
+                "01 · Hall A LED screen / side banners on both sides (3m × 3.4m) / on-stage mention",
+                "02 · Playback on the 4F foyer LED screen (video or photo, 15–30 seconds)",
+                "03 · One booth in the 4F foyer (2m × 2m)",
+              ],
+            },
+          },
+          {
+            q: { ko: "A Grade 혜택", en: "A Grade benefits" },
+            a: {
+              ko: ["01 · A홀 LED 스크린 / 좌우 측면 현수막 (3m × 3.4m) / 행사 중 멘트", "02 · 4F 포이어 부스 1개 제공 (2m × 2m)"],
+              en: ["01 · Hall A LED screen / side banners on both sides (3m × 3.4m) / on-stage mention", "02 · One booth in the 4F foyer (2m × 2m)"],
             },
           },
         ],
@@ -269,85 +468,61 @@ export const EVENTS: EventInfo[] = [
         ],
       },
     ],
-    // 연사: nc26-bnikorea.com/speakers.html 원문 그대로(2026-11-20 보관본). 사진은 그 사이트의 주소에서 불러온다.
-    speakers: [
-      {
-        day: { ko: "DAY 1 · 6월 1일 (월)", en: "DAY 1 · June 1 (Mon)" },
-        theme: "Networking · Global",
-        speakers: [
-          { keynote: true, role: "Keynote Speaker", name: "김하원", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-kim-hawon.jpg", org: "주식회사 해녀키친그룹 대표이사", title: "From Jeju Local to the World Stage — 제주 로컬의 이야기가 세계인의 무대에 오르다" },
-          { role: "Opening Speech", name: "존윤", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/host-john-yoon.png", org: "BNI Korea National Director & CEO", title: "협업의 힘으로 비즈니스를 가속하라" },
-          { role: "Member Success Story", name: "정명수", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-jeong-ms-4.jpeg", org: "㈜에어컨설팅 대표 · 부산 파이오니아", title: "에어컨 대표가 BNI에서 가져온 것들" },
-          { role: "Member Success Story", name: "김정규", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-kim-jk.jpeg", org: "법무법인 한수 파트너 · 강남 Director", title: "1인 변호사에서 글로벌 사업가로 성장" },
-          { role: "Member Success Story", name: "김태현", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-kim-th.jpg", org: "통달한의원 대표원장 · 영등포 시너지", title: "Giver's Gain으로 만든 글로벌 연결" },
-          { role: "Global Story", name: "Alex P.E.", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-alex-pe.png", org: "Woodlands · Kowloon Energy", title: "My Gateway to Growth — BNI — 나의 성장 관문, BNI" },
-          { role: "Global Story", name: "Eric Chan", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-eric-chan.png", org: "Deepsea Marine HK · Kowloon Zenith", title: "Make People Remember You — 사람들에게 기억되는 네트워커가 되는 법" },
-          { role: "Special Speech Ⅰ", name: "Hironori Fujimoto", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-fujimoto.jpg", org: "BNI Nagoya Region Area Director" },
-        ],
-      },
-      {
-        day: { ko: "DAY 2 · 6월 2일 (화)", en: "DAY 2 · June 2 (Tue)" },
-        theme: "Regions · Strategy · Chapter",
-        speakers: [
-          { keynote: true, role: "Keynote Ⅰ", name: "Judee R. Quiazon", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-philippines-ed.png", org: "BNI Taguig Region · Executive Director", title: "The Culture That Built the Billions — 수십억을 만든 문화의 힘" },
-          { keynote: true, role: "Keynote Ⅱ", name: "Mac Srinivasan", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/speaker-mac-card.jpg", org: "CEO, The Abundant Group · Former BNI Global Markets President", title: "Creating High Performance Teams — 고성과 팀을 만드는 법" },
-          { role: "Special Speech Ⅱ", name: "Asato Ohno", photo: "https://www.nc26-bnikorea.com/%EC%8A%A4%ED%94%BC%EC%BB%A4%20%EC%9D%B4%EB%AF%B8%EC%A7%80/asato-ohno.jpg", org: "BNI Japan National Director · JBN International 대표", title: "Changing the Way the World Does Business — 소개(리퍼럴)가 비즈니스의 미래다" },
-          { role: "Regional Presentations", name: "지역 발표", org: "전국 8개 지역의 성과 & 실행 사례" },
-        ],
-      },
-    ],
+    // Speaker lineup is not decided yet (the proposal has no names). The Speakers page shows a
+    // "coming soon" state; the session timetable is on the Event Info page.
+    speakersPending: true,
     tickets: [
-      // 국내용 — 원화(KRW). 카페24 한국어몰 판매가.
+      // 국내용 — 원화(KRW). 카페24 한국어몰 2026 판매가(부스만 2,000,000원).
       {
-        id: "ed-kr", tier: "ED", features: [{ ko: "컨퍼런스 + 네트워킹 파티", en: "Conference + Networking Party" }, { ko: "Day 1–2 참가", en: "Day 1–2" }], sku: "P0000BDJ", audience: "domestic", currency: "KRW", price: 385000, maxQuantity: 10,
-        name: "2026 BNI Korea National Conference_for ED", nameKo: "2026 BNI Korea National Conference_for ED",
+        id: "ed-kr", tier: "ED", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }, { ko: "DAY 2 · 6월 10일 Members Day (점심 포함)", en: "Day 2 · June 10: Members Day (lunch included)" }], sku: "P0000BDJ", audience: "domestic", currency: "KRW", price: 385000, maxQuantity: 10,
+        name: "2027 BNI Korea National Conference_for ED", nameKo: "2027 BNI Korea National Conference_for ED",
         image: "/event/nc26/main-ko.png",
       },
       {
-        id: "director-member-kr", tier: "DIRECTOR & MEMBER", features: [{ ko: "컨퍼런스 + 네트워킹 파티", en: "Conference + Networking Party" }, { ko: "Day 1–2 참가", en: "Day 1–2" }], sku: "P0000BDK", audience: "domestic", currency: "KRW", price: 385000, maxQuantity: 10,
-        name: "2026 BNI Korea National Conference_for Director & Member", nameKo: "2026 BNI Korea National Conference_for Director & Member",
+        id: "director-member-kr", tier: "DIRECTOR & MEMBER", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }, { ko: "DAY 2 · 6월 10일 Members Day (점심 포함)", en: "Day 2 · June 10: Members Day (lunch included)" }], sku: "P0000BDK", audience: "domestic", currency: "KRW", price: 385000, maxQuantity: 10,
+        name: "2027 BNI Korea National Conference_for Director & Member", nameKo: "2027 BNI Korea National Conference_for Director & Member",
         image: "/event/nc26/main-ko.png",
       },
       {
-        id: "booth-kr", tier: "EXHIBITION BOOTH", features: [{ ko: "부스 크기 2m × 2m × 2.5m", en: "Booth size 2m × 2m × 2.5m" }, { ko: "6월 1–2일 08:00–18:00", en: "June 1–2, 08:00 AM – 18:00 PM" }], sku: "P0000BEA", audience: "domestic", currency: "KRW", price: 1500000, maxQuantity: 2,
-        name: "Exhibition Booth : BNI KOREA National Conference 2026", nameKo: "Exhibition Booth : BNI KOREA National Conference 2026",
+        id: "booth-kr", tier: "EXHIBITION BOOTH", features: [{ ko: "부스 크기 2m × 2m × 2.5m", en: "Booth size 2m × 2m × 2.5m" }, { ko: "Lewest Hall B-C · DAY 1 09:00–17:00", en: "Lewest Hall B-C · Day 1, 09:00–17:00" }], sku: "P0000BEA", audience: "domestic", currency: "KRW", price: 2000000, maxQuantity: 2,
+        name: "Exhibition Booth : BNI KOREA National Conference 2027", nameKo: "Exhibition Booth : BNI KOREA National Conference 2027",
         image: "/event/nc26/main-ko.png",
       },
       {
-        id: "visitor-kr", tier: "VISITOR", features: [{ ko: "Day 1 참가 (점심 포함)", en: "Day 1 (lunch included)" }], sku: "P0000BFF", audience: "domestic", currency: "KRW", price: 250000, maxQuantity: 10,
-        name: "Visitor Pass : BNI KOREA National Conference 2026", nameKo: "Visitor Pass : BNI KOREA National Conference 2026",
+        id: "visitor-kr", tier: "VISITOR", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }], sku: "P0000BFF", audience: "domestic", currency: "KRW", price: 250000, maxQuantity: 10,
+        name: "Visitor Pass : BNI KOREA National Conference 2027", nameKo: "Visitor Pass : BNI KOREA National Conference 2027",
         image: "/event/nc26/main-ko.png",
       },
       {
-        id: "visitor-networking-kr", tier: "VISITOR + NETWORKING", features: [{ ko: "Day 1 참가 (점심 포함)", en: "Day 1 (lunch included)" }, { ko: "네트워킹 파티", en: "Networking Party" }], sku: "P0000BFG", audience: "domestic", currency: "KRW", price: 450000, maxQuantity: 10,
-        name: "Visitor + Networking Pass : BNI KOREA National Conference 2026", nameKo: "Visitor + Networking Pass : BNI KOREA National Conference 2026",
+        id: "visitor-networking-kr", tier: "VISITOR + NETWORKING", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }, { ko: "네트워킹 (준비 중)", en: "Networking (coming soon)" }], sku: "P0000BFG", audience: "domestic", currency: "KRW", price: 450000, maxQuantity: 10,
+        name: "Visitor + Networking Pass : BNI KOREA National Conference 2027", nameKo: "Visitor + Networking Pass : BNI KOREA National Conference 2027",
         image: "/event/nc26/main-ko.png",
       },
-      // 국외용 — 달러(USD). 카페24 영문몰 판매가.
+      // 국외용 — 달러(USD). 위 원화 금액 ÷ 1,325원(2026-12-15 환율), 1달러 단위 반올림.
       {
-        id: "ed-intl", tier: "ED", features: [{ ko: "컨퍼런스 + 네트워킹 파티", en: "Conference + Networking Party" }, { ko: "Day 1–2 참가", en: "Day 1–2" }], sku: "P0000BDJ", audience: "international", currency: "USD", price: 480, maxQuantity: 10,
-        name: "2026 BNI Korea National Conference_for ED", nameKo: "2026 BNI Korea National Conference_for ED",
+        id: "ed-intl", tier: "ED", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }, { ko: "DAY 2 · 6월 10일 Members Day (점심 포함)", en: "Day 2 · June 10: Members Day (lunch included)" }], sku: "P0000BDJ", audience: "international", currency: "USD", price: 291, maxQuantity: 10,
+        name: "2027 BNI Korea National Conference_for ED", nameKo: "2027 BNI Korea National Conference_for ED",
         image: "/event/nc26/main-ed.png", detailImages: ["/event/nc26/detail-conference.jpg"],
       },
       {
-        id: "director-member-intl", tier: "DIRECTOR & MEMBER", features: [{ ko: "컨퍼런스 + 네트워킹 파티", en: "Conference + Networking Party" }, { ko: "Day 1–2 참가", en: "Day 1–2" }], sku: "P0000BDK", audience: "international", currency: "USD", price: 360, maxQuantity: 10,
-        name: "2026 BNI Korea National Conference_for Director & Member", nameKo: "2026 BNI Korea National Conference_for Director & Member",
+        id: "director-member-intl", tier: "DIRECTOR & MEMBER", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }, { ko: "DAY 2 · 6월 10일 Members Day (점심 포함)", en: "Day 2 · June 10: Members Day (lunch included)" }], sku: "P0000BDK", audience: "international", currency: "USD", price: 291, maxQuantity: 10,
+        name: "2027 BNI Korea National Conference_for Director & Member", nameKo: "2027 BNI Korea National Conference_for Director & Member",
         image: "/event/nc26/main-director-member.png", detailImages: ["/event/nc26/detail-conference.jpg"],
       },
       {
-        id: "booth-intl", tier: "EXHIBITION BOOTH", features: [{ ko: "부스 크기 2m × 2m × 2.5m", en: "Booth size 2m × 2m × 2.5m" }, { ko: "6월 1–2일 08:00–18:00", en: "June 1–2, 08:00 AM – 18:00 PM" }], sku: "P0000BEA", audience: "international", currency: "USD", price: 1500, maxQuantity: 2,
-        name: "Exhibition Booth : BNI KOREA National Conference 2026", nameKo: "Exhibition Booth : BNI KOREA National Conference 2026",
+        id: "booth-intl", tier: "EXHIBITION BOOTH", features: [{ ko: "부스 크기 2m × 2m × 2.5m", en: "Booth size 2m × 2m × 2.5m" }, { ko: "Lewest Hall B-C · DAY 1 09:00–17:00", en: "Lewest Hall B-C · Day 1, 09:00–17:00" }], sku: "P0000BEA", audience: "international", currency: "USD", price: 1509, maxQuantity: 2,
+        name: "Exhibition Booth : BNI KOREA National Conference 2027", nameKo: "Exhibition Booth : BNI KOREA National Conference 2027",
         image: "/event/nc26/main-booth.png",
         detailImages: ["/event/nc26/detail-booth-1.jpg", "/event/nc26/detail-booth-2.jpg", "/event/nc26/detail-booth-3.jpg"],
       },
       {
-        id: "visitor-intl", tier: "VISITOR", features: [{ ko: "Day 1 참가 (점심 포함)", en: "Day 1 (lunch included)" }], sku: "P0000BFF", audience: "international", currency: "USD", price: 190, maxQuantity: 10,
-        name: "Visitor Pass : BNI KOREA National Conference 2026", nameKo: "Visitor Pass : BNI KOREA National Conference 2026",
+        id: "visitor-intl", tier: "VISITOR", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }], sku: "P0000BFF", audience: "international", currency: "USD", price: 189, maxQuantity: 10,
+        name: "Visitor Pass : BNI KOREA National Conference 2027", nameKo: "Visitor Pass : BNI KOREA National Conference 2027",
         image: "/event/nc26/main-visitor.png", detailImages: ["/event/nc26/detail-visitor.jpg"],
       },
       {
-        id: "visitor-networking-intl", tier: "VISITOR + NETWORKING", features: [{ ko: "Day 1 참가 (점심 포함)", en: "Day 1 (lunch included)" }, { ko: "네트워킹 파티", en: "Networking Party" }], sku: "P0000BFG", audience: "international", currency: "USD", price: 245, maxQuantity: 10,
-        name: "Visitor + Networking Pass : BNI KOREA National Conference 2026", nameKo: "Visitor + Networking Pass : BNI KOREA National Conference 2026",
+        id: "visitor-networking-intl", tier: "VISITOR + NETWORKING", features: [{ ko: "DAY 1 · 6월 9일 전시 · 브레이크아웃 세션", en: "Day 1 · June 9: Exhibition & Breakout Session" }, { ko: "네트워킹 (준비 중)", en: "Networking (coming soon)" }], sku: "P0000BFG", audience: "international", currency: "USD", price: 340, maxQuantity: 10,
+        name: "Visitor + Networking Pass : BNI KOREA National Conference 2027", nameKo: "Visitor + Networking Pass : BNI KOREA National Conference 2027",
         image: "/event/nc26/main-visitor-networking.png", detailImages: ["/event/nc26/detail-visitor-networking.jpg"],
       },
     ],

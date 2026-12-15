@@ -32,7 +32,7 @@ export default async function EventSpeakersPage({
   const { code } = await params;
   const { tab } = await searchParams;
   const event = getEvent(code);
-  if (!event || (event.speakers?.length ?? 0) === 0) notFound();
+  if (!event || ((event.speakers?.length ?? 0) === 0 && !event.speakersPending)) notFound();
 
   const base = eventBaseFromHost((await headers()).get("host"));
   const hasIntl = event.tickets.some((x) => audienceOf(x) === "international");
@@ -45,7 +45,9 @@ export default async function EventSpeakersPage({
   const self = eventPath(base, `/${event.code}`);
   const query = intl ? "?tab=international" : "";
   // 날짜 구분 없이 한 격자로(참고 화면과 같이). 순서는 자료에 적힌 순서.
-  const speakers = event.speakers!.flatMap((d) => d.speakers);
+  const speakers = (event.speakers ?? []).flatMap((d) => d.speakers);
+  // 연사가 아직 정해지지 않았으면 같은 격자에 「준비 중」 빈 카드 4장을 보여 준다.
+  const pending = speakers.length === 0;
 
   return (
     <div className={EVENT_DARK.page}>
@@ -70,10 +72,15 @@ export default async function EventSpeakersPage({
               <span className="font-medium text-white/50">{event.year}</span> Speaker lineup
             </h1>
             <p className="mt-4 text-lg font-semibold text-white/85">
-              {t(
-                `${event.nameKo}를 빛내줄 연사들을 소개합니다.`,
-                `Meet our speakers coming to the ${event.name}.`,
-              )}
+              {pending
+                ? t(
+                    "연사 라인업은 준비 중입니다. 확정되는 대로 이 페이지에서 공개합니다.",
+                    "The speaker lineup is coming soon. It will be announced on this page once confirmed.",
+                  )
+                : t(
+                    `${event.nameKo}를 빛내줄 연사들을 소개합니다.`,
+                    `Meet our speakers coming to the ${event.name}.`,
+                  )}
             </p>
           </div>
           <Link href={eventPath(base)} className={`flex-none ${EVENT_DARK.btn}`}>
@@ -82,6 +89,18 @@ export default async function EventSpeakersPage({
         </header>
 
         <ul className="grid grid-cols-2 gap-x-5 gap-y-12 pb-10 pt-16 sm:gap-x-8 lg:grid-cols-4 lg:pt-20">
+          {pending &&
+            [0, 1, 2, 3].map((i) => (
+              <li key={i} className={i % 2 === 1 ? "pt-10 lg:pt-12" : ""}>
+                <div className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/[0.04] p-6 text-center text-2xl font-extrabold uppercase leading-tight text-white/35 sm:text-3xl">
+                  Coming soon
+                </div>
+                <div className="mt-4 text-right">
+                  <p className="text-lg font-extrabold leading-snug text-white/70 sm:text-xl">{t("준비 중", "Coming soon")}</p>
+                  <p className="mt-1 text-sm leading-5 text-white/50">{t("연사 정보 준비 중", "Speaker to be announced")}</p>
+                </div>
+              </li>
+            ))}
           {speakers.map((sp, i) => (
             <li
               key={sp.role + sp.name}

@@ -57,8 +57,9 @@ export default async function EventPage({
   const tickets = event.tickets.filter((x) => audienceOf(x) === audience);
   const self = eventPath(base, `/${event.code}`);
   const query = intl ? "?tab=international" : "";
-  const hasSpeakers = (event.speakers?.length ?? 0) > 0;
   const speakerCount = (event.speakers ?? []).reduce((n, d) => n + d.speakers.length, 0);
+  // 연사가 아직 없어도(준비 중) Speakers 카드는 보여 준다.
+  const hasSpeakers = speakerCount > 0 || !!event.speakersPending;
 
   // 첫 장면 문구 두 줄. 줄마다 [흐리게, 밝게, 흐리게] — 가운데 낱말만 굵고 밝다.
   //   1줄: 행사 이름 (앞부분 흐리게 + 뒤 두 낱말 밝게)
@@ -76,7 +77,7 @@ export default async function EventPage({
 
   const stats = [
     ...(event.stats ?? []),
-    ...(hasSpeakers ? [{ value: `${speakerCount}`, label: { ko: "SESSIONS", en: "SESSIONS" } }] : []),
+    ...(speakerCount > 0 ? [{ value: `${speakerCount}`, label: { ko: "SESSIONS", en: "SESSIONS" } }] : []),
     { value: String(tickets.length), label: { ko: "PASSES", en: "PASSES" } },
   ];
 
@@ -373,10 +374,12 @@ export default async function EventPage({
                 </span>
               </div>
               <p className="mt-6 text-white/60">
-                {t(
-                  `${event.nameKo}를 빛내줄 연사 ${speakerCount}개 세션을 소개합니다.`,
-                  `${speakerCount} sessions across ${event.speakers!.length} days.`,
-                )}
+                {speakerCount > 0
+                  ? t(
+                      `${event.nameKo}를 빛내줄 연사 ${speakerCount}개 세션을 소개합니다.`,
+                      `${speakerCount} sessions across ${event.speakers!.length} days.`,
+                    )
+                  : t("연사 라인업은 준비 중입니다.", "The speaker lineup is coming soon.")}
               </p>
             </Link>
           )}

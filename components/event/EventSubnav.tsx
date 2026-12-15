@@ -52,7 +52,7 @@ export function EventSubnav({
   closedLabel: string;
 }) {
   const t = (ko: string, en: string) => (intl ? en : ko);
-  const hasSpeakers = (event.speakers?.length ?? 0) > 0;
+  const hasSpeakers = (event.speakers?.length ?? 0) > 0 || !!event.speakersPending;
   const hasInfo = (event.info?.length ?? 0) > 0;
   const item = (on: boolean) =>
     `text-base font-semibold transition ${on ? "text-white" : "text-white/80 hover:text-white"}`;
