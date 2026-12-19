@@ -15,7 +15,7 @@ def prepare():
     if hashlib.sha256(raw).hexdigest()!=EXPECTED: raise RuntimeError('예약 래퍼가 변경되어 다시 검토해야 합니다.')
     text=raw.decode('utf-8-sig')
     old='SCRIPT = r"C:\\Users\\Gram\\.claude\\skills\\bni-korea-stats-update\\update_korea_stats.py"'
-    new='SCRIPT = r"C:\\DEV\\bni-one\\ops\\connect-statistics\\publish_stats.py"'
+    new='SCRIPT = r"C:\\DEV\\bni-hub\\ops\\connect-statistics\\publish_stats.py"'
     assert text.count(old)==1
     text=text.replace(old,new)
     old='if res.get("status") != "OK" or not res.get("live_verified"):'

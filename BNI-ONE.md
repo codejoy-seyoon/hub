@@ -24,7 +24,7 @@
 - 아이콘 원본은 기존 `public/brand/bni-logo-white.png`, 재생성은 `node scripts/build-hub-icons.mjs`.
 - 기존 `wrangler.jsonc`는 Store/Event 운영용이다. 이번 PWA 작업에서 운영 배포·도메인 전환은 하지 않았다. HTTPS Hub 전용 배포 설정과 실기기 확인이 남아 있다.
 
-- 코드 정본: `C:\DEV\bni-one`, 브랜치 `codex/bni-one-index`. 기존 `wrangler.jsonc`의 Store/Event를 배포하지 않는다.
+- 코드 정본: `C:\DEV\bni-hub`, 브랜치 `codex/bni-one-index`. 기존 `wrangler.jsonc`의 Store/Event를 배포하지 않는다.
 - Hub 미리보기: `http://127.0.0.1:3011/`. CMS 대문 미리보기: `http://127.0.0.1:3021/cms-frontdoor-preview.html`.
 - CMS 원본은 `design/cms-entry/`이며 `node scripts/build-cms-entry.mjs`로 삽입본과 미리보기를 만든다. 공개 목적지와 로컬 미리보기 목적지를 구분한다. CMS는 아직 새 디자인으로 발행하지 않았다.
 - 기존 17:00 JOY 집계와 CMS 발행은 보존했다. 별도 5분 전달 작업이 검증된 결과만 `stats.bnikorea.com`에 전달한다. 글로벌 값은 기존 공개 CMS에서 읽는다. Connect 집계가 클라우드로 옮겨진 것은 아니다.
@@ -62,7 +62,7 @@ node scripts/run-one.mjs build
 node scripts/hub-pwa.browser.mjs
 ```
 
-전체 기록은 볼트 `C:\SEYOON\03. Projects\bni_one\00 인덱스.md`와 BNO-99의 이슈별 최신 상태, BNO-100의 Git 전송 결과부터 읽는다. 인증 설정·실행 기록·R2 매뉴얼 화면 캡처는 Git에 넣지 않는다. 디자인 보관본은 당시 상태이며 최신 앱을 덮어쓰는 자료로 사용하지 않는다.
+전체 기록은 볼트 `C:\SEYOON\03. Projects\bni_hub\00 인덱스 — BNO 리뉴얼 제작 기록.md`와 BNO-99의 이슈별 최신 상태, BNO-100의 Git 전송 결과부터 읽는다. 인증 설정·실행 기록·R2 매뉴얼 화면 캡처는 Git에 넣지 않는다. 디자인 보관본은 당시 상태이며 최신 앱을 덮어쓰는 자료로 사용하지 않는다.
 
 ## 이전 단계 인계 기록 — 당시 상태 보존
 
@@ -114,7 +114,7 @@ node scripts/run-one.mjs build
 
 PC와 375px 모바일에서 연결 섹션·상세 지도·방문 안내·트레이닝 이동을 확인했다. 공개 목록 7개 지역·20개 권역·99개 챕터, 목록 작성일 2026-11-18. 실행 시 최신 원본으로 재확인한다.
 
-볼트 인계: `C:\SEYOON\03. Projects\bni_one\00 인덱스.md` → BNO-21(이슈별 전체 이력) → BNO-20(현재안 채택) → 해당 상세 노트. 코드·이미지를 볼트에 넣지 않는다. 현재 변경은 로컬 작업이며 원격 저장소에 올리지 않았다.
+볼트 인계: `C:\SEYOON\03. Projects\bni_hub\00 인덱스.md` → BNO-21(이슈별 전체 이력) → BNO-20(현재안 채택) → 해당 상세 노트. 코드·이미지를 볼트에 넣지 않는다. 현재 변경은 로컬 작업이며 원격 저장소에 올리지 않았다.
 
 현재 스타일 원본은 `design/light-index.css`, `design/relief-map.css`, `design/service-directory.css`이며 `node scripts/build-relief-proposal.mjs`가 전체 시안과 앱용 스타일을 갱신한다. 서비스 목록·문구는 `lib/one/service-directory.json`, 실제 라운지는 `components/one/ActivityLounge.tsx`다. Black/Red 보관 원본과 첫 서비스 카드 시안은 `design/versions/2026-12-08`에 남아 있다.
 
