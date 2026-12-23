@@ -47,6 +47,8 @@ export function currencyOf(ticket: EventTicket): "KRW" | "USD" {
 
 export type EventInfo = {
   code: string;
+  /** 예전에 쓰던 행사 코드. 그 주소로 들어와도 같은 행사를 보여 준다(링크는 code 로 만든다). */
+  aliases?: string[];
   name: string;
   nameKo: string;
   year: number;
@@ -118,7 +120,9 @@ export const EVENTS: EventInfo[] = [
   //    2026-12-15 조회, 1달러 단위 반올림). 국내용은 원화 MID, 국외용은 달러 MID 로 결제한다.
   //    아직 정해지지 않은 것(연사·환불 날짜·네트워킹 시간)은 「준비 중」으로 표시한다.
   {
-    code: "conference",
+    // 행사 주소: event.bnikorea.com/nc27. 예전 주소(/conference)로 들어와도 이 행사가 열린다.
+    code: "nc27",
+    aliases: ["conference"],
     name: "2027 BNI Korea National Conference",
     nameKo: "2027 BNI Korea National Conference",
     year: 2027,
@@ -546,7 +550,7 @@ export const EVENTS: EventInfo[] = [
 ];
 
 export function getEvent(code: string): EventInfo | undefined {
-  return EVENTS.find((e) => e.code === code);
+  return EVENTS.find((e) => e.code === code) ?? EVENTS.find((e) => e.aliases?.includes(code));
 }
 
 export function getTicket(code: string, ticketId: string): EventTicket | undefined {
