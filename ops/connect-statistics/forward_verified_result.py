@@ -11,7 +11,8 @@ from publish_stats import KST, COLLECTOR_HASH, DEFAULT_COLLECTOR, make_snapshot,
 BASE = Path(__file__).parent
 RESULT = Path(r'C:\Users\Gram\scripts\logs\last_run.json')
 WRAPPER = Path(r'C:\Users\Gram\scripts\daily_korea_stats.py')
-WRAPPER_HASH = '8ff46131a24b03e81cdab5102ce1f5a5d82f23ca56388556f5522ce3c1823db0'
+WRAPPER_HASH = '9cce2daaea81ca3d6748ff363635dfe732a2176b7f59492256770fe5c9440c09'
+MAX_CROSSCHECK_MEMBER_RATIO = 0.01  # update_korea_stats.py 의 같은 이름 값과 맞춘다
 
 def checked_snapshot(result, now=None):
     now = now or datetime.now(KST)
@@ -38,7 +39,11 @@ def checked_snapshot(result, now=None):
     if result.get('live_after') != values:
         raise ValueError('기존 CMS 게시값과 집계값이 일치하지 않습니다.')
     reference = result.get('crosscheck') or {}
-    if all(reference.get(key) == values[key] for key in ('chapter','member','size')):
+    # 기존 수집기(consistency_check)와 같은 기준: 챕터 수는 같아야 하고, 회원 수는 리포트(기간 집계)와
+    # 실시간 집계의 차이가 MAX_CROSSCHECK_MEMBER_RATIO 이내면 교차 확인 통과로 본다.
+    member_reference = reference.get('member')
+    if (reference.get('chapter') == values['chapter'] and type(member_reference) is int and member_reference > 0
+            and abs(member_reference - values['member']) / member_reference <= MAX_CROSSCHECK_MEMBER_RATIO):
         method = 'crosscheck'
     elif re.search(r'\d+회 세어 확정', result.get('verify_note') or ''):
         method = 'recount'

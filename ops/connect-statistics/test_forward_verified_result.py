@@ -28,6 +28,13 @@ class ResultTests(TestCase):
         with self.assertRaises(ValueError):self.check(result)
         result['verify_note']='2회 세어 확정(99개)'
         self.assertEqual(self.check(result)['verification']['method'],'recount')
+    def test_small_member_gap_passes_like_collector_but_chapter_gap_does_not(self):
+        result=self.result();result['crosscheck']={'chapter':99,'member':3394,'size':34.3}
+        self.assertEqual(self.check(result)['verification']['method'],'crosscheck')
+        result['crosscheck']={'chapter':98,'member':3396,'size':34.3}
+        with self.assertRaises(ValueError):self.check(result)
+        result['crosscheck']={'chapter':99,'member':3000,'size':34.3}
+        with self.assertRaises(ValueError):self.check(result)
     def test_invalid_date_average_and_number(self):
         for key,value in [('started_at','2026-12-10T16:00:00'),('finished_at','2026-12-12T18:00:00'),('size',30),('member',True),('chapter',0)]:
             result=self.result();result[key]=value
