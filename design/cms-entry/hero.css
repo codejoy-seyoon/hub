@@ -152,3 +152,25 @@
 }
 #bni-korea-entry .bni-entry-statistics-status{margin:13px auto 0;padding:0 16px;font-size:11px;line-height:1.6;color:#777;text-align:center;max-width:650px;}
 #bni-korea-entry .bni-entry-statistics-status:empty{display:none;}
+/* 하단: 「해줘, BNI」 프롬프트. 입력창 문구가 타이핑으로 바뀐다. */
+#bni-korea-entry .bni-entry-prompt{min-height:calc(100svh - 66px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 24px 56px;text-align:center;background:#fff;}
+#bni-korea-entry .bni-entry-prompt h2{font-family:"Pretendard Variable",Pretendard,Arial,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:clamp(54px,9.2vw,124px);font-weight:800;letter-spacing:-.045em;line-height:1.04;margin:0;word-break:keep-all;}
+#bni-korea-entry .bni-entry-prompt h2 small{font-size:.84em;font-weight:800;}
+#bni-korea-entry .bni-entry-prompt h2 span{color:var(--entry-red);letter-spacing:-.03em;}
+#bni-korea-entry .bni-entry-prompt-lead{font-size:clamp(16px,1.75vw,23px);font-weight:500;letter-spacing:-.035em;line-height:1.5;color:#555;margin:22px 0 0;word-break:keep-all;}
+#bni-korea-entry .bni-entry-prompt-box{display:flex;align-items:center;gap:14px;width:min(740px,100%);margin:clamp(36px,5.5svh,58px) auto 0;padding:11px 11px 11px 28px;border:1.5px solid #e4e4e4;border-radius:99px;background:#fff;box-shadow:0 18px 50px -22px #20202048,0 2px 6px #2020200d;text-align:left;}
+#bni-korea-entry .bni-entry-prompt-line{flex:1;min-width:0;min-height:1.5em;font-size:clamp(16px,2vw,23px);font-weight:600;letter-spacing:-.035em;line-height:1.5;white-space:nowrap;overflow:hidden;}
+#bni-korea-entry .bni-entry-prompt-caret{display:inline-block;width:2px;height:1.15em;margin-left:2px;background:var(--entry-red);vertical-align:-.18em;animation:bni-entry-caret 1s steps(1) infinite;}
+@keyframes bni-entry-caret{50%{opacity:0;}}
+#bni-korea-entry .bni-entry-prompt-send{flex:0 0 auto;display:grid;place-items:center;width:clamp(46px,5vw,56px);aspect-ratio:1;border-radius:50%;background:var(--entry-red);color:#fff;transition:background .2s ease,transform .2s ease;}
+#bni-korea-entry .bni-entry-prompt-send:hover{background:#202020;transform:translateY(-1px);}
+#bni-korea-entry .bni-entry-prompt-send svg{width:46%;height:46%;}
+#bni-korea-entry .bni-entry-prompt-note{font-size:clamp(13px,1.2vw,15px);line-height:1.7;letter-spacing:-.02em;color:#888;margin:26px 0 0;word-break:keep-all;}
+#bni-korea-entry .bni-entry-prompt-note strong{display:block;font-weight:700;color:#555;}
+@media(max-width:760px){
+ #bni-korea-entry .bni-entry-prompt-box{padding-left:20px;gap:10px;}
+ #bni-korea-entry .bni-entry-prompt-line{white-space:normal;min-height:3em;}
+}
+@media(prefers-reduced-motion:reduce){
+ #bni-korea-entry .bni-entry-prompt-caret{animation:none;}
+}

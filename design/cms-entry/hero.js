@@ -258,3 +258,69 @@
   root.dataset.scene = 'hero';
   update();
 })();
+// 하단 프롬프트: 입력창 문구를 한 글자씩 쓰고 지우며 다음 문구로 넘어간다.
+(function () {
+  var root = document.getElementById('bni-korea-entry');
+  if (!root) return;
+  var out = root.querySelector('[data-prompt-text]');
+  var items = root.querySelectorAll('[data-prompt-list] li');
+  if (!out || !items.length) return;
+  var phrases = Array.prototype.map.call(items, function (li) { return li.textContent; });
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var index = 0, length = phrases[0].length, deleting = true;
+  if (still) {
+    setInterval(function () { index = (index + 1) % phrases.length; out.textContent = phrases[index]; }, 3200);
+    return;
+  }
+  function tick() {
+    var phrase = phrases[index];
+    length += deleting ? -1 : 1;
+    out.textContent = phrase.slice(0, length);
+    var wait = deleting ? 32 : 78;
+    if (!deleting && length === phrase.length) { deleting = true; wait = 1900; }
+    else if (deleting && length === 0) { deleting = false; index = (index + 1) % phrases.length; wait = 380; }
+    setTimeout(tick, wait);
+  }
+  setTimeout(tick, 1900);
+})();
+// 화면 단계: 첫 화면 → 통계와 사진 → 하단 프롬프트. 휠·키보드 한 번에 한 단계씩 이동한다.
+(function () {
+  var root = document.getElementById('bni-korea-entry');
+  if (!root) return;
+  var area = root.querySelector('.bni-entry-scroll');
+  var stage = root.querySelector('.bni-entry-stage');
+  var prompt = root.querySelector('.bni-entry-prompt');
+  if (!area || !stage || !prompt) return;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var lockedUntil = 0;
+  function stops() {
+    var top = area.getBoundingClientRect().top + window.scrollY;
+    return [top, top + area.offsetHeight - stage.offsetHeight, top + area.offsetHeight];
+  }
+  // 이동했으면 true. 단계 구간 밖이거나 끝에서 더 나가는 방향이면 false 로 기본 스크롤에 맡긴다.
+  function step(direction) {
+    var list = stops(), y = window.scrollY;
+    if (y < list[0] - 2 || y > list[2] + 2) return false;
+    if (Date.now() < lockedUntil) return true;
+    var target = null, i;
+    if (direction > 0) { for (i = 0; i < list.length; i++) if (list[i] > y + 2) { target = list[i]; break; } }
+    else { for (i = list.length - 1; i >= 0; i--) if (list[i] < y - 2) { target = list[i]; break; } }
+    if (target === null) return false;
+    lockedUntil = Date.now() + 950;
+    window.scrollTo({ top: target, behavior: still.matches ? 'auto' : 'smooth' });
+    return true;
+  }
+  window.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    if (Math.abs(e.deltaY) < 4) { if (Date.now() < lockedUntil) e.preventDefault(); return; }
+    if (step(e.deltaY > 0 ? 1 : -1)) e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    var tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    var direction = (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) ? 1
+      : (e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) ? -1 : 0;
+    if (direction && step(direction)) e.preventDefault();
+  });
+})();
